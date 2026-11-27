@@ -1,0 +1,13 @@
+[Unit]
+Description=Ainara trade notifier (Hyperliquid -> ntfy push, read-only)
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/ainara
+ExecStart=%h/ainara/venv/bin/python %h/trading-notify/trade_notify.py
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,8 @@
+[Unit]
+Description=Trading lab snapshot for viewer machines (read-only)
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/ainara
+ExecStart=%h/ainara/venv/bin/python %h/lab-share/lab_snapshot.py
+Nice=10

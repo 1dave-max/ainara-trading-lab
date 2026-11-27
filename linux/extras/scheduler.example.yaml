@@ -1,0 +1,11 @@
+# Example `plans:` block for ~/.config/ainara/scheduler.yaml
+# (merge into your existing file; keep any daemon settings you already have).
+# The trading plan name must match its file name in ~/.config/ainara/bureau/.
+plans:
+  guardian_only:
+    cron: "*/15 * * * *"            # protect open positions every 15 minutes
+    enabled: true
+    avoid_if: [sentinel_trading_template]   # skip while the trading plan runs
+  sentinel_trading_template:
+    cron: "5 1,5,9,13,17,21 * * *"  # scan every 4 hours at :05 (local time)
+    enabled: false                  # turn on only after a supervised manual run

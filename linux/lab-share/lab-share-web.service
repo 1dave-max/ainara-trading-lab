@@ -1,0 +1,13 @@
+[Unit]
+Description=Serve the trading lab snapshot read-only on the home network (port 8766)
+After=network-online.target
+
+[Service]
+Type=simple
+# Tip: replace 0.0.0.0 with this machine's Tailscale address (tailscale ip -4) to keep it private.
+ExecStart=%h/ainara/venv/bin/python -m http.server 8766 --bind 0.0.0.0 --directory %h/lab-share/www
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

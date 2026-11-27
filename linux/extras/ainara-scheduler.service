@@ -1,0 +1,23 @@
+# systemd USER service: runs Ainara's scheduler (Orakle + Bureau + scheduled plans) 24/7.
+# Install:  mkdir -p ~/.config/systemd/user && cp ainara-scheduler.service ~/.config/systemd/user/
+#           systemctl --user daemon-reload && systemctl --user enable --now ainara-scheduler
+#           sudo loginctl enable-linger $USER     # keep it running when logged out / after reboot
+# Assumes Ainara is cloned in ~/ainara with its venv in ~/ainara/venv. Adjust paths if not.
+# Do not run Polaris on the same machine while this service runs (they share ports 8100/8010).
+[Unit]
+Description=Ainara Sentinel Scheduler (Orakle + Bureau + scheduled plans)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/ainara
+ExecStart=%h/ainara/venv/bin/python -u scripts/scheduler.py --quiet
+KillSignal=SIGINT
+KillMode=mixed
+TimeoutStopSec=60
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=default.target

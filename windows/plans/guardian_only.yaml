@@ -1,0 +1,11 @@
+# Bureau plan: run the Ataria sample guardian skill on its own (no AI).
+# Copy to <Ainara config folder>\bureau\guardian_only.yaml
+# Needs the guardian user skill `mytradingaccount.py` (Ataria docs > Examples) in my_skills/crypto/.
+on_failure: notify
+max_parallel: 1
+steps:
+  guardian:
+    type: skill
+    skill: user_crypto_mytradingaccount
+    params:
+      action: sentinel
