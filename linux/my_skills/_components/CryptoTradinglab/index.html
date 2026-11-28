@@ -193,6 +193,8 @@
   .wc-v { font:600 15px var(--code, var(--mono)); text-align:right; } .wc-v.good { color:var(--st-good); } .wc-v.crit { color:var(--st-crit); }
   .wc-cp { font:600 11px var(--disp); padding:4px 0; border-radius:7px; border:1px solid var(--rule-hi); background:var(--pane-2); color:var(--text); cursor:pointer; }
   .wc-cp:active { background:var(--amber-bg); }
+  .wc-lad { margin:8px 0 0; font-size:12.5px; color:var(--text-dim); line-height:1.5; max-width:78ch; }
+  .wc-lad b { color:var(--text); font-weight:600; }
   .wc-foot { margin-top:10px; font-size:12.5px; color:var(--text-dim); line-height:1.5; } .wc-foot b { color:var(--text); }
   .wc-warn { margin-top:8px; padding:7px 10px; border-radius:9px; font-size:12px; color:var(--amber); background:var(--amber-bg); border:1px solid var(--amber-dim); }
   .wc-tiles { display:grid; grid-template-columns:repeat(2, 1fr); gap:10px; } .wc-tiles div { background:var(--pane-2); border-radius:10px; padding:9px 12px; }
@@ -1224,7 +1226,13 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
   .wl-head { display:flex; justify-content:space-between; align-items:flex-start; gap:10px 14px; flex-wrap:wrap; }
   .wl-id { display:inline-flex; align-items:center; gap:9px; min-width:0; } .wl-id b { font:600 20px/1.1 var(--disp); color:var(--text); letter-spacing:.01em; }
   .wl-chip { font:600 11.5px var(--disp); padding:2px 9px; border-radius:20px; letter-spacing:.02em; } .wl-chip.long { color:var(--st-good); background:var(--st-good-bg); box-shadow:inset 0 0 0 1px color-mix(in oklab, var(--st-good) 30%, transparent); } .wl-chip.short { color:var(--st-crit); background:var(--st-crit-bg); box-shadow:inset 0 0 0 1px color-mix(in oklab, var(--st-crit) 30%, transparent); }
-  .wl-meta { font-size:12.5px; color:var(--text-dim); } .wl-why { margin:8px 0 0; font-size:13px; line-height:1.45; color:var(--text-dim); }
+  .wl-meta { font-size:12.5px; color:var(--text-dim); } .wl-guard { margin:8px 0 2px; font-size:12.5px; line-height:1.5; color:var(--text-dim); padding:7px 10px;
+            border-radius:var(--r-ctl); border:1px solid var(--rule); background:var(--pane-2); }
+.wl-guard b { font-weight:650; }
+.wl-guard.ok { border-color:color-mix(in oklab, var(--st-good) 34%, var(--rule)); }
+.wl-guard.ok b { color:var(--st-good); }
+.wl-guard.risk b { color:var(--st-crit); }
+.wl-why { margin:8px 0 0; font-size:13px; line-height:1.45; color:var(--text-dim); }
   .wl-live { width:9px; height:9px; border-radius:50%; background:var(--cyan); box-shadow:0 0 0 0 color-mix(in oklab, var(--cyan) 50%, transparent); animation:wlping 2.4s ease-out infinite; } @keyframes wlping { to { box-shadow:0 0 0 10px transparent; } }
   .wl-pnl { text-align:right; display:flex; flex-direction:column; } .wl-pnl b { font:600 26px/1.1 var(--disp); font-variant-numeric:tabular-nums; color:var(--text); } .wl-pnl b.s-good { color:var(--st-good); } .wl-pnl b.s-crit { color:var(--st-crit); } .wl-pnl span { font-size:12px; color:var(--text-dim); }
   .wl-run { border-color:color-mix(in oklab, var(--cyan) 18%, var(--rule)); background:linear-gradient(165deg, color-mix(in oklab, var(--pane-2) 80%, transparent), var(--pane)); }
@@ -1394,6 +1402,8 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
   .wg-box { touch-action:pan-y; } .wg-svg { display:block; width:100%; height:auto; overflow:visible; } .wg-svg text { font:500 11px var(--disp); font-variant-numeric:tabular-nums; }
   .wg-zero { stroke:var(--rule-hi); stroke-width:1; vector-effect:non-scaling-stroke; } .wg-sl { stroke:var(--st-crit); stroke-width:1; stroke-dasharray:5 4; opacity:.75; vector-effect:non-scaling-stroke; } .wg-tp { stroke:var(--st-good); stroke-width:1; stroke-dasharray:5 4; opacity:.75; vector-effect:non-scaling-stroke; }
   .wg-band { fill:var(--text); opacity:.08; } .wg-price { fill:none; stroke:var(--text); stroke-width:1.8; stroke-linejoin:round; vector-effect:non-scaling-stroke; } .wg-ladder { fill:none; stroke:var(--ld); stroke-width:2.2; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
+  .wg-rl { fill:var(--ld); opacity:.75; font-size:9.5px; letter-spacing:.02em; }
+  @media (max-width:640px) { .wg-rl { font-size:9px; } }
   .wg-rung { stroke:var(--ld); stroke-width:2; vector-effect:non-scaling-stroke; } .wg-scan { fill:var(--cyan); opacity:.8; }
   .wg-mk { stroke-width:2; vector-effect:non-scaling-stroke; } .wg-mk.entry { fill:var(--pane); stroke:var(--text); } .wg-mk.fx { fill:var(--pane); stroke:var(--text-dim); } .wg-mk.ld { fill:var(--ld); stroke:var(--pane); }
   .wg-lab { fill:var(--text-dim); } .wg-lab.sub { font-size:10.5px; opacity:.85; } .wg-lab.tp { fill:var(--st-good); } .wg-lab.sl { fill:var(--st-crit); } .wg-cross { stroke:var(--text-dim); stroke-width:1; vector-effect:non-scaling-stroke; }
@@ -3642,7 +3652,7 @@ function renderOverview(force) {
     const fact = (label, c2, value, sub) => `<div class="hs"><span class="hs-l">${label}</span><b class="${c2}">${value}</b><small>${sub}</small></div>`;
     $('#sc-facts').innerHTML = !rr.length ? '' : fact('Scans in 24 hours', nF ? 'md-dn' : '', n, nF ? `${nF} failed` : n ? 'all ran fine' : 'none yet')
       + fact('Reached the AI', '', nAi, nAi ? `in ${nAi} of ${n} ${sN}` : 'no setup passed every check')
-      + fact('Orders placed', ordC.length ? 'md-mid' : '', ordC.length, ordC.length ? esc(nm(ordC)) : 'none')
+      + fact('Decided to enter', ordC.length ? 'md-mid' : '', ordC.length, ordC.length ? esc(nm(ordC)) : 'none')
       + fact('Passed the first filter', '', avg != null ? avg : '–', avg != null ? `of ${pf[0].universe} coins, on average` : 'no data');
     $('#sc-facts').dataset.n = rr.length ? 4 : 0;
     $('#scans-top').className = `ov-card scans-top ${nF ? 'tone-bad' : ordC.length ? 'tone-act' : ''}`; }
@@ -3725,7 +3735,7 @@ function lnResult(d) {
     const cls = r.outcome === 'WIN' ? 'win' : r.outcome === 'LOSS' ? 'loss' : '', nm = r.outcome === 'WIN' ? 'Win' : r.outcome === 'LOSS' ? 'Loss' : (r.outcome || 'Closed').toLowerCase();
     return `<span class="ln-res ${cls}" title="${esc(r.hours != null ? `held ${r.hours} h` : '')}">${esc(nm)} ${lnSign(r.net_usd)}${r.r_multiple != null ? ` · ${r.r_multiple > 0 ? '+' : ''}${fmt(r.r_multiple, 1)}R` : ''}</span>`;
   }
-  if (d.entered) return `<span class="ln-res muted" title="No matching trade found on Hyperliquid yet: the order may be resting or unfilled.">Order placed</span>`;
+  if (d.entered) return `<span class="ln-res muted" title="The AI decided to enter. No matching trade found on Hyperliquid yet: the order may be resting, unfilled, or have been rejected before it reached the exchange.">Entry decided</span>`;
   return `<span class="ln-res muted">${d.below_threshold ? 'Below the bar' : 'Passed'}</span>`;
 }
 const lnR = v => v == null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v), 1) + 'R';
@@ -3784,20 +3794,20 @@ function lnPlaced(all) {
   const win = rs => rs.length ? rs.filter(d => d.shadow.r > 0).length / rs.length * 100 : null;
   const ap = avg(placed), aq = avg(passed);
   const cell = (rs, v, w, lab) => `<div class="ln-stat ${v > 0 ? 'good' : v < 0 ? 'bad' : ''}"><b>${lnR(v)}</b>
-    <span>average on the ${rs.length} it ${lab}${w == null ? '' : ` \u00b7 ${fmt(w, 0)}% ${lab === 'placed' ? 'won' : 'would have won'}`}</span></div>`;
+    <span>average on the ${rs.length} it ${lab}${w == null ? '' : ` \u00b7 ${fmt(w, 0)}% ${lab === 'entered' ? 'won' : 'would have won'}`}</span></div>`;
   let say;
   if (placed.length < MIN || passed.length < MIN)
-    say = `Too early: ${placed.length} placed and ${passed.length} passed have a finished outcome, and this needs about ${MIN} of each before it means anything.`;
+    say = `Too early: ${placed.length} entered and ${passed.length} passed have a finished outcome, and this needs about ${MIN} of each before it means anything.`;
   else if (aq < ap - 0.1)
-    say = `Passing those plans saved money \u2014 they averaged ${lnR(aq)} against ${lnR(ap)} on the ones it placed. The filter is earning its keep.`;
+    say = `Passing those plans saved money \u2014 they averaged ${lnR(aq)} against ${lnR(ap)} on the ones it entered. The filter is earning its keep.`;
   else if (aq > ap + 0.1)
-    say = `The plans it passed on did <b>better</b> \u2014 ${lnR(aq)} against ${lnR(ap)} on the ones it placed. That is worth watching: the filter may be refusing its own good setups.`;
+    say = `The plans it passed on did <b>better</b> \u2014 ${lnR(aq)} against ${lnR(ap)} on the ones it entered. That is worth watching: the filter may be refusing its own good setups.`;
   else
-    say = `Much the same either way \u2014 ${lnR(aq)} passed against ${lnR(ap)} placed. On this sample the decision to place or pass made little difference.`;
-  return `<h2>Placed or passed</h2>
+    say = `Much the same either way \u2014 ${lnR(aq)} passed against ${lnR(ap)} entered. On this sample the decision made little difference.`;
+  return `<h2>Entered or passed</h2>
   <div class="ln-sc ln-pp">
-    <div class="ln-stats">${cell(placed, ap, win(placed), 'placed')}${cell(passed, aq, win(passed), 'passed on')}</div>
-    <p class="ln-note" style="margin-bottom:0">${say} Measured on the AI's own entry, stop and target against real candles, so it ignores the guardian's stop moves.</p>
+    <div class="ln-stats">${cell(placed, ap, win(placed), 'entered')}${cell(passed, aq, win(passed), 'passed on')}</div>
+    <p class="ln-note" style="margin-bottom:0">${say} Measured on the AI's own entry, stop and target against real candles, so it ignores the guardian's stop moves. \u201cEntered\u201d means the AI decided to enter: the lab reads its reports, not the exchange, so an order rejected or unfilled downstream still counts here.</p>
   </div>`;
 }
 function renderLearn() {
@@ -3823,7 +3833,7 @@ function renderLearn() {
       <div class="ln-meter-cap"><b>${n}</b> closed AI trade${n === 1 ? '' : 's'} so far. ${n < 10 ? `${10 - n} more until the scorecards below mean anything.` : n < 30 ? `${30 - n} more for rough patterns.` : 'Enough for rough patterns, still not proof.'}</div></div>
     <div class="ln-stats">
       <div class="ln-stat"><b>${D.total_decisions ?? all.length}</b><span>AI decisions recorded${D.since ? ` since ${esc(new Date(D.since).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}` : ''}</span></div>
-      <div class="ln-stat"><b>${orders.length}</b><span>orders placed${open.length ? ` · ${open.length} open now` : ''}</span></div>
+      <div class="ln-stat"><b>${orders.length}</b><span>decided to enter${open.length ? ` · ${open.length} open now` : ''}</span></div>
       <div class="ln-stat ${total.net > 0 ? 'good' : total.net < 0 ? 'bad' : ''}"><b>${n ? lnSign(total.net) : '–'}</b><span>net on ${n} closed trade${n === 1 ? '' : 's'}</span></div>
       <div class="ln-stat"><b>${(D.settings || []).length}</b><span>settings versions tracked</span></div>
     </div></div>
@@ -3847,7 +3857,7 @@ function renderLearn() {
   <!-- The raw log sits below the analysis it feeds: the scorecards answer the question; the
        list is there to check any one decision against. -->
   <div class="ln-bar"><h2>Decisions</h2>
-    <button class="chip" data-lf="all" aria-pressed="${L.filter === 'all'}">All</button><button class="chip" data-lf="orders" aria-pressed="${L.filter === 'orders'}">Orders placed</button><button class="chip" data-lf="passed" aria-pressed="${L.filter === 'passed'}">Passed</button></div>
+    <button class="chip" data-lf="all" aria-pressed="${L.filter === 'all'}">All</button><button class="chip" data-lf="orders" aria-pressed="${L.filter === 'orders'}">Decided to enter</button><button class="chip" data-lf="passed" aria-pressed="${L.filter === 'passed'}">Passed</button></div>
   <div class="ln-list">${list.map(lnCard).join('') || '<div class="panel empty">No decisions in this view yet.</div>'}</div>
   ${shownAll.length > L.shown ? `<p style="text-align:center;margin:12px 0 0"><button class="btn" id="ln-more">Show ${Math.min(8, shownAll.length - L.shown)} earlier</button></p>` : ''}
 
@@ -3952,7 +3962,7 @@ function wcTicket(d) {
   const drift = d.drift_r, moved = drift !== null && drift !== undefined && Math.abs(drift) >= 0.3;
   return `<div class="wl-card wl-ticket ${long ? 'long' : 'short'}">
     <div class="wl-head"><div class="wl-id"><b>${esc(d.coin)}</b><span class="wl-chip ${long ? 'long' : 'short'}">${long ? 'Long' : 'Short'}</span></div>
-      <span class="wl-meta">score ${fmt(d.interest, 1)}, scanned ${esc(lnWhen(d.at))}</span></div>
+      <span class="wl-meta">interest ${fmt(d.interest, 1)}, scanned ${esc(lnWhen(d.at))}</span></div>
     <p class="wl-why">Not trading yet: ${(d.blocked_by || []).map(esc).join(', ') || 'no reason recorded'}</p>
     ${wlTrack(d, 'live')}
     <div class="wc-panel">
@@ -3967,6 +3977,7 @@ function wcTicket(d) {
       ${row(9, 'TP Price', t.tp, { cls: 'good' })}
       ${row(10, 'SL Price', t.sl, { cls: 'crit' })}
     </div>
+    ${wcLadder(d)}
     <div class="wc-foot">${t.risk_usd ? `Risks <b>${wl$(t.risk_usd)}</b> (${fmt(W.data.rule.risk_pct, 1)}% of ${usd(W.data.rule.equity)}) to make <b>${wl$(t.reward_usd)}</b> (${fmt(W.data.rule.rr, 0)}R). Order value ${usd(t.notional)}.` : 'No account value known, so no size.'}</div>
     ${moved ? `<div class="wc-warn">Price has moved ${fmt(Math.abs(drift), 1)}R ${drift > 0 ? 'toward the target' : 'toward the stop'} since the scan. The plan's entry is now stale.</div>` : ''}
     ${(t.warn || []).map(w => `<div class="wc-warn">${esc(w)}</div>`).join('')}
@@ -3982,6 +3993,34 @@ const wlOpen = d => wlLs(d) ? wlLs(d) === 'open' : d.status === 'open';
 const wlKey = d => `${d.t0}-${d.coin}-${d.dir}`;
 const wlWhen = ms => ms ? new Date(ms).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '–';
 // One position on a line that runs from its stop (left) to its target (right), whichever way the trade points.
+// The ticket's bar already draws the rungs; this says in words where the first one sits, which is
+// the price at which the trade stops being able to lose a full R.
+function wcLadder(d) {
+  const R = W.data.rule, L = (R.ladder || []).slice().sort((a, b) => a.trigger - b.trigger);
+  if (!L.length || !d.entry || !d.target) return '';
+  const sign = d.dir === 'LONG' ? 1 : -1, dist = Math.abs(d.target - d.entry);
+  const first = L[0], trig = d.entry + sign * first.trigger * dist, lvl = d.entry + sign * first.sl * dist;
+  const beyond = (lvl - d.entry) * sign > 0;
+  return `<p class="wc-lad">Guardian ladder: once price reaches <b>${wcPx(trig)}</b> \u2014 ${fmt(first.trigger * 100, 0)}% of the way to target \u2014
+    the stop moves to <b>${wcPx(lvl)}</b>${beyond ? ', past break-even' : ''}. ${L.length} rungs in all, and it never moves back down.</p>`;
+}
+// What a running position has actually done: the furthest it has gone each way, and whether the
+// ladder has engaged. Every field is optional, so an older record simply says less.
+function wgRunning(cur, name) {
+  const has = v => v !== null && v !== undefined;
+  const bits = [];
+  if (has(cur.mfe) || has(cur.mae))
+    bits.push(`furthest ${has(cur.mfe) ? wgR(cur.mfe) : '\u2014'} for, ${has(cur.mae) ? wgR(-Math.abs(cur.mae)) : '\u2014'} against`);
+  if (name === 'ld') {
+    if (has(cur.llevel) && has(cur.lstop))
+      bits.push(`ladder up to ${fmt(cur.llevel * 100, 0)}%, stop now ${wcPx(cur.lstop)}`);
+    else {
+      const L = ((W.data.rule || {}).ladder || []).slice().sort((a, b) => a.trigger - b.trigger)[0];
+      bits.push(L ? `ladder not engaged yet \u2014 first rung at ${fmt(L.trigger * 100, 0)}% of the way` : 'ladder not engaged yet');
+    }
+  }
+  return bits.length ? bits.join(' \u00b7 ') : 'not finished yet';
+}
 // mode 'live' marks the price now; 'done' marks where the fixed rule closed it.
 function wlTrack(d, mode) {
   const R = W.data.rule, r = d.res || {}, lad = r.ladder || {}, long = d.dir === 'LONG', rr = r.rr_planned || R.rr || 2;
@@ -4046,12 +4085,25 @@ function wlToggle(btn) {
   box.classList.toggle('hidden', !open); btn.setAttribute('aria-expanded', open);
 }
 // a position that is still open: where price is between its stop and target, and what each rule shows so far
+// Once a rung lifts the stop past entry the trade can no longer lose. That is the most useful fact
+// about a running position and it previously took comparing two prices by eye to see it. The figure
+// is what the ladder has actually locked in, not an estimate.
+function wlGuard(d) {
+  const lad = (d.res || {}).ladder || {}, rp = Math.abs((d.entry || 0) - (d.stop || 0));
+  if (!rp || lad.stop === null || lad.stop === undefined) return '';
+  const locked = (d.dir === 'LONG' ? 1 : -1) * (lad.stop - d.entry) / rp, safe = locked >= 0;
+  const rung = (lad.level === null || lad.level === undefined) ? '' : ` Ladder at ${fmt(lad.level * 100, 0)}%.`;
+  return `<p class="wl-guard ${safe ? 'ok' : 'risk'}"><b>${safe ? 'Protected' : 'At risk'}</b> \u2014 ` +
+    (safe ? `the stop sits past entry, so the worst case is now ${wlR(locked)}.`
+          : `the stop is still below entry, so a stop-out costs ${wlR(locked)}.`) + rung + `</p>`;
+}
 function wlRun(d) {
   const long = d.dir === 'LONG', k = wlKey(d), fx = wlRes(d, 'fixed'), lx0 = wlRes(d, 'ladder'), lx = wlLs(d) ? lx0 : fx, open = W.open.has(k);
   return `<div class="wl-card wl-run ${long ? 'long' : 'short'}">
     <div class="wl-head"><div class="wl-id"><i class="wl-live"></i><b>${esc(d.coin)}</b><span class="wl-chip ${long ? 'long' : 'short'}">${long ? 'Long' : 'Short'}</span></div>
       <div class="wl-pnl"><b class="${wCls(lx.v)}">${wUsd(lx.v)}</b><span>so far${wlLs(d) ? ', with the ladder' : ''}</span></div></div>
-    <p class="wl-why">Score ${fmt(d.interest, 1)}, scanned ${esc(lnWhen(d.at))}. Held back by: ${(d.blocked_by || []).map(esc).join(', ') || 'nothing recorded'}.</p>
+    <p class="wl-why">Interest ${fmt(d.interest, 1)}, scanned ${esc(lnWhen(d.at))}. Held back by: ${(d.blocked_by || []).map(esc).join(', ') || 'nothing recorded'}.</p>
+    ${wlGuard(d)}
     ${wlTrack(d, 'live')}
     <div class="wl-pair">${wlLs(d) ? wlChipRes(lx0) : ''}${wlChipRes(fx, true)}</div>
     <button class="wl-more" data-k="${esc(k)}" aria-expanded="${open}" aria-controls="wl-d-${esc(k)}" onclick="wlToggle(this)">Order details<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button>
@@ -4062,7 +4114,7 @@ function wlDone(d) {
   const long = d.dir === 'LONG', k = wlKey(d), open = W.open.has(k), fx = wlRes(d, 'fixed'), lx = wlRes(d, 'ladder');
   return `<div class="wl-item"><button class="wl-row" data-k="${esc(k)}" aria-expanded="${open}" aria-controls="wl-d-${esc(k)}" onclick="wlToggle(this)">
       <span class="wl-id"><b>${esc(d.coin)}</b><span class="wl-chip ${long ? 'long' : 'short'}">${long ? 'Long' : 'Short'}</span></span>
-      <span class="wl-rmeta"><span>${esc(lnWhen(d.at))}${d.past ? ', past scan' : ''}</span><span>score ${fmt(d.interest, 1)}${(d.blocked_by || []).length ? ' · ' + (d.blocked_by || []).map(esc).join(', ') : ''}</span></span>
+      <span class="wl-rmeta"><span>${esc(lnWhen(d.at))}${d.past ? ', past scan' : ''}</span><span>interest ${fmt(d.interest, 1)}${(d.blocked_by || []).length ? ' · ' + (d.blocked_by || []).map(esc).join(', ') : ''}</span></span>
       ${wlChipRes(wlLs(d) ? lx : fx)}${wlLs(d) ? wlChipRes(fx, true) : '<span></span>'}
       <svg class="wl-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>
     </button>
@@ -4124,7 +4176,7 @@ function wlPatterns(P) {
     return `<div class="wl-pm"><div class="wl-bn"><b>${esc(m.name)}</b><em class="${cls}">${txt}</em></div><div class="wl-pg">${m.groups.map(g => `<div class="wl-pr"><span>${esc(g.label)}</span>
       <div class="wl-bt"><i class="${g.avg_r >= 0 ? 'up' : 'dn'}" style="width:${(Math.abs(g.avg_r) / mx * 50).toFixed(1)}%"></i></div><b class="${wCls(g.avg_r)}">${g.avg_r > 0 ? '+' : g.avg_r < 0 ? '−' : ''}${Math.abs(g.avg_r).toFixed(2)}R</b><small>${g.wins} of ${g.n} in profit</small></div>`).join('')}</div>${hb(m)}</div>`; };
   const leads = all.filter(m => m.state === 'strong' || m.state === 'lead').length;
-  return `<div class="wl-card wl-pat"><div class="wl-ch"><h3>What the winners had in common</h3><span>every coin the screener analysed and gave a direction, not only score ${fmt(W.data.rule.min_interest, 0)}+</span></div>
+  return `<div class="wl-card wl-pat"><div class="wl-ch"><h3>What the winners had in common</h3><span>every coin the screener analysed and gave a direction, not only interest ${fmt(W.data.rule.min_interest, 0)}+</span></div>
     <div class="wl-verdict"><div class="wl-vh"><b>${P.n >= P.need ? `${leads} of ${all.length} measurements separate winners from losers` : 'Leads, not findings yet'}</b><span>${P.n} of ${P.need} finished${P.open ? `, ${P.open} running` : ''}</span></div>
       ${P.n >= P.need ? '' : `<div class="wl-prog" role="progressbar" aria-valuemin="0" aria-valuemax="${P.need}" aria-valuenow="${P.n}" aria-label="Finished positions towards a reliable comparison"><i style="width:${Math.min(100, P.n / P.need * 100).toFixed(0)}%"></i></div>`}
       <p>Average result per position, in R, with the ladder. With about ${all.length} measurements, one or two will look like a lead by chance alone, so wait for one to hold as more positions finish.</p>
@@ -4351,7 +4403,12 @@ function wgChart(h, p, R, Wd, H, D, key) {
   const hrs = S.span / 36e5, stepH = hrs <= 13 ? 2 : hrs <= 30 ? 6 : hrs <= 60 ? 12 : hrs <= 120 ? 24 : 48;
   const ticks = []; for (let k = stepH; k * 36e5 < S.span; k += stepH) ticks.push(k);
   const xt = ticks.map(k => `<line class="wl-grid" x1="${x(p.t + k * 36e5)}" x2="${x(p.t + k * 36e5)}" y1="${pt}" y2="${H - pb}"/><text class="wl-axis" text-anchor="middle" x="${x(p.t + k * 36e5)}" y="${H - 8}">${k}h</text>`).join('');
-  const rungs = lad.map(L => `<line class="wg-rung" x1="${rx - 6}" x2="${rx}" y1="${y(L.trigger * rr)}" y2="${y(L.trigger * rr)}"/>`).join('');
+  const thin = innerWidth <= 640;
+  const rungs = lad.map((L, i) => {
+    const yv = y(L.trigger * rr), clash = Math.abs(yv - y(rr)) < 13, skip = thin && i % 2 === 1;
+    return `<line class="wg-rung" x1="${rx - 6}" x2="${rx}" y1="${yv}" y2="${yv}"/>`
+      + (clash || skip ? '' : `<text class="wg-rl" x="${rx + 8}" y="${yv + 3}">${fmt(L.trigger * 100, 0)}%</text>`);
+  }).join('');
   const fxR = h.status === 'tp' ? rr : h.status === 'sl' ? -1 : h.r;
   const mk = (ms, v, cls, r) => ms && ms <= S.tEnd + 1 ? `<circle class="wg-mk ${cls}" cx="${x(ms)}" cy="${y(v)}" r="${r}"/>` : '';
   // the chosen screener reading, at each scan, drawn inside the chart on its own scale (values written by the dots)
@@ -4403,9 +4460,9 @@ function wgInner() {
   const order = (D.patterns?.metrics || []).map(m => m.key), rank = k => { const i = order.indexOf(WG_IND[k][0]); return i < 0 ? 99 : i; };
   have.sort((a, b) => rank(a) - rank(b));
   if (!have.includes(W.gi)) W.gi = have[0];
-  const res = (o, name) => o ? `<div class="wg-res ${name}"><span class="wl-tag"><i></i>${name === 'ld' ? 'With the guardian ladder' : 'Fixed stop and target'}</span><b class="${wCls(o.r)}">${o.st === 'open' ? 'running' : wgR(o.r)}</b><small>${o.st === 'open' ? 'not finished yet' : `${o.early ? 'closed early by the guardian near the stop' : (WG_OUT[o.st] || esc(o.st))}${o.ms ? ' after ' + wgH(o.ms, p.t) : ''}`}${has2(o.usd) && o.st !== 'open' ? `, ${wUsd(o.usd)}` : ''}</small></div>` : '';
+  const res = (o, name) => o ? `<div class="wg-res ${name}"><span class="wl-tag"><i></i>${name === 'ld' ? 'With the guardian ladder' : 'Fixed stop and target'}</span><b class="${wCls(o.r)}">${o.st === 'open' ? 'running' : wgR(o.r)}</b><small>${o.st === 'open' ? wgRunning(cur, name) : `${o.early ? 'closed early by the guardian near the stop' : (WG_OUT[o.st] || esc(o.st))}${o.ms ? ' after ' + wgH(o.ms, p.t) : ''}`}${has2(o.usd) && o.st !== 'open' ? `, ${wUsd(o.usd)}` : ''}</small></div>` : '';
   const ld = h => h.ls ? { st: h.ls, r: h.lr, ms: h.lexit, usd: h.lusd, early: h.learly } : null, fx = { st: cur.status, r: cur.r, ms: cur.exit, usd: cur.usd };
-  const opt = r => `<option value="${esc(wgKey(r))}"${wgKey(r) === W.gk ? ' selected' : ''}>${esc(r.dir.toLowerCase())} · score ${fmt(r.interest, 1)} · ${esc(lnWhen(r.at))} · ${r.ls ? (r.ls === 'open' ? 'running' : wgR(r.lr)) : (r.status === 'open' ? 'running' : wgR(r.r))}</option>`;
+  const opt = r => `<option value="${esc(wgKey(r))}"${wgKey(r) === W.gk ? ' selected' : ''}>${esc(r.dir.toLowerCase())} · interest ${fmt(r.interest, 1)} · ${esc(lnWhen(r.at))} · ${r.ls ? (r.ls === 'open' ? 'running' : wgR(r.lr)) : (r.status === 'open' ? 'running' : wgR(r.r))}</option>`;
   const metaI = (D.patterns?.metrics || []).find(m => WG_IND[W.gi] && m.key === WG_IND[W.gi][0]);
   const gI = metaI?.groups || [], bI = gI.length === 2 ? (gI[1].avg_r > gI[0].avg_r ? 1 : 0) : null;
   const note = metaI && metaI.kind === 'num' && typeof metaI.cut === 'number' && (metaI.state === 'strong' || metaI.state === 'lead') && bI !== null
@@ -4414,12 +4471,12 @@ function wgInner() {
   return `<div class="wl-ch"><h3>Trade graph</h3><span>pick a position: price, stop, target and ladder, and what the screener read</span></div>
     <div class="wg-pick"><label class="wh-sel"><span>Coin</span><select id="wg-coin">${coins.map(c => `<option${c === cur.coin ? ' selected' : ''} value="${esc(c)}">${esc(c)} (${rows.filter(r => r.coin === c).length})</option>`).join('')}</select></label>
       <label class="wh-sel"><span>Position</span><select id="wg-pos">${mine.map(opt).join('')}</select></label></div>
-    <div class="wg-top"><div class="wg-id"><b>${esc(cur.coin)} ${esc(cur.dir.toLowerCase())}</b><small>score ${fmt(cur.interest, 1)}, scan at ${esc(lnWhen(cur.at))}${cur.blocked ? `, held back by ${esc(cur.blocked)}` : ''}</small></div>${ld(cur) ? res(ld(cur), 'ld') : res(fx, 'fx')}</div>
+    <div class="wg-top"><div class="wg-id"><b>${esc(cur.coin)} ${esc(cur.dir.toLowerCase())}</b><small>interest ${fmt(cur.interest, 1)}, scan at ${esc(lnWhen(cur.at))}${cur.blocked ? `, held back by ${esc(cur.blocked)}` : ''}</small></div>${ld(cur) ? res(ld(cur), 'ld') : res(fx, 'fx')}</div>
     ${(() => { const S0 = wgScale(cur, p, Wd, 'all'), h0 = (S0.full - p.t) / 36e5, ok = { '12h': h0 > 13, '3d': h0 > 80, all: true };
       if (!ok[W.gr]) W.gr = 'all';
       return ok['12h'] ? `<div class="wg-range" role="group" aria-label="Part of the trade to show">${Object.entries(WG_RANGE).filter(([k]) => ok[k]).map(([k, v]) => `<button type="button" data-range="${k}" aria-pressed="${(W.gr || 'all') === k}">${v[1]}</button>`).join('')}</div>` : ''; })()}
     <div class="wg-box" id="wg-box">${wgChart(cur, p, R, Wd, Hh, D, W.gi)}</div>
-    <p class="wg-read" id="wg-read" role="status" aria-live="off">Touch or move over the chart to read a point. Red dashes are the stop, green the target, amber the ladder's stop as it climbs. ${p.usd ? `1R is about ${usd(p.usd)}.` : ''}</p>
+    <p class="wg-read" id="wg-read" role="status" aria-live="off">Touch or move over the chart to read a point. Red dashes are the stop, green the target, amber each ladder rung with the percentage of the way to target that triggers it. ${p.usd ? `1R is about ${usd(p.usd)}.` : ''}</p>
     ${have.length ? `<div class="wg-chips" role="group" aria-label="Screener reading to draw in the chart">${have.filter(k => WG_MAIN.includes(k) || W.gm || k === W.gi).map(k => `<button type="button" class="wg-chip" data-ind="${k}" aria-pressed="${k === W.gi}">${esc(WG_IND[k][1].replace(/ \(.*$/, ''))}</button>`).join('')}${have.some(k => !WG_MAIN.includes(k)) ? `<button type="button" class="wg-chip more" id="wg-more" aria-expanded="${!!W.gm}">${W.gm ? 'Fewer' : 'More'}</button>` : ''}</div>
       <p class="wl-small wg-note"><b>${esc(WG_IND[W.gi][1])}</b>: the cyan line, at each scan while the trade ran, drawn to fit the chart with its value by each dot. ${note}</p>`
       : `<p class="wl-small">No scans listed this coin during the trade, so there is no reading to draw.</p>`}
@@ -4701,7 +4758,7 @@ function renderWatch() {
     <p>The rule never changes: entry at the next 15-minute open after the scan, stop ${fmt(R.atr_mult, 1)}× the 4-hour ATR away, target ${fmt(R.rr, 0)}× that distance. One position per coin and direction at a time. It measures this rule on these coins, not the AI.</p>
     <p>The main numbers use the guardian ladder, since that is how a real position would be managed. It uses the same entries and moves the stop up at your guardian levels${lad.length ? `, from ${Math.round(lad[0].trigger * 100)}% to ${Math.round(lad[lad.length - 1].trigger * 100)}% of the way to the target` : ''}. It looks at each 15-minute close, like the guardian's checks, so it can't react to a spike inside a candle, and it can finish a position the fixed rule is still holding. The fixed rule, where the stop never moves, is kept as a comparison so you can see whether the ladder is helping.</p>
     <p>Every order is sized from your balance now. Fees are an estimate; funding is left out. Positions run until the stop or the target, as a real one would; one that has hit neither after ${fmt(R.horizon_h / 24, 0)} days is closed where it stood. If one candle touches both the stop and the target, the stop counts. "Past scan" marks positions worked out afterwards from saved scans. Prices come from Hyperliquid's public data.</p>
-    <p>For the pattern search the lab follows every coin the screener analysed in depth and gave a direction, whatever its score, and keeps everything the screener measured at that scan. The lists and totals on this page still show only score ${fmt(R.min_interest, 0)} and above.</p>
+    <p>For the pattern search the lab follows every coin the screener analysed in depth and gave a direction, whatever its score, and keeps everything the screener measured at that scan. The lists and totals on this page still show only interest ${fmt(R.min_interest, 0)} and above.</p>
     <p>This describes what the rule would have done. It doesn't predict anything and isn't financial advice.</p>    ${(() => { const g = R.guard || {}; const bits = [];
       if (g.be_hours && g.be_hours < (R.horizon_h || 72)) bits.push(`moves the stop to break-even (plus ${fmt(g.be_buffer_pct, 1)}%) once a position has been open ${fmt(g.be_hours, 0)} hours and is in profit`);
       if (g.proximity) bits.push(`closes a position early once price has covered ${fmt(g.proximity * 100, 0)}% of the way from entry to a stop that is still on the loss side`);

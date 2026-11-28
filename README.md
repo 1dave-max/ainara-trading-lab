@@ -7,6 +7,8 @@ and auto-trading — read-only, with no API keys or account details in this pack
 Not financial advice. The lab measures how much your settings allow auto-trading to risk; it can't
 predict the market.
 
+![Ataria Trading Lab — Results tab, order ticket for a skipped coin](./docs/screenshot-results.png)
+
 Pick your platform for install instructions:
 
 - **[Linux](./linux/README.md)** — systemd services, `lab-share` snapshot server, shell helper commands.

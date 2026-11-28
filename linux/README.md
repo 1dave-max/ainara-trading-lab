@@ -33,7 +33,25 @@ A plain-words guide to every tab is in **`LAB_GUIDE.md`**, next to this file.
 
 ---
 
-## What's new in this version (27 Nov 2026)
+## What's new (28 Nov 2026)
+
+- **Corrected: the lab said orders were placed when it only knew the AI decided to place them.** The flag is read from the
+  AI's own report text, so an order rejected by a guardrail or left unfilled downstream still counted as entered. The lab
+  cannot see the trading log, so it now says what it knows: "Decided to enter" rather than "Orders placed", and the panel is
+  "Entered or passed".
+- **The exact Ataria version is recorded against every scan**, alongside the existing before/after-0.4 bucket. Ataria 0.4.3
+  restores Coinbase and Gemini to the market-data pool, which changes the data behind roughly 30 coins a scan including BTC
+  and ETH -- so positions either side of that upgrade come from a materially different screener, and the lab can now tell
+  them apart.
+- **Ladder detail on running positions:** each one says whether it is **Protected** (the ladder's stop has passed entry, so
+  the worst case is now a profit) or **At risk**, with the amount actually locked in. The trade graph labels each ladder rung
+  with the percentage of the way to target that triggers it, and reports how far a running position has travelled each way.
+- **Order tickets name the first rung:** the price at which the stop first lifts, and where it lifts to.
+- **Interest is no longer called "score" anywhere.** Seven places in the Skipped coins and Results views labelled the
+  screener's liquidity pre-filter as "score", which is Ataria's word for the agent's conviction out of 13. Two unrelated
+  scales that both sit near 10.
+
+### Previous version (27 Nov 2026)
 
 - **Target distance:** a new Suggested settings row replaying every finished pretend position with the target moved from 2R down
   to 0.5R, using the furthest each one actually ran. Entry, stop and direction never change, so it isolates the target alone.

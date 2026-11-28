@@ -2232,6 +2232,11 @@ def update_run_log(reports: Path, plan: str) -> List[Dict[str, Any]]:
             era = _ataria_era(_iso_ms(r.get("started")))
             if era:
                 r["ataria"] = era
+                ver, at = _ataria_install()
+                started = _iso_ms(r.get("started"))
+                # only claim the exact version for scans made after that version was installed
+                if ver and at and started and started >= at:
+                    r["ataria_v"] = str(ver)
                 changed = True
     # runs logged before the full screener metrics were kept: read them back from the saved reports, a batch at a time
     old = [r for r in runs.values() if not r.get("mx") and not r.get("parse_error") and r.get("candidates")]
@@ -2944,7 +2949,7 @@ def _paper_run_metrics(r: Dict[str, Any]) -> Dict[str, Any]:
     """The market's state at the scan a position came from, and the Ataria version behind the scan."""
     mc = r.get("macro") or {}
     out = {"bias": mc.get("score"), "drive": r.get("drive_pct"), "macro_dir": str(mc.get("direction") or "").lower() or None,
-           "ataria": r.get("ataria")}
+           "ataria": r.get("ataria"), "ataria_v": r.get("ataria_v")}
     return {k: v for k, v in out.items() if v is not None}
 
 
@@ -3008,6 +3013,7 @@ _PATTERN_METRICS: List[Tuple[str, str, str, Any]] = [
     ("retest", "Retest entry", "cat", lambda it: "retest" if (it.get("m") or {}).get("retest") else
         ("not a retest" if (it.get("mr") or {}).get("ataria") == "0.4 or later" else None)),
     ("ataria", "Ataria version at the scan", "cat", lambda it: (it.get("mr") or {}).get("ataria")),
+    ("ataria_v", "Exact Ataria version at the scan", "cat", lambda it: (it.get("mr") or {}).get("ataria_v")),
 ]
 
 
@@ -5514,8 +5520,10 @@ LAB_GUIDE: Dict[str, Dict[str, Any]] = {
         "the fixed rule WITHOUT the guardian ladder, so it does not line up with the ladder row; and when every target "
         "loses money the row says MIXED and states that the better one is less bad rather than good, instead of "
         "recommending a loss.")},
-    "placed_or_passed": {"title": "Placed or passed (AI decisions)", "aliases": ["placed", "passed", "placed or passed", "did the ai filter work", "not placed", "skipped orders"], "text": (
-        "Compares the trades the AI planned and PLACED against the ones it planned and did NOT place. Both kinds record a "
+    "placed_or_passed": {"title": "Entered or passed (AI decisions)", "aliases": ["placed", "passed", "placed or passed", "did the ai filter work", "not placed", "skipped orders"], "text": (
+        "Compares the trades the AI decided to enter against the ones it planned and passed on. The lab reads the "
+        "AI's own reports, not the exchange, so \"entered\" means it decided to enter: an order rejected by a "
+        "guardrail or left unfilled still counts on that side. Both kinds record a "
         "shadow result -- the AI's own entry, stop and target checked against real candles -- so they can be compared on "
         "the same footing. It reports the average R and win rate for each side, then says whether passing on those plans "
         "saved money or cost it. It needs about 8 finished on each side before it means anything, and says so when it does "
@@ -5571,13 +5579,13 @@ LAB_GUIDE: Dict[str, Dict[str, Any]] = {
         "= on the watch list now. Only a coin actionable in the latest scan pulses; scores of 10+ glow but stay still. The "
         "line above it says what is stopping trades across the coins, the bars on the right show each coin's recent scores, "
         "and 'show all' lists more coins. Hover a square for its checks.")},
-    "watch_list": {"title": "Watch list (workbook)", "aliases": ["watch", "watching", "workbook", "curator", "watchlist", "on watch"], "text": (
+    "watch_list": {"title": "Watch list (workbook)", "aliases": ["pretend position", "pretend positions", "skipped coins", "skipped", "watch", "watching", "workbook", "curator", "watchlist", "on watch"], "text": (
         "The workbook is the AI's watch list, kept by the workbook curator step each scan: it adds up to a few moderate coins "
         "per run, keeps pending limit orders and held trades, and removes stale WATCH entries after the plan's set number "
         "of days. Capacity (e.g. 10) is the plan's workbook_capacity; 'watching 3/10' means 3 of 10 slots used. Watching is "
         "not trading: a watched coin still has to become actionable.")},
     "ai_decision": {"title": "How the AI decides a trade", "aliases": ["ai", "entry analyst", "score", "threshold", "outstanding", "good tier", "decision", "why did it take", "why skip", "13"], "text": (
-        "The AI decisions tab also carries PLACED OR PASSED, which compares the plans it placed against the ones it "
+        "The AI decisions tab also carries ENTERED OR PASSED, which compares the plans it decided to enter against the ones it "
         "did not. "
         
         "For actionable coins the entry analyst (an AI agent, with news from the researcher steps) scores the setup out of "
@@ -5643,7 +5651,7 @@ LAB_GUIDE: Dict[str, Dict[str, Any]] = {
         "newest counted position arrived and warns when nothing has been added for days, because in a quiet market the "
         "coins a row counts can stop appearing entirely. Nothing here changes Ataria: every change is made by hand in the "
         "Setup Wizard or the trading plan.")},
-    "why_blocked": {"title": "Why coins don't reach the AI", "aliases": ["why blocked", "blocked", "gate", "gates", "not trading", "why no trades", "passive", "nothing to trade", "stopped", "shortlist", "hostility gate", "regime unclear"], "text": (
+    "why_blocked": {"title": "Why coins don't reach the AI", "aliases": ["isn't it trading", "isnt it trading", "nothing happening", "why so few", "why blocked", "blocked", "gate", "gates", "not trading", "why no trades", "passive", "nothing to trade", "stopped", "shortlist", "hostility gate", "regime unclear"], "text": (
         "At the foot of Suggested settings. Most coins never get as far as a trading decision, and this counts where they "
         "stop. The first line is the funnel: coins that reached the shortlist, how many became actionable, and when the last "
         "actionable setup was. Then one row per gate -- stop hostility, an unclear regime, range walls not tested enough, "
@@ -5676,7 +5684,9 @@ def lab_guide(topic: Optional[str]) -> Dict[str, Any]:
         if q == k or q.replace(" ", "_") == k:
             s += 10
         for a in [k.replace("_", " ")] + v["aliases"]:
-            if a in q:
+            hit = (re.search(r"(?<![a-z0-9])" + re.escape(a) + r"(?![a-z0-9])", q) is not None
+                   if len(a) <= 2 else a in q)
+            if hit:
                 s += 2 + len(a) / 10
             elif q in a:
                 s += 1
@@ -6239,7 +6249,7 @@ class CryptoTradinglab(Skill):
             "running, and what the winners had in common across the screener's measurements -- optional coin, days, and "
             "topic 'long', 'short' or '10+' to narrow it; use for 'how is the watchlist doing', 'would the skipped coins have "
             "made money', 'what do the winners have in common', 'how would HYPE have done', 'which coins were in profit "
-            "together', 'what did the coins from one scan share' (batches), 'what settings should I change', 'should I keep score 10' (suggested settings); "
+            "together', 'what did the coins from one scan share' (batches), 'what settings should I change', 'should I keep interest 10' (suggested settings); "
             "'lab_guide' = explains any part of the lab or a term (pulse, mood, live now, tiers, breakout, choppiness, "
             "stop-hostile, heat map, watch list, AI score, guardian ladder, R multiple, circuit breaker, failed scans, viewer, "
             "suggested settings and what Keep/Worth testing/Too early mean, why coins don't reach the AI and which gate "
