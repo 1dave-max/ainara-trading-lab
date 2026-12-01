@@ -12,6 +12,7 @@ computers, so every device reads the same data.
 | Now | Is everything running and safe? | One page, with market, radar and scans folded away |
 | Results | How are we doing? | Your trades, Skipped coins, AI decisions |
 | Tune | What should we change? | Suggested settings, Risk lab, Settings |
+| How it works | What is this thing doing? | The ladder animation, the rules, questions to ask Ainara |
 
 The refresh button reloads the data (it also refreshes by itself every 15 minutes); the theme button switches light and dark.
 
@@ -74,6 +75,19 @@ Under **Details**:
 How the AI's own trade plans would have played out, including those it planned but never placed: win rates by side, coin, AI
 tier and score, and how they changed between settings changes.
 
+**Entered or passed** compares the plans the AI decided to enter against the ones it passed on, to show whether its filter earns
+its keep. "Entered" means it decided to enter, which is not the same as an order existing.
+
+**What actually reached the exchange** answers that second question. It reads Ataria's own trading log and matches each decision
+to the order attempt that followed, by coin and time, so you can see how many filled, how many a guardrail rejected, and in
+Ataria's own words why. Two things to hold on to:
+
+- A rejected order never existed, but the pretend position above still followed the plan. That is deliberate: the panel above
+  measures the AI's judgement, this one measures whether it was acted on.
+- Ataria's trading log only began recording executions when it was repaired (Ataria 0.4.5). Decisions older than that are marked
+  as having no record either way, because the old log kept rejections but dropped every execution silently. The lab works out
+  that date from your own log rather than assuming it.
+
 ## Tune: what should we change?
 
 Nothing here changes Ataria: each change is made by hand.
@@ -82,6 +96,10 @@ Nothing here changes Ataria: each change is made by hand.
 
 The first card replays the finished pretend positions at a few values of each setting. Each row ends in **Keep**,
 **Worth testing**, **Mixed** or **Too early**.
+
+Every row only suggests a change when the alternative also won on the newer half of the positions, which assumes both halves were
+screened the same way. An Ataria upgrade breaks that assumption, so the card warns when one falls inside the window — or when
+almost every position predates the version you are running now, which means the rows describe a screener you have replaced.
 
 | Row | Ataria setting | What the replay compares |
 |---|---|---|
@@ -123,7 +141,9 @@ Most coins never get as far as a trading decision. This card counts where they s
 right.
 
 The opening line is the funnel: how many coins reached the shortlist over the recent scans, how many became actionable, and when
-the last actionable setup was. Below it, each gate gets a row with how often it fired, how many coins it touched, and the Setup
+the last actionable setup was. It reports the newest scan's universe size when that differs from the average, so a change to the
+screener's `top_n` shows up straight away instead of being buried in weeks of older scans. Any coins you have blacklisted are
+named on their own line, because they are excluded before every gate below and would otherwise just vanish. Below it, each gate gets a row with how often it fired, how many coins it touched, and the Setup
 Wizard setting that controls it where there is one.
 
 Where the screener prints a reason, the lab quotes it. Where it does not, the lab falls back on the section the coin was filed
@@ -161,7 +181,14 @@ the suggested range.
 - **Settings the lab scores:** each value, where it lives, and whether it is yours or Ataria's default.
 - **Trading plan:** its variables, AI models and schedule, with consistency checks against the wizard.
 - **Hyperliquid right now:** equity, margin used, positions and open risk to stops.
-- **All other Ataria settings:** listed for reference, not scored (only backtesting can judge them).
+- **Every setting:** one searchable list of everything that decides a trade, whatever file it lives in — Ataria's documented
+  settings, anything in your config that Ataria does not document, your trading plan including its step parameters (the
+  screener's `top_n` is one), and your guardian's ladder and timing rules. Each row says which of the four it came from. They
+  are listed for reference, not scored, because only backtesting can judge them. Anything whose name looks like a credential is
+  listed without its value, and only the Ataria section of your config is ever read.
+
+**What you've changed** records edits to all four of those places, so a wizard change no longer disappears silently. It notices
+changes from when it starts watching, not retrospectively.
 
 ## How pretend positions work
 

@@ -20,13 +20,14 @@ import logging
 import bisect
 import math
 import re
+import sqlite3
 import sys
 import urllib.error
 import urllib.request
 from collections import deque
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Annotated, Any, Deque, Dict, List, Literal, Optional, Tuple
+from typing import Annotated, Any, Deque, Dict, List, Literal, Optional, Set, Tuple
 
 import yaml
 
@@ -119,6 +120,55 @@ def _cfg_get(key: str, default=None):
         return _cfg.get_exact(key, default)
     except Exception:
         return default
+
+
+# Names that must never have their value published: the lab is served over HTTP on the home network,
+# so anything credential-shaped is listed by name only.
+_SECRET_RE = re.compile(r"key|token|secret|password|passwd|credential|wallet|address|private|seed|mnemonic|cookie|auth", re.I)
+
+
+def _config_extras(documented: Set[str], limit: int = 400) -> List[Dict[str, Any]]:
+    """Ataria settings that are in your config file but not in Ataria's generated documentation, so the
+    documented list cannot see them (top_n is one). Only the Ataria subtree of the config is walked --
+    never the rest of the file, which holds provider credentials -- and inside it any key whose name looks
+    like a credential is listed without its value."""
+    try:
+        raw = yaml.safe_load((_config_dir() / "ainara.yaml").read_text(encoding="utf-8")) or {}
+    except Exception:  # noqa: BLE001
+        return []
+    node: Any = raw
+    for part in ("skills", "nexus", "khromalabs", "ataria"):
+        node = node.get(part) if isinstance(node, dict) else None
+        if not isinstance(node, dict):
+            return []
+    rows: List[Dict[str, Any]] = []
+
+    def walk(d: Dict[str, Any], trail: List[str]) -> None:
+        for k, v in sorted(d.items(), key=lambda kv: str(kv[0])):
+            path = trail + [str(k)]
+            if isinstance(v, dict):
+                walk(v, path)
+                continue
+            if len(rows) >= limit:
+                return
+            full = "skills.nexus.khromalabs.ataria." + ".".join(path)
+            if full in documented:
+                continue
+            if isinstance(v, (list, tuple)) and any(isinstance(x, (dict, list, tuple)) for x in v):
+                continue      # a structure, not a setting a search box can usefully show
+            secret = bool(_SECRET_RE.search(str(k)))
+            rows.append({
+                "path": full, "section": path[-2] if len(path) > 1 else "ataria", "key": str(k),
+                "value": "hidden" if secret else (list(v) if isinstance(v, tuple) else v),
+                "source": "your config (undocumented)",
+                "summary": ("Value hidden: the name looks like a credential, so the lab lists it without its value. "
+                            if secret else "")
+                           + "In your config file but not in Ataria's documentation, so there is no description "
+                             "or default to compare it against.",
+                "origin": "your config"})
+
+    walk(node, [])
+    return rows
 
 
 def _mask_addr(a: Optional[str]) -> str:
@@ -1029,9 +1079,26 @@ def build_lab_data(include_live: bool, with_history: bool = False) -> Dict[str, 
                 continue
             r = resolver.resolve(prefix, key)
             other.append({"path": f"{prefix}.{key}", "section": prefix.rsplit(".", 1)[-1], "key": key,
-                          "value": r["value"], "source": r["source"], "summary": r.get("summary", "")[:140]})
+                          "value": r["value"], "source": r["source"], "summary": r.get("summary", "")[:140],
+                          "origin": "Ataria"})
+    # The plan and the guardian hold settings too. They are shown in their own panels above, but a value
+    # you half-remember is easier to find by searching than by knowing which of the three files it lives in,
+    # so every one of them goes into the same list with a badge saying where it is written.
+    try:
+        plan = plan_settings(V)
+    except Exception as e:  # noqa: BLE001  never break the lab over the plan view
+        plan = {"found": False, "note": f"Could not read the trading plan: {e}"}
+    if plan.get("found"):
+        pname = plan.get("name") or "trading plan"
+        for v in plan.get("variables") or []:
+            other.append({"path": f"plan.{v['name']}", "section": "trading plan", "key": v["name"],
+                          "value": v.get("value"), "source": f"your plan ({pname}.yaml)",
+                          "summary": (v.get("meaning") or "")[:140], "origin": "your plan"})
+    documented = {o["path"] for o in other} | {f"{p['prefix']}.{p['key']}" for p in WIZARD_PARAMS if p.get("prefix")}
+    other += _config_extras(documented)
+    other += _guardian_rows()
     lab = {"generated": datetime.now().strftime("%Y-%m-%d %H:%M"), "mode": "wizard", "params": params,
-           "other_settings": sorted(other, key=lambda o: o["path"]), "live": live}
+           "other_settings": sorted(other, key=lambda o: o["path"]), "live": live, "plan": plan}
     try:
         lab["r_scans"] = paper_r_by_scan()
     except Exception as e:  # noqa: BLE001
@@ -1040,10 +1107,6 @@ def build_lab_data(include_live: bool, with_history: bool = False) -> Dict[str, 
         lab["settings_history"] = settings_timeline()
     except Exception as e:  # noqa: BLE001
         logger.warning("trading lab: settings history failed: %s", e)
-    try:
-        lab["plan"] = plan_settings(V)
-    except Exception as e:  # never break the lab over the plan view
-        lab["plan"] = {"found": False, "note": f"Could not read the trading plan: {e}"}
     if with_history:
         lab["history"] = fetch_trade_history(addr, None)
     return lab
@@ -1502,6 +1565,15 @@ PLAN_VAR_INFO: List[Tuple[str, str, str]] = [
 ]
 
 
+# A plan step can carry its own parameters, and they decide as much as the variables block does.
+# These are the ones with a known meaning; anything else is listed with its step name.
+STEP_PARAM_INFO: Dict[str, str] = {
+    "top_n": "How many coins the screener pulls from the exchange each scan, ranked by 24-hour volume. "
+             "Ataria's own default is 60, and this overrides it.",
+    "force": "Runs the step even when its usual preconditions are not met.",
+}
+
+
 def _num_or(v: Any) -> Optional[float]:
     try:
         return float(v)
@@ -1531,6 +1603,17 @@ def plan_settings(V: Optional[Dict[str, float]] = None) -> Dict[str, Any]:
     known = {k for k, _, _ in PLAN_VAR_INFO}
     rows = [{"name": k, "group": g, "meaning": m, "value": variables.get(k)} for k, g, m in PLAN_VAR_INFO if k in variables]
     rows += [{"name": k, "group": "Other", "meaning": "", "value": v} for k, v in variables.items() if k not in known]
+    steps_raw = data.get("steps") or {}
+    if isinstance(steps_raw, list):   # a plan may list its steps instead of naming them
+        steps_raw = {str(st.get("name", i)): st for i, st in enumerate(steps_raw) if isinstance(st, dict)}
+    for sname, st in steps_raw.items():
+        if not isinstance(st, dict):
+            continue
+        for pk, pv in (st.get("params") or {}).items():
+            if isinstance(pv, (dict, list)):
+                continue
+            rows.append({"name": f"{sname}.{pk}", "group": "Step parameters", "value": pv,
+                         "meaning": STEP_PARAM_INFO.get(str(pk), f"Passed to the {sname} step when it runs.")})
     models = []
     for name, st in (data.get("steps") or {}).items():
         if isinstance(st, dict) and (st.get("type") or "").lower() == "agent":
@@ -2591,11 +2674,47 @@ def _plan_vars_snapshot(plan: str) -> Optional[Dict[str, Any]]:
         data = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
     except Exception:
         return None
-    models = {}
-    for name, st in (data.get("steps") or {}).items():
-        if isinstance(st, dict) and (st.get("type") or "").lower() == "agent":
+    steps = data.get("steps") or {}
+    if isinstance(steps, list):
+        steps = {str(st.get("name", i)): st for i, st in enumerate(steps) if isinstance(st, dict)}
+    models, params = {}, {}
+    for name, st in steps.items():
+        if not isinstance(st, dict):
+            continue
+        if (st.get("type") or "").lower() == "agent":
             models[name] = (st.get("blueprint") or {}).get("llm_providers")
-    return {"variables": data.get("variables") or {}, "models": models}
+        for pk, pv in (st.get("params") or {}).items():
+            if not isinstance(pv, (dict, list)):
+                params[f"{name}.{pk}"] = pv
+    return {"variables": data.get("variables") or {}, "models": models, "params": params}
+
+
+def _config_snapshot() -> Dict[str, Any]:
+    """The Ataria settings you have actually changed, flattened, for the change log. Only that subtree is
+    read, and credential-shaped names are recorded as the fact that they changed, never as a value."""
+    try:
+        raw = yaml.safe_load((_config_dir() / "ainara.yaml").read_text(encoding="utf-8")) or {}
+    except Exception:  # noqa: BLE001
+        return {}
+    node: Any = raw
+    for part in ("skills", "nexus", "khromalabs", "ataria"):
+        node = node.get(part) if isinstance(node, dict) else None
+        if not isinstance(node, dict):
+            return {}
+    out: Dict[str, Any] = {}
+
+    def walk(d: Dict[str, Any], trail: str) -> None:
+        for k, v in d.items():
+            path = f"{trail}.{k}" if trail else str(k)
+            if isinstance(v, dict):
+                walk(v, path)
+            elif _SECRET_RE.search(str(k)):
+                out[path] = "changed"
+            else:
+                out[path] = v
+
+    walk(node, "")
+    return out
 
 
 def update_journal(reports: Path, plan: str, runs: List[Dict[str, Any]]) -> Dict[str, Any]:
@@ -2630,14 +2749,22 @@ def update_journal(reports: Path, plan: str, runs: List[Dict[str, Any]]) -> Dict
             snap["wizard"] = {k: v for k, v in V.items() if k != "atr_pct"}
         except Exception:
             pass
+        snap["config"] = _config_snapshot()
         h = hashlib.sha1(json.dumps(snap, sort_keys=True, default=str).encode()).hexdigest()[:12]
         if not hist or hist[-1].get("hash") != h:
             prev = hist[-1].get("snapshot") if hist else None
             diff = []
             if prev:
-                for sect in ("plan", "wizard"):
-                    a = (prev.get(sect) or {}) if sect == "wizard" else ((prev.get("plan") or {}).get("variables") or {})
-                    b = (snap.get(sect) or {}) if sect == "wizard" else ((snap.get("plan") or {}).get("variables") or {})
+                # four places a setting can move: the plan's variables, its step parameters, the wizard
+                # values the lab scores, and any other Ataria setting you have changed in the wizard.
+                sides = {
+                    "plan": (lambda d: (d.get("plan") or {}).get("variables") or {}),
+                    "plan step": (lambda d: (d.get("plan") or {}).get("params") or {}),
+                    "wizard": (lambda d: d.get("wizard") or {}),
+                    "your config": (lambda d: d.get("config") or {}),
+                }
+                for sect, pick in sides.items():
+                    a, b = pick(prev), pick(snap)
                     for k in sorted(set(a) | set(b)):
                         if a.get(k) != b.get(k):
                             diff.append({"where": sect, "name": k, "from": a.get(k), "to": b.get(k)})
@@ -2817,6 +2944,100 @@ PAPER_LEVERAGE = 3           # shown on the order ticket (cross margin), the siz
 _PAPER_DONE = ("tp", "sl", "expired")
 _LADDER_DONE = ("tp", "sl", "ladder", "expired")
 _META_CACHE: Dict[str, Any] = {"t": 0.0, "d": {}}
+
+
+# Ataria's trading log: what actually reached the exchange, as opposed to what the AI decided to do.
+# Before the log was repaired it recorded only pre-trade-check rejections and silently dropped every
+# execution, so a missing row proves nothing about anything older than the repair. A rejection row is
+# trustworthy at any date; an absence is only meaningful after it.
+#
+# The repair date is read off the log rather than hardcoded, because it is the day this machine installed
+# the fixed version, not a date in anyone's calendar: the broken writer could not store the environment
+# marker, so the first row carrying one is the first row the repaired writer wrote.
+TRADE_LOG_FIX_FALLBACK = "2026-12-01"
+TRADE_LOG_WINDOW_MIN = 180   # a decision's order should reach the exchange within this long of the scan
+
+
+def _trade_log_fix_day(log: List[Dict[str, Any]]) -> str:
+    """The day this machine's trading log started recording properly, as YYYY-MM-DD."""
+    marked = [r["at"][:10] for r in log if r.get("mode") and len(str(r.get("at") or "")) >= 10]
+    return min(marked) if marked else TRADE_LOG_FIX_FALLBACK
+
+
+def _order_outcome(e: Dict[str, Any], log: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """What became of one AI decision at the exchange.
+
+    filled / rejected come from a matching row in Ataria's trading log. "unrecorded" means the decision
+    predates the log repair, when executions were dropped silently -- absence proves nothing there. "none"
+    means the log was recording by then and holds nothing for this coin, so no order was attempted."""
+    if not e.get("entered"):
+        return {"state": "not_asked"}
+    if not _trade_log_path().exists():
+        return {"state": "unrecorded"}   # a viewer machine has no trading log: say nothing rather than "no order"
+    hit = _trade_log_match(e.get("decided_at"), e.get("coin") or "", log)
+    if hit:
+        return {"state": "filled" if hit["ok"] else "rejected", "why": hit["why"] or None,
+                "at": hit["at"], "price": hit["price"], "mode": hit["mode"]}
+    at = str(e.get("decided_at") or "")
+    return {"state": "unrecorded" if at[:10] < _trade_log_fix_day(log) else "none"}
+
+
+def _trade_log_path() -> Path:
+    return Path(get_data_dir()) / "nexus" / ".data" / "khromalabs.ataria" / "trading_log.db"
+
+
+def _trade_log(limit: int = 2000) -> List[Dict[str, Any]]:
+    """Every recorded order attempt, newest last. Read-only: the lab never writes to Ataria's own store."""
+    f = _trade_log_path()
+    if not f.exists():
+        return []
+    rows: List[Dict[str, Any]] = []
+    try:
+        con = sqlite3.connect(f"file:{f}?mode=ro", uri=True, timeout=2.0)
+        try:
+            cur = con.execute(
+                "select timestamp, trading_mode, action, coin_id, success, entry_json"
+                " from trading_log order by id desc limit ?", (int(limit),))
+            for ts, mode, action, coin, ok, ej in cur.fetchall():
+                try:
+                    e = json.loads(ej) if ej else {}
+                except Exception:  # noqa: BLE001
+                    e = {}
+                par = e.get("params") if isinstance(e.get("params"), dict) else {}
+                rows.append({
+                    "at": str(ts or ""), "coin": str(coin or "").lower(),
+                    "action": str(action or e.get("action") or ""),
+                    "asked": str(e.get("requested_action") or ""),
+                    "ok": bool(ok), "mode": mode or e.get("trading_mode"),
+                    "why": str(e.get("error") or "")[:240],
+                    "price": _num_or(par.get("price")), "sl": _num_or(par.get("stop_loss_price")),
+                    "tp": _num_or(par.get("take_profit_price")),
+                    "size_pct": _num_or(par.get("position_size_percentage"))})
+        finally:
+            con.close()
+    except Exception as ex:  # noqa: BLE001
+        logger.warning("trading lab: could not read the trading log: %s", ex)
+        return []
+    rows.reverse()
+    return rows
+
+
+def _trade_log_match(decided_at: Optional[str], coin: str, log: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """The order attempt belonging to one AI decision: same coin, within a few hours after the scan.
+    The log carries no scan id, so the coin and the clock are all there is to join on."""
+    t0 = _iso_ms(decided_at)
+    if not t0 or not coin:
+        return None
+    want, best = coin.lower(), None
+    for r in log:
+        if r["coin"] != want:
+            continue
+        t = _iso_ms(r["at"])
+        if t is None or t < t0 - 60000 or t > t0 + TRADE_LOG_WINDOW_MIN * 60000:
+            continue
+        if best is None or t < (_iso_ms(best["at"]) or 0):
+            best = r
+    return best
 
 
 def _paper_path() -> Path:
@@ -4119,7 +4340,69 @@ def _tune_indicators(fin: List[Tuple[int, Dict[str, Any], float]], pat: Optional
     return row
 
 
-def _paper_tuning(items: List[Dict[str, Any]], cur: Dict[str, Any], pat: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+def _version_split(fin: List[Tuple[int, Dict[str, Any], float]], cut: int,
+                   min_stamped: float = 0.6, min_gap: float = 0.4) -> Optional[Dict[str, Any]]:
+    """Whether an Ataria version change sits inside the window these rows are judged on, and how it lines
+    up with the older/newer split every row uses.
+
+    This matters because a row only suggests a change when the alternative also won on the newer positions.
+    That test assumes both halves were screened the same way. When a new Ataria version arrives mid-window
+    they were not: 0.4.3, for one, fixed the Coinbase and Gemini 4-hour candles and put about thirty coins a
+    scan back into the pool. If nearly all the newer positions come from the new version, "it held on the
+    newer positions" may be describing the upgrade rather than the setting.
+
+    Returns None when there is nothing to warn about: one version only, too few stamped scans to tell, or a
+    version change spread evenly across both halves (which confounds nothing)."""
+    if not fin:
+        return None
+    stamped = [(t, str(((it.get("mr") or {}).get("ataria_v"))))
+               for t, it, _r in fin if ((it.get("mr") or {}).get("ataria_v"))]
+    first_seen: Dict[str, int] = {}
+    if len(stamped) >= max(4, int(len(fin) * min_stamped)):
+        for t, v in stamped:
+            first_seen[v] = min(first_seen.get(v, t), t)
+    pairs, boundary = stamped, None
+    if len(first_seen) < 2:
+        # Per-scan version stamps only started recently, so the upgrade that matters most is usually
+        # older than them. Ataria's manifest records when the installed version arrived: a scan that
+        # started before that ran on an earlier version, whatever it was called.
+        v_now, at = _ataria_install()
+        if not v_now or not at:
+            return None
+        pairs = [(t, str(v_now) if t >= at else "earlier") for t, _it, _r in fin]
+        kinds = {v for _t, v in pairs}
+        n_after = sum(1 for _t, v in pairs if v == str(v_now))
+        if n_after < max(5, int(len(fin) * 0.10)):
+            # Effectively everything predates the installed version: too few positions have finished on it
+            # to compare against. There is no boundary to straddle, but the rows describe an Ataria you are
+            # no longer running, which is worth saying more loudly than a mid-window change. A single
+            # position on the new version would otherwise slip through the share test below and say nothing.
+            return {"version": str(v_now), "at": _iso(at / 1000.0), "all_before": True, "inferred": True,
+                    "versions": ["earlier", str(v_now)], "n_old": len(fin) - n_after, "n_new": n_after,
+                    "share_old": 0, "share_new": 0}
+        if len(kinds) < 2:
+            return None
+        newest, boundary = str(v_now), int(at)
+    else:
+        newest = max(first_seen, key=lambda v: first_seen[v])
+        boundary = first_seen[newest]
+    n_old = sum(1 for t, _v in pairs if t < cut) or 0
+    n_new = sum(1 for t, _v in pairs if t >= cut) or 0
+    if not n_old or not n_new:
+        return None
+    share_old = sum(1 for t, v in pairs if t < cut and v == newest) / n_old
+    share_new = sum(1 for t, v in pairs if t >= cut and v == newest) / n_new
+    if share_new - share_old < min_gap:
+        return None      # the change falls across both halves, so it is not what the split is measuring
+    return {"version": newest, "at": _iso(boundary / 1000.0),
+            "share_new": round(share_new * 100), "share_old": round(share_old * 100),
+            "versions": sorted(first_seen, key=lambda v: first_seen[v]) or ["earlier", newest],
+            "inferred": not first_seen,
+            "n_old": n_old, "n_new": n_new}
+
+
+def _paper_tuning(items: List[Dict[str, Any]], cur: Dict[str, Any], pat: Optional[Dict[str, Any]] = None,
+                  meta: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
     """Watchlist findings turned into the Ataria settings they would tune, each replayed over the finished pretend positions
     at a few values. Only suggests a change when it held on the newer positions too. Pretend positions are the coins the AI
     skipped, so this says what taking them by the rule would have done, not what the AI itself would do."""
@@ -4130,6 +4413,11 @@ def _paper_tuning(items: List[Dict[str, Any]], cur: Dict[str, Any], pat: Optiona
     if not fin:
         return out
     cut = fin[int(len(fin) * 0.6)][0] if len(fin) > 1 else fin[0][0] + 1
+    if meta is not None:
+        try:
+            meta["versions"] = _version_split(fin, cut)
+        except Exception:  # noqa: BLE001  a warning must never cost the rows themselves
+            meta["versions"] = None
 
     # 1. the interest cutoff the lab follows coins from.
     # This is NOT the plan's score_threshold, though both sit near 10 and the two were once wired
@@ -4358,16 +4646,17 @@ def paper_data(limit: int = 60) -> Dict[str, Any]:
         batches = None
     try:
         tune_cur = _tune_current()
-        tuning = _paper_tuning(list(items.values()), tune_cur, patterns)
+        tune_meta: Dict[str, Any] = {}
+        tuning = _paper_tuning(list(items.values()), tune_cur, patterns, tune_meta)
     except Exception as ex:  # noqa: BLE001
         logger.warning("trading lab: tuning failed: %s", ex)
-        tune_cur, tuning = {}, []
+        tune_cur, tuning, tune_meta = {}, [], {}
     try:
         paths = _paper_paths(rows, out, patterns)
     except Exception as ex:  # noqa: BLE001
         logger.warning("trading lab: trade graph data failed: %s", ex)
         paths = {}
-    return {"items": out[:limit], "total": len(out), "dash": dash, "patterns": patterns, "history": history, "paths": paths, "batches": batches, "tuning": tuning,
+    return {"items": out[:limit], "total": len(out), "dash": dash, "patterns": patterns, "history": history, "paths": paths, "batches": batches, "tuning": tuning, "tune_versions": tune_meta.get("versions"),
             "recalc": {"done": sum(1 for i in items.values() if i.get("rv") == PAPER_RULES_V), "total": len(items)},
             "fresh": _freshness(items),
             "tally": {**tally, "closed": done, "win_rate": round(100 * tally["tp"] / done, 1) if done else None,
@@ -4474,6 +4763,47 @@ def guardian_rules() -> Dict[str, Any]:
     if out["proximity"] is not None and not (0 < out["proximity"] < 1):
         out["proximity"] = None
     return out
+
+
+def _guardian_rows() -> List[Dict[str, Any]]:
+    """The guardian's own values as settings rows, so one search covers the ladder as well as the wizard.
+    These live in mytradingaccount.py rather than a config file, so there is no documented default to
+    compare them against -- the source says where they were read from instead."""
+    rows: List[Dict[str, Any]] = []
+    try:
+        lad = guardian_ladder()
+    except Exception:  # noqa: BLE001
+        lad = []
+    if lad:
+        rows.append({
+            "path": "guardian.raw_levels", "section": "guardian", "key": "raw_levels",
+            # pairs of pairs read badly in a one-line table cell, so they are written the way the
+            # rest of the lab writes them: trigger -> where the stop goes, as shares of the distance
+            "value": ", ".join(f"{l['trigger'] * 100:g}%\u2192{l['sl'] * 100:g}%" for l in lad),
+            "source": f"your guardian ({lad[0].get('source') or 'guardian skill'})",
+            "summary": "The profit ladder, read as trigger\u2192stop. Once price has covered that share of the "
+                       "distance from entry to target, the guardian moves the stop to the second figure and "
+                       "leaves it there, so the trade can no longer give all of it back.",
+            "origin": "your guardian"})
+    try:
+        g = guardian_rules()
+    except Exception:  # noqa: BLE001
+        g = {}
+    src = g.get("source") or "guardian skill"
+    for k, name, meaning in (
+        ("be_hours", "breakeven_protect_hours",
+         "Hours a trade must have been in profit before the guardian moves its stop to break-even."),
+        ("be_buffer_pct", "breakeven_buffer_pct",
+         "Buffer left above break-even when the stop is moved there, as a fraction of the entry price."),
+        ("proximity", "guardian_proximity_traverse_pct",
+         "Early close: how far price may travel from entry towards the losing side before the guardian "
+         "closes the trade rather than waiting for the stop."),
+    ):
+        if g.get(k) is None:
+            continue
+        rows.append({"path": f"guardian.{name}", "section": "guardian", "key": name, "value": g[k],
+                     "source": f"your guardian ({src})", "summary": meaning, "origin": "your guardian"})
+    return rows
 
 
 def guardian_ladder() -> List[Dict[str, float]]:
@@ -4971,7 +5301,9 @@ def gate_breakdown(runs: List[Dict[str, Any]], limit: int = 90) -> Dict[str, Any
     return {"state": "ok" if len(use) >= GATE_MIN_SCANS else "thin",
             "scans": len(use), "since": (use[0].get("started") or None),
             "slots": slots, "actionable": act, "held": held, "blocked": blocked,
+            # the mean lags for weeks after top_n changes, so the newest scan is reported alongside it
             "universe": round(sum(uni) / len(uni)) if uni else None,
+            "universe_now": uni[-1] if uni else None,
             "passed": round(sum(passed) / len(passed)) if passed else None,
             "last_actionable": last_act, "rows": rows}
 
@@ -6149,6 +6481,7 @@ def learning_data(limit: int = 60) -> Dict[str, Any]:
     ents = sorted((j.get("entries") or {}).values(), key=lambda e: e.get("decided_at") or "", reverse=True)
     links = rep.pop("links", {}) or {}
     sh = _load_shadow()
+    tlog = _trade_log()
     cards = []
     for e in ents[:limit]:
         news = {k: _cap(v, 1800) for k, v in (e.get("news") or {}).items() if v}
@@ -6162,6 +6495,7 @@ def learning_data(limit: int = 60) -> Dict[str, Any]:
             "equity": e.get("account_equity"),
             "screener_text": _cap(e.get("screener_text"), 1800), "analyst_text": _cap(e.get("analyst_text"), 2600),
             "news": news or None, "result": links.get(e.get("key")), "shadow": sh.get(e.get("key")),
+            "order": _order_outcome(e, tlog),
         })
     settings = [{"at": h.get("at"), "changes": [{"name": c.get("name"), "from": c.get("from"), "to": c.get("to")}
                                                  for c in (h.get("changes") or [])][:12]}
@@ -6175,7 +6509,16 @@ def learning_data(limit: int = 60) -> Dict[str, Any]:
                 "hit_target_pct": round(cnt["tp"] / (cnt["tp"] + cnt["sl"]) * 100, 0) if cnt["tp"] + cnt["sl"] else None}
     shadow = {"passed": _sum([c for c in cards if not c["entered"]]), "entered": _sum([c for c in cards if c["entered"]]),
               "horizon_h": SHADOW_HORIZON_H, "fill_h": SHADOW_FILL_H}
+    meant = [c for c in cards if c["entered"]] if _trade_log_path().exists() else []
+    orders = {"fix": _trade_log_fix_day(tlog), "log_rows": len(tlog), "meant_to_enter": len(meant),
+              "filled": sum(1 for c in meant if (c.get("order") or {}).get("state") == "filled"),
+              "rejected": sum(1 for c in meant if (c.get("order") or {}).get("state") == "rejected"),
+              "unrecorded": sum(1 for c in meant if (c.get("order") or {}).get("state") == "unrecorded"),
+              "no_order": sum(1 for c in meant if (c.get("order") or {}).get("state") == "none"),
+              "why": [{"coin": c["coin"], "at": c.get("decided_at"), "why": (c.get("order") or {}).get("why")}
+                      for c in meant if (c.get("order") or {}).get("state") == "rejected"][:8]}
     return {"report": rep, "decisions": cards, "total_decisions": len(ents), "settings": settings, "shadow": shadow,
+            "orders": orders,
             "since": min((e.get("decided_at") or "" for e in ents), default=None) or None}
 
 

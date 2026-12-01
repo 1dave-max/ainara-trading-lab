@@ -1359,6 +1359,21 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
   .tn-read { fill:var(--text-dim); font-size:10.5px; } .tn-cross { stroke:var(--text-dim); stroke-width:1; vector-effect:non-scaling-stroke; }
   .tn-from, .tn-to { fill:var(--text-dim); opacity:.8; }
   .tn-k { font-weight:600; } .tn-k.cur { color:var(--amber); } .tn-k.best { color:var(--cyan); }
+  .gt-ban { margin:8px 0 2px; padding:8px 11px; font-size:12.5px; line-height:1.5; max-width:78ch;
+            color:var(--text-dim); background:var(--pane-2); border:1px solid var(--rule); border-radius:var(--r-ctl); }
+  .gt-ban b { color:var(--text); }
+  .ln-ord { margin-top:14px; padding-top:12px; border-top:1px solid var(--rule); }
+  .ln-ord h3 { font-size:13px; margin:0 0 6px; color:var(--text); }
+  .ln-ord p { margin:0 0 6px; font-size:12.5px; line-height:1.55; color:var(--text-dim); max-width:80ch; }
+  .ln-ord p.dim { color:var(--st-neutral); }
+  .ln-ord b { color:var(--text); }
+  .ln-ord b.bad { color:var(--st-crit); }
+  .ln-why { margin:0 0 8px; padding-left:18px; font-size:12.5px; line-height:1.6; color:var(--text-dim); max-width:80ch; }
+  .tn-vwarn { margin:2px 0 14px; padding:9px 12px; font-size:12.5px; line-height:1.55; max-width:80ch;
+    border-radius:12px; border:1px solid color-mix(in oklab, var(--amber) 26%, var(--rule));
+    background:color-mix(in oklab, var(--amber) 7%, transparent); color:var(--text-dim); }
+  .tn-vwarn b { color:var(--text); }
+  .gt-ban code { font-size:11.5px; opacity:.85; }
   .gt-bar { height:12px; max-width:420px; margin:4px 0 8px; }
   .runit { margin:14px 0 0; padding:11px 14px; background:var(--st-info-bg);
            border-left:2px solid var(--cyan); border-radius:0 8px 8px 0;
@@ -2280,8 +2295,10 @@ function osPaint() {
     if (!terms.length) return true;
     const hay = (o.path + ' ' + o.key + ' ' + (o.summary || '')).toLowerCase();
     return terms.every(w => hay.includes(w)); };     // every word must appear, in any order
-  const rows = all.filter(hit), mine = all.filter(osMine).length;
-  if (note) note.textContent = `${rows.length} of ${all.length} shown · ${mine} ${mine === 1 ? 'differs' : 'differ'} from Ataria's defaults`;
+  const rows = all.filter(hit);
+  const at = all.filter(o => (o.origin || 'Ataria') === 'Ataria'), chg = at.filter(osMine).length, own = all.length - at.length;
+  if (note) note.textContent = `${rows.length} of ${all.length} shown · ${chg} of Ataria's ${at.length} documented ${chg === 1 ? 'differs' : 'differ'} from its defaults`
+    + (own ? ` · ${own} of yours` : '');
   if (!rows.length) { list.innerHTML = `<div class="panel dim">Nothing matches${q ? ` “${esc(OS.q.trim())}”` : ''}.</div>`; return; }
   const shortp = p => String(p || '').replace(/^skills\.nexus\.[^.]+\.[^.]+\./, '');
   const cell = o => `<tr><td class="os-name"><code>${esc(o.key)}</code><div class="os-p">${esc(shortp(o.path))}</div></td><td class="n os-val"><b>${esc(stVal(o.value))}</b></td>
@@ -2314,10 +2331,16 @@ function renderCheck() {
   } else if (live.error || live.account_error) html += `<h2>Hyperliquid</h2><div class="panel dim">${esc(live.account_error || live.error)}</div>`;
   const other = L.other_settings || [];
   if (other.length) {
-    html += `<h2>All Ataria settings (${other.length})</h2>
-      <p class="small dim" style="margin-bottom:8px">These tune how signals are detected. Whether a value is better can only be judged by backtesting, so the lab shows them but does not score them.</p>
-      <div class="os-bar"><input id="os-q" type="search" placeholder="Search by name or description…" aria-label="Search all Ataria settings" autocomplete="off" spellcheck="false">
-        <label class="os-only"><input type="checkbox" id="os-mine"> only what I've changed</label><span class="os-n" id="os-n"></span></div>
+    const nOf = k => other.filter(o => (o.origin || 'Ataria') === k).length;
+    const andList = a => a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+    const nAt = nOf('Ataria'), extra = andList([
+      nOf('your config') ? `${nOf('your config')} more in your config that Ataria doesn't document (<code>top_n</code> is one)` : '',
+      nOf('your plan') ? `${nOf('your plan')} from your trading plan` : '',
+      nOf('your guardian') ? `${nOf('your guardian')} from your guardian, where the ladder lives` : ''].filter(Boolean));
+    html += `<h2>Every setting (${other.length})</h2>
+      <p class="small dim" style="margin-bottom:8px">Everything that decides a trade, wherever it is written down: ${nAt} documented Ataria settings${extra ? `, plus ${extra}` : ''}. One search covers all of them. Whether an Ataria value is better can only be judged by backtesting, so the lab shows them but does not score them. Anything whose name looks like a credential is listed without its value.</p>
+      <div class="os-bar"><input id="os-q" type="search" placeholder="Search by name or description…" aria-label="Search every setting" autocomplete="off" spellcheck="false">
+        <label class="os-only"><input type="checkbox" id="os-mine"> only what's mine</label><span class="os-n" id="os-n"></span></div>
       <div id="os-list"></div>`;
   }
   $('#check-body').innerHTML = html;
@@ -3595,7 +3618,7 @@ function renderOverview(force) {
     const both = bc.direction && bc.direction === ec.direction, stall = [bc.status, ec.status].includes('stalling');
     const fact = (label, c, value, sub) => `<div class="hs"><span class="hs-l">${label}</span><b class="${c}">${value}</b><small>${sub}</small></div>`;
     const facts = [];
-    if (lm != null) facts.push(fact('Today, live', 'md-' + cls(lm), esc(cap(ovWord(lm))), `${K.up} of ${K.universe} coins up, typical coin ${ovSgn(K.median_chg, 1)}%`));
+    if (lm != null) facts.push(fact('Today, live', 'md-' + cls(lm), esc(cap(ovWord(lm))), `${K.up} of the ${K.universe} most-traded up, typical coin ${ovSgn(K.median_chg, 1)}%`));
     if (tr != null) facts.push(fact('Bigger trend', 'md-' + cls(tr), esc(cap(ovWord(tr))), `${both ? `BTC and ETH both ${way(bc.direction)}` : 'from the 4-hour charts'}${stall ? ', but stalling' : ''}`));
     if (chop != null) facts.push(fact('Choppiness', chop >= 60 ? 'md-dn' : chop >= 50 ? 'md-mid' : 'md-ok', `${fmt(chop, 0)}, ${chop >= 60 ? 'messy' : chop >= 50 ? 'getting choppy' : 'clean'}`, chop >= 60 ? 'clean breakouts are rare' : chop >= 50 ? 'coins need a clean breakout' : 'calm enough for trends to run'));
     const mj = (K.majors || []).slice(0, 2).map(m => `<span>${esc(m.coin)} <b class="num">${esc(m.px >= 1000 ? Math.round(m.px).toLocaleString() : fmt(m.px, m.px >= 10 ? 2 : 4))}</b> <i class="${m.chg >= 0 ? 's-good' : 's-crit'}">${ovSgn(m.chg, 1)}%</i></span>`).join('');
@@ -3807,9 +3830,33 @@ function lnPlaced(all) {
   return `<h2>Entered or passed</h2>
   <div class="ln-sc ln-pp">
     <div class="ln-stats">${cell(placed, ap, win(placed), 'entered')}${cell(passed, aq, win(passed), 'passed on')}</div>
-    <p class="ln-note" style="margin-bottom:0">${say} Measured on the AI's own entry, stop and target against real candles, so it ignores the guardian's stop moves. \u201cEntered\u201d means the AI decided to enter: the lab reads its reports, not the exchange, so an order rejected or unfilled downstream still counts here.</p>
+    <p class="ln-note" style="margin-bottom:0">${say} Measured on the AI's own entry, stop and target against real candles, so it ignores the guardian's stop moves. \u201cEntered\u201d means the AI decided to enter, which is not the same as an order reaching the exchange \u2014 see below.</p>
+    ${lnOrders()}
   </div>`;
 }
+// What became of the decisions at the exchange, from Ataria's trading log. Kept separate from the panel
+// above because that one measures the AI's judgement and this one measures whether it was acted on.
+function lnOrders() {
+  const O = (L.data || {}).orders;
+  if (!O || !O.meant_to_enter) return '';
+  const fixed = d => String(d || '').slice(0, 10) >= O.fix;
+  const bits = [];
+  if (O.filled) bits.push(`<b>${O.filled} reached the exchange</b>`);
+  if (O.rejected) bits.push(`<b class="bad">${O.rejected} ${O.rejected === 1 ? 'was' : 'were'} rejected</b>`);
+  if (O.no_order) bits.push(`${O.no_order} had no order at all`);
+  const known = O.filled + O.rejected + O.no_order;
+  const why = (O.why || []).map(w => `${esc(w.coin)}: ${esc(w.why || 'no reason recorded')}`);
+  return `<div class="ln-ord"><h3>What actually reached the exchange</h3>
+    ${known ? `<p>Of the ${O.meant_to_enter} the AI decided to enter, ${andJoin(bits)}.</p>` : ''}
+    ${why.length ? `<ul class="ln-why">${why.map(w => `<li>${w}</li>`).join('')}</ul>` : ''}
+    ${O.unrecorded ? `<p class="dim">${O.unrecorded} of them ${O.unrecorded === 1 ? 'is' : 'are'} older than
+      ${esc(new Date(O.fix).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}, when Ataria's trading log was repaired. Before that it dropped
+      every execution and kept only orders stopped by its own pre-trade checks, so a rejection from then is real but silence means nothing either way.</p>` : ''}
+    <p class="dim">From Ataria's own trading log, matched to each decision by coin and time. A rejected order never
+      existed on the exchange, so the pretend position above still followed it \u2014 that is the lab measuring the
+      plan, not the trade.</p></div>`;
+}
+const andJoin = a => a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 function renderLearn() {
   const D = L.data; if (!D) return;
   const R = D.report || {}, all = D.decisions || [];
@@ -4667,8 +4714,21 @@ function wlTuning() {
       <p class="tn-say">${tnRich(x.say)}</p>${prog(x)}${tnChart(x)}${pills && (W.tnNums || !x.curve) ? `<div class="tn-vs" aria-label="Total result in R at each value, with the number of finished positions">${pills}</div>` : ''}
       ${x.split ? `<p class="tn-split"><b>Alone or with others:</b> ${tnRich(x.split.say)}</p>` : ''}
       <p class="tn-where">${x.where ? esc(x.where) + '. ' : ''}${esc(x.note || '')}</p></div>`; };
+  // An Ataria upgrade inside the window breaks the assumption every row leans on: that the older and the
+  // newer positions were screened the same way. Said once at the top rather than on each row.
+  const V = (W.data || {}).tune_versions;
+  const vWarn = !V ? '' : V.all_before ? `<p class="tn-vwarn"><b>${V.n_new ? 'Nearly every' : 'Every'} position below predates your Ataria upgrade.</b> You moved to
+    ${esc(V.version)} on ${esc(new Date(V.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}, and ${V.n_new
+      ? `${V.n_old} of the ${V.n_old + V.n_new} finished positions here come from before it \u2014 only ${V.n_new} ${V.n_new === 1 ? 'has' : 'have'} finished since`
+      : `all ${V.n_old} finished positions here come from before it`}. A new Ataria version can change which coins reach the screener at all, so these rows describe the screener you were running then
+    rather than the one running now. They become comparable again once positions start finishing on the new version.</p>`
+    : `<p class="tn-vwarn"><b>Ataria changed version inside this window.</b> ${esc(V.version)} arrived on
+    ${esc(new Date(V.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}${V.inferred ? ', dated from when it was installed here,' : ','} and ${V.share_new}% of the newer positions come from it
+    against ${V.share_old}% of the older ones. Every row below only suggests a change when the alternative also won on the newer positions, so where a row
+    says something held there, that can be the new version rather than the setting. It takes a few weeks of scans on one version before these rows can tell
+    the two apart.</p>`;
   return `<div class="wl-card tn"><div class="wl-ch"><h3>Suggested settings</h3><span>${[cnt('keep') && `${cnt('keep')} look right`, cnt('test') && `${cnt('test')} worth testing`, cnt('mixed') && `${cnt('mixed')} mixed`, cnt('early') && `${cnt('early')} waiting for more data`].filter(Boolean).join(', ')}</span></div>
-    ${T.map(row).join('')}
+    ${vWarn}${T.map(row).join('')}
     <p class="wl-small tn-foot">Each line is the running total in R if you had used that value: <b class="tn-k cur">yours</b>${T.some(x => x.state === 'test') ? `, <b class="tn-k best">the one worth testing</b>` : ''} and the rest in grey. Touch a chart to read a day. A change is only suggested when it did better on both the older and the newer positions. The badges: <b>Keep</b> means nothing beat your value, <b>Worth testing</b> that something did, <b>Mixed</b> that the alternative is less bad rather than good, and <b>Too early</b> that there are not enough finished positions yet.
       <button type="button" class="wl-link" id="tn-nums">${W.tnNums ? 'Hide the numbers' : 'Show the numbers'}</button></p></div>`;
 }
@@ -4907,6 +4967,24 @@ function suggBand() {
   if (top) cells.push(cell('Biggest constraint', esc(top.name), `${top.pct}% of blocked coins`, '#gates-card'));
   return `<div class="tnb"><p class="tnb-h">${esc(head)}</p>${cells.join('')}</div>`;
 }
+// Banned coins never reach any gate, so nothing in the panel below would explain their absence --
+// the coin simply stops appearing. Matched by key rather than an exact setting name, so it keeps
+// working if the wizard renames it.
+function banList() {
+  const rows = (S.lab || {}).other_settings || [];
+  const hit = rows.find(o => /black\s*_?list|banned|ban_list|excluded?_?coins|denylist/i.test(String(o.key || '') + ' ' + String(o.path || '')));
+  if (!hit) return null;
+  let v = hit.value;
+  if (typeof v === 'string') {
+    const t = v.trim();
+    try { v = JSON.parse(t); } catch (e) { v = t ? t.replace(/[\[\]"']/g, '').split(/[,\s]+/) : []; }
+  }
+  if (!Array.isArray(v)) v = v ? [String(v)] : [];
+  const coins = v.map(x => String(x).trim().toUpperCase()).filter(Boolean);
+  // same prefix strip as the Settings list, so the line reads as the wizard shows it
+  const path = String(hit.path || hit.key || '').replace(/^skills\.nexus\.[^.]+\.[^.]+\./, '');
+  return coins.length ? { coins, path } : null;
+}
 function suggGates() {
   const G = ((SYS.data || {}).trading || {}).gates;
   if (!G || !G.rows || !G.rows.length) return '';
@@ -4914,8 +4992,13 @@ function suggGates() {
   const top = G.rows.find(r => r.where) || G.rows.find(r => r.key !== 'other' && r.key !== 'maturing') || G.rows[0];
   const head = `<div class="wl-ch"><h3>Why coins don't reach the AI</h3><span>${G.actionable ? `${G.actionable} reached it in ${G.scans} scans` : `none in ${G.scans} scans`}</span></div>`;
   const funnel = `Across the last ${G.scans} scans since ${esc(dm(G.since))}, ${G.slots} coin${G.slots === 1 ? '' : 's'} reached the shortlist and <b>${G.actionable}</b> became actionable`
-    + (G.passed ? `. A typical scan looks at ${G.universe || '?'} coins and ${G.passed} pass the pre-filter` : '')
+    + (G.passed ? `. ${G.universe_now && G.universe && Math.abs(G.universe_now - G.universe) >= 3
+        ? `The latest scan looked at ${G.universe_now} coins, against ${G.universe} on average over this window`
+        : `A typical scan looks at ${G.universe_now || G.universe || '?'} coins`}, and ${G.passed} pass the pre-filter` : '')
     + (G.last_actionable ? `. Last actionable setup: ${esc(dm(G.last_actionable))}, ${esc(ago(G.last_actionable))}` : '') + '.';
+  const ban = banList();
+  const banLine = ban ? `<p class="gt-ban"><b>${ban.coins.length} coin${ban.coins.length === 1 ? ' is' : 's are'} banned from screening</b>`
+    + ` and ${ban.coins.length === 1 ? 'never reaches' : 'never reach'} any of the checks below: ${ban.coins.map(esc).join(', ')}. Set in the Setup Wizard (<code>${esc(ban.path)}</code>).</p>` : '';
   const rows = G.rows.map(r => `<div class="tn-row"><div class="tn-h"><span class="tn-t"><b>${esc(r.name)}</b><span class="tn-cur">${r.coins} coin${r.coins === 1 ? '' : 's'}, ${r.n} time${r.n === 1 ? '' : 's'}</span></span><span class="tn-st">${r.pct < 1 ? '&lt;1' : r.pct}%</span></div>
     <div class="tn-prog gt-bar" role="img" aria-label="${r.pct}% of blocked coins, ${r.n} times"><i style="width:${Math.max(2, Math.min(100, r.pct))}%"></i></div>
     ${r.where ? `<p class="tn-where">${esc(r.where)}</p>` : ''}
@@ -4930,7 +5013,7 @@ function suggGates() {
         : tf <= -0.25 ? `The coins it turns away have gone on to move <b>against</b> the call, so there is nothing here worth loosening.`
         : tf >= 0.25 ? `The coins it turns away have gone on to move <b>the way the screener called</b>, so this one is worth a closer look.`
         : `The coins it turns away have gone roughly nowhere, so loosening it would mostly add trades, not edge.`);
-  return `<div class="wl-card tn tn-chk" id="gates-card">${head}<p class="tn-say" style="margin-top:0">${funnel}</p>${rows}
+  return `<div class="wl-card tn tn-chk" id="gates-card">${head}<p class="tn-say" style="margin-top:0">${funnel}</p>${banLine}${rows}
     <p class="tn-say">${verdict}</p>${deepGate()}
     <p class="wl-small tn-foot">Taken from each scan: the reason the screener printed where it gave one, otherwise the section it filed the coin under, marked above. Moves here are counted in <b>ATR</b> \u2014 one ATR is how far this coin typically travels in four hours, so \u22120.10 ATR is a tenth of a normal swing, and using it instead of a percentage lets a calm coin and a wild one be compared. A move in the called direction does not mean the trade would have won \u2014 the stop could still have been hit first.${G.state === 'thin' ? ` Only ${G.scans} scans so far, so treat the split as a first look.` : ''} A coin blocked in several scans is counted each time. Coins already in a position are left out.</p></div>`;
 }
