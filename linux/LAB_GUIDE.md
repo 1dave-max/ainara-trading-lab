@@ -179,7 +179,10 @@ the suggested range.
 ### Settings
 
 - **Settings the lab scores:** each value, where it lives, and whether it is yours or Ataria's default.
-- **Trading plan:** its variables, AI models and schedule, with consistency checks against the wizard.
+- **Trading plan:** its variables, AI models and schedule, with consistency checks against the wizard. From
+  Ataria 0.4.6 your values live in a companion `.inc` file beside the plan rather than inside it, so a template
+  update no longer overwrites them; the panel names whichever file yours are in. If any value is still Ataria's
+  `XXX` placeholder, the checks say so — that means your `.inc` is not being picked up.
 - **Hyperliquid right now:** equity, margin used, positions and open risk to stops.
 - **Every setting:** one searchable list of everything that decides a trade, whatever file it lives in — Ataria's documented
   settings, anything in your config that Ataria does not document, your trading plan including its step parameters (the

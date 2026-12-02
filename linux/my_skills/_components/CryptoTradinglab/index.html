@@ -2265,7 +2265,9 @@ function planPanel(L) {
   const sch = P.schedule || {};
   return `<h2>Trading plan</h2>
     <p class="small dim" style="margin-bottom:8px"><b>${esc(P.name)}</b> — ${sch.enabled ? `scheduled ${esc(sch.every || sch.cron)}` : 'not scheduled (manual runs only)'} · file changed ${esc(P.modified ? new Date(P.modified).toLocaleString() : '–')}.
-    These are the Sentinel plan's own values (edit <code>${esc(P.file)}</code>, then restart the service). Ataria's wizard limits above still cap them.</p>
+    These are the Sentinel plan's own values (edit <code>${esc(P.values_from || P.file)}</code>, then restart the service). Ataria's wizard limits above still cap them.${P.values_from
+      ? ` From Ataria 0.4.6 your values live in that file rather than in the plan itself, so a template update no longer overwrites them.` : ''}${P.body
+      ? ` The plan body comes from the installed Ataria app, so it updates with the app.` : ''}</p>
     <div class="panel"><div class="tw"><table><tr><th>Setting</th><th class="n">Value</th><th class="n">With your balance</th><th>What it does</th></tr>${rows}</table></div></div>
     ${models ? `<div class="grid2"><div class="panel"><h3>AI models per step</h3><div class="tw"><table><tr><th>Step</th><th>Model (fallbacks after →)</th></tr>${models}</table></div></div>` : '<div class="grid2">'}
     <div class="panel"><h3>Plan vs wizard</h3>${checks || '<p class="dim">No checks.</p>'}</div></div>`;

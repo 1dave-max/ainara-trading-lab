@@ -17,7 +17,8 @@ Pick your platform for install instructions:
 Both folders ship the same core skill (`my_skills/crypto/tradinglab.py`) and the same `LAB_GUIDE.md`
 walkthrough of every tab — only the install method and a couple of platform extras differ.
 
-See **`linux/LAB_GUIDE.md`** or **`windows/LAB_GUIDE.md`** (identical) for a plain-words guide to every tab.
+See **`linux/LAB_GUIDE.md`** or **`windows/LAB_GUIDE.md`** (identical) for a plain-words guide to every tab,
+and **[`CHANGELOG.md`](./CHANGELOG.md)** for what changed in each update and why.
 
 ---
 

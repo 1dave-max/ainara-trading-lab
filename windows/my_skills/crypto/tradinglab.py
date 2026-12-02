@@ -1090,9 +1090,10 @@ def build_lab_data(include_live: bool, with_history: bool = False) -> Dict[str, 
         plan = {"found": False, "note": f"Could not read the trading plan: {e}"}
     if plan.get("found"):
         pname = plan.get("name") or "trading plan"
+        where = plan.get("values_from") or f"{pname}.yaml"   # 0.4.6+ keeps your values in a companion .inc
         for v in plan.get("variables") or []:
             other.append({"path": f"plan.{v['name']}", "section": "trading plan", "key": v["name"],
-                          "value": v.get("value"), "source": f"your plan ({pname}.yaml)",
+                          "value": v.get("value"), "source": f"your plan ({where})",
                           "summary": (v.get("meaning") or "")[:140], "origin": "your plan"})
     documented = {o["path"] for o in other} | {f"{p['prefix']}.{p['key']}" for p in WIZARD_PARAMS if p.get("prefix")}
     other += _config_extras(documented)
@@ -1508,14 +1509,129 @@ def panel_stop_ai() -> Dict[str, Any]:
     return {"success": False, "error": (body or {}).get("error") or f"Bureau answered HTTP {code}"}
 
 
+# Ataria 0.4.6 split the Sentinel plans in two: the plan body, which Ataria updates, and a companion .inc
+# holding the values you personalise, which it never overwrites. A plan can now also be a one-line wrapper
+# that includes the body straight from the installed app, so template updates arrive with the app.
+#
+#   sentinel_trading.yaml           ->  !include @khromalabs.ataria/plans/sentinel_trading_template.yaml
+#   sentinel_trading_template.inc   ->  your values
+#
+# The lab has to resolve both to keep showing the plan, so it reads them the way Ataria's loader does
+# rather than assuming either file still holds everything.
+_INC_RE = re.compile(r"^(?P<ind>[ \t]*)!include[ \t]+(?P<ref>\S+)[ \t]*$", re.M)
+
+
+def _app_plans_dir(bundle: str) -> Path:
+    return Path(get_data_dir()) / "nexus" / ".apps" / bundle / "plans"
+
+
+def _resolve_include(ref: str, near: Path, root: Optional[Path] = None) -> Optional[Path]:
+    """`@vendor.bundle/plans/x.yaml` points into the installed app. A plain path sits beside the plan --
+    beside the original plan first, because with the app-linked wrapper the shipped template includes its
+    own reference .inc by the same name and the user's copy has to win over it."""
+    ref = ref.strip().strip('"\'')
+    if ref.startswith("@"):
+        bundle, _, rest = ref[1:].partition("/")
+        if not bundle or not rest:
+            return None
+        f = _app_plans_dir(bundle).parent / rest
+        return f if f.exists() else None
+    for base in ([root.parent] if root else []) + [near.parent]:
+        f = (base / ref).resolve()
+        if f.exists():
+            return f
+    return None
+
+
+def _splice_includes(text: str, near: Path, root: Path, out: List[Path], depth: int = 0) -> str:
+    """Substitute every `!include <path>` line with that file's contents, the way Ataria's loader does
+    before it parses the YAML. Without this the lab cannot read a 0.4.6 plan at all: the directive sits
+    on its own line, which is not valid YAML."""
+    if depth > 4:
+        return text
+
+    def sub(m: "re.Match[str]") -> str:
+        target = _resolve_include(m.group("ref"), near, root)
+        if target is None:
+            return m.group(0)        # leave it in place so the parse error names the missing include
+        try:
+            inner = target.read_text(encoding="utf-8")
+        except Exception:  # noqa: BLE001
+            return m.group(0)
+        out.append(target)
+        inner = _splice_includes(inner, target, root, out, depth + 1)
+        ind = m.group("ind")
+        return "\n".join(ind + ln if ln.strip() else ln for ln in inner.splitlines()) if ind else inner
+
+    return _INC_RE.sub(sub, text)
+
+
+def _plan_body(plan_file: Path) -> Tuple[Dict[str, Any], Optional[Path], Optional[str], List[Path]]:
+    """A plan's parsed body with every include spliced in. Returns (data, body_file, error, included)."""
+    try:
+        text = plan_file.read_text(encoding="utf-8")
+    except Exception as e:  # noqa: BLE001
+        return {}, None, f"unreadable: {e}", []
+    incs: List[Path] = []
+    spliced = _splice_includes(text, plan_file, plan_file, incs)
+    unresolved = _INC_RE.search(spliced)
+    if unresolved:
+        return {}, None, f"include not found: {unresolved.group('ref')}", incs
+    # an app-linked wrapper is an include and nothing else, so the body is the file it pulled in
+    rest = _INC_RE.sub("", _strip_comments(text)).strip()
+    body = incs[0] if (incs and not rest) else plan_file
+    try:
+        return (yaml.safe_load(spliced) or {}), body, None, incs
+    except Exception as e:  # noqa: BLE001
+        return {}, body, f"{body.name if body else plan_file.name} is not valid YAML: {e}", incs
+
+
+def _strip_comments(text: str) -> str:
+    return "\n".join(ln.split("#", 1)[0] for ln in text.splitlines())
+
+
+def _plan_variables(plan_file: Path, body_file: Optional[Path], data: Dict[str, Any],
+                    included: Optional[List[Path]] = None) -> Tuple[Dict[str, Any], Optional[str]]:
+    """Your values, and which file declared them. After splicing they are already in `data`; the name of
+    the file matters because that is the one to edit, and from 0.4.6 it is no longer the plan."""
+    inline = data.get("variables")
+    if isinstance(inline, dict) and inline:
+        for f in (included or []):                 # which include carried the variables block
+            try:
+                if re.search(r"^variables\s*:", f.read_text(encoding="utf-8"), re.M):
+                    return inline, f.name
+            except Exception:  # noqa: BLE001
+                continue
+        return inline, None
+    names = []
+    for stem in filter(None, (plan_file.stem, body_file.stem if body_file else None)):
+        names += [f"{stem}.inc"]
+    cands = [plan_file.parent / n for n in names]
+    cands += sorted(plan_file.parent.glob("*.inc"))
+    for f in cands:
+        if not f.exists():
+            continue
+        try:
+            got = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+        except Exception:  # noqa: BLE001
+            continue
+        if isinstance(got.get("variables"), dict):
+            got = got["variables"]
+        if isinstance(got, dict) and got:
+            # a template refers to its values as $name; the .inc may or may not spell the $
+            return {str(k).lstrip("$"): v for k, v in got.items()}, f.name
+    return {}, None
+
+
 def _classify_plan(plan_file: Path) -> Dict[str, Any]:
     """guardian = only mytradingaccount skill steps; trading = can open trades (agents / entry skills)."""
     info: Dict[str, Any] = {"file": str(plan_file), "kind": "other", "steps": 0, "agent_steps": 0, "skills": []}
-    try:
-        data = yaml.safe_load(plan_file.read_text(encoding="utf-8")) or {}
-    except Exception as e:
-        info["error"] = f"unreadable: {e}"
+    data, body, err, _incs = _plan_body(plan_file)
+    if err:
+        info["error"] = err
         return info
+    if body and body != plan_file:
+        info["body"] = str(body)
     steps = data.get("steps") or {}
     if isinstance(steps, list):
         steps = {str(s.get("name", i)): s for i, s in enumerate(steps) if isinstance(s, dict)}
@@ -1595,14 +1711,16 @@ def plan_settings(V: Optional[Dict[str, float]] = None) -> Dict[str, Any]:
         return {"found": False, "note": f"No trading plan found in {bureau}"}
     enabled = [f for f in trading if isinstance(sched.get(f.stem), dict) and sched[f.stem].get("enabled")]
     f = (enabled or trading)[0]
-    try:
-        data = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
-    except Exception as e:
-        return {"found": False, "note": f"{f.name} is not valid YAML: {e}"}
-    variables = data.get("variables") or {}
+    data, body, err, incs = _plan_body(f)
+    if err:
+        return {"found": False, "note": err}
+    variables, inc = _plan_variables(f, body, data, incs)
     known = {k for k, _, _ in PLAN_VAR_INFO}
     rows = [{"name": k, "group": g, "meaning": m, "value": variables.get(k)} for k, g, m in PLAN_VAR_INFO if k in variables]
     rows += [{"name": k, "group": "Other", "meaning": "", "value": v} for k, v in variables.items() if k not in known]
+    if inc:                      # Ataria 0.4.6+: the values live beside the plan, not inside it
+        for r in rows:
+            r["from"] = inc
     steps_raw = data.get("steps") or {}
     if isinstance(steps_raw, list):   # a plan may list its steps instead of naming them
         steps_raw = {str(st.get("name", i)): st for i, st in enumerate(steps_raw) if isinstance(st, dict)}
@@ -1625,6 +1743,14 @@ def plan_settings(V: Optional[Dict[str, float]] = None) -> Dict[str, Any]:
 
     def chk(ok: bool, good: str, bad: str):
         checks.append({"ok": bool(ok), "text": good if ok else bad})
+
+    # Ataria ships its .inc full of XXX placeholders. If any survive, the plan is running on the shipped
+    # reference rather than your values -- which usually means your own .inc is missing or misnamed.
+    placeholders = sorted(k for k, v in variables.items() if isinstance(v, str) and v.strip().upper() == "XXX")
+    if placeholders:
+        chk(False, "", f"{len(placeholders)} plan values are still the shipped XXX placeholder "
+                       f"({', '.join(placeholders[:4])}{'…' if len(placeholders) > 4 else ''}). Your personalization is not "
+                       f"being picked up: check that your .inc sits next to the plan and matches the !include name.")
 
     if None not in (n["score_max"], n["w_structure"], n["w_cap"], n["w_catalyst"]):
         s = n["w_structure"] + n["w_cap"] + n["w_catalyst"]
@@ -1672,7 +1798,8 @@ def plan_settings(V: Optional[Dict[str, float]] = None) -> Dict[str, Any]:
     return {"found": True, "name": f.stem, "file": str(f), "modified": _iso(f.stat().st_mtime),
             "schedule": {"cron": sc.get("cron"), "every": _human_cron(sc.get("cron")) if sc.get("cron") else None,
                          "enabled": bool(sc.get("enabled"))},
-            "variables": rows, "models": models, "checks": checks}
+            "variables": rows, "models": models, "checks": checks,
+            "body": str(body) if body and body != f else None, "values_from": inc}
 
 
 _REPORT_RE = re.compile(r"^plan_(?P<plan>.+)-(?P<ts>\d{8}_\d{4})-(?P<run>[0-9A-Za-z]+)\.md$")
@@ -2670,9 +2797,10 @@ def journal_capture(path: Path, run: Dict[str, Any]) -> List[Dict[str, Any]]:
 
 def _plan_vars_snapshot(plan: str) -> Optional[Dict[str, Any]]:
     f = _config_dir() / "bureau" / f"{plan}.yaml"
-    try:
-        data = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
-    except Exception:
+    if not f.exists():
+        return None
+    data, body, err, incs = _plan_body(f)
+    if err:
         return None
     steps = data.get("steps") or {}
     if isinstance(steps, list):
@@ -2686,7 +2814,8 @@ def _plan_vars_snapshot(plan: str) -> Optional[Dict[str, Any]]:
         for pk, pv in (st.get("params") or {}).items():
             if not isinstance(pv, (dict, list)):
                 params[f"{name}.{pk}"] = pv
-    return {"variables": data.get("variables") or {}, "models": models, "params": params}
+    variables, _inc = _plan_variables(f, body, data, incs)
+    return {"variables": variables, "models": models, "params": params}
 
 
 def _config_snapshot() -> Dict[str, Any]:
