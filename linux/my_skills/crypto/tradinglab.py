@@ -17,6 +17,7 @@ import asyncio
 import hashlib
 import json
 import logging
+import os
 import bisect
 import math
 import re
@@ -42,6 +43,9 @@ except Exception:  # Standalone CLI run without the framework importable
     _HAS_AINARA = False
 
     def get_data_dir() -> Path:  # type: ignore[misc]
+        win = Path.home() / "Saved Games" / "Ainara"
+        if os.name == "nt" or win.is_dir():
+            return win / "Data" if (win / "Data").is_dir() else win
         return Path.home() / ".local" / "state" / "ainara"
 
     class Skill:  # type: ignore[no-redef]
@@ -1201,6 +1205,36 @@ GUARDIAN_SKILL = "user_crypto_mytradingaccount"
 TRADING_HINTS = ("entry_analyst", "tradingorders", "screener", "place_order", "open_position")
 
 
+def _is_config_dir(d: Path) -> bool:
+    try:
+        return (d / "ainara.yaml").is_file() or (d / "bureau").is_dir() or (d / "Bureau").is_dir()
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _config_candidates() -> List[Path]:
+    """Where Ainara might keep its configuration, most likely first.
+
+    Windows keeps it under %USERPROFILE%\\Saved Games\\Ainara, with Config and Bureau side by side;
+    Linux keeps it in ~/.config/ainara with bureau inside it. Guessing one layout is how the lab came to
+    report autotrading as off on Windows, so it looks for a directory that actually holds a config."""
+    home, out = Path.home(), []  # type: Tuple[Path, List[Path]]
+    try:
+        d = Path(get_data_dir())
+        out += [d.parent / "Config", d / "Config"]
+    except Exception:  # noqa: BLE001
+        pass
+    win, nix = home / "Saved Games" / "Ainara" / "Config", home / ".config" / "ainara"
+    out += [win, nix] if os.name == "nt" else [nix, win]
+    seen, uniq = set(), []
+    for c in out:
+        k = str(c)
+        if k not in seen:
+            seen.add(k)
+            uniq.append(c)
+    return uniq
+
+
 def _config_dir() -> Path:
     for attr in ("config_path", "config_file", "_config_path"):
         p = getattr(_cfg, attr, None) if _cfg is not None else None
@@ -1209,7 +1243,28 @@ def _config_dir() -> Path:
                 return Path(p).expanduser().parent
             except Exception:
                 pass
+    env = os.environ.get("AINARA_CONFIG_DIR")
+    if env:
+        return Path(env).expanduser()
+    cands = _config_candidates()
+    for c in cands:
+        if _is_config_dir(c):
+            return c
+    if os.name == "nt":
+        return Path.home() / "Saved Games" / "Ainara" / "Config"
     return Path.home() / ".config" / "ainara"
+
+
+def _bureau_dir() -> Path:
+    """The plans folder. Inside the config directory on Linux, beside it on Windows."""
+    cfg = _config_dir()
+    for c in (cfg / "bureau", cfg.parent / "Bureau", cfg.parent / "bureau"):
+        try:
+            if c.is_dir():
+                return c
+        except Exception:  # noqa: BLE001
+            continue
+    return cfg / "bureau"
 
 
 def _reports_dir() -> Path:
@@ -1219,7 +1274,13 @@ def _reports_dir() -> Path:
             base = _cfg.get_default_log_dir()
         except Exception:
             base = None
-    return Path(base or (Path.home() / ".local" / "share" / "ainara" / "logs")).expanduser() / "bureau" / "reports"
+    if base:
+        return Path(base).expanduser() / "bureau" / "reports"
+    for c in (Path.home() / ".local" / "share" / "ainara" / "logs", _config_dir().parent / "Logs",
+              _config_dir().parent / "logs"):
+        if (c / "bureau" / "reports").is_dir():
+            return c / "bureau" / "reports"
+    return (Path.home() / ".local" / "share" / "ainara" / "logs") / "bureau" / "reports"
 
 _LOG_TS = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)")
 
@@ -1700,7 +1761,7 @@ def _num_or(v: Any) -> Optional[float]:
 def plan_settings(V: Optional[Dict[str, float]] = None) -> Dict[str, Any]:
     """The trading plan's variables, models and schedule, plus consistency checks against the wizard."""
     cfg_dir = _config_dir()
-    bureau = cfg_dir / "bureau"
+    bureau = _bureau_dir()
     try:
         sched = (yaml.safe_load((cfg_dir / "scheduler.yaml").read_text()) or {}).get("plans") or {}
     except Exception:
@@ -2796,7 +2857,7 @@ def journal_capture(path: Path, run: Dict[str, Any]) -> List[Dict[str, Any]]:
 
 
 def _plan_vars_snapshot(plan: str) -> Optional[Dict[str, Any]]:
-    f = _config_dir() / "bureau" / f"{plan}.yaml"
+    f = _bureau_dir() / f"{plan}.yaml"
     if not f.exists():
         return None
     data, body, err, incs = _plan_body(f)
@@ -5623,7 +5684,7 @@ def _local_status() -> Dict[str, Any]:
     bureau = {"up": bool(health), "error": None if health else h_err, "conductor_error": None if isinstance(cstat, dict) else c_err}
     cstat = cstat if isinstance(cstat, dict) else {}
 
-    plans_dir = cfg_dir / "bureau"
+    plans_dir = _bureau_dir()
     plan_files = {f.stem: f for f in sorted(plans_dir.glob("*.yaml"))} if plans_dir.is_dir() else {}
     reports = _reports_dir()
     since = now.timestamp() - 86400

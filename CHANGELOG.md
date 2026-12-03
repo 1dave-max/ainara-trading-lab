@@ -6,6 +6,32 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 
 ---
 
+## 3 December 2026 — Windows paths
+
+Reported by Louis, who installed from this repo on Windows and found the lab showing autotrading as disabled
+with no scheduled scans. Nothing was wrong with his setup: the lab was looking in the wrong folder.
+
+**Ainara's files are not in the same place on both platforms.** Windows keeps them under
+`%USERPROFILE%\Saved Games\Ainara`, with `Config` and `Bureau` as sibling folders. Linux keeps the config in
+`~/.config/ainara` with `bureau` inside it. The lab asked the running framework first and then fell back to
+the Linux path, so on Windows it read a folder that did not exist — and an absent config reads exactly like
+autotrading being switched off.
+
+It now looks for a directory that actually holds a config, trying the data folder's neighbours and both
+platform conventions, and only falls back to the platform default when nothing is found. `AINARA_CONFIG_DIR`
+overrides it for an unusual install. The same fix covers the Bureau folder, which was the next thing that
+would have broken on Windows: the lab assumed it sits inside the config folder, which is true only on Linux.
+The run-reports folder had the same Linux-only assumption.
+
+**The installer assumed one of two layouts.** `windows\_common.ps1` set the skills folder to
+`ainara\ainara\my_skills`, which is right for a repo checkout and wrong for a plain install
+(`ainara\my_skills`). It now uses whichever exists. `show-paths.ps1` also prints the data folder now, and
+asks the lab for the Bureau path rather than assuming it.
+
+No behaviour changes on Linux: the same folders resolve as before.
+
+---
+
 ## 2 December 2026 — keeping up with Ataria 0.4.6
 
 Ataria 0.4.6 splits the Sentinel plan in two: the plan body, which Ataria updates, and a companion `.inc`
