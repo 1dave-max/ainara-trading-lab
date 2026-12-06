@@ -4020,7 +4020,7 @@ function glPlay(on) {
   glRaf = requestAnimationFrame(step);
 }
 
-// ---- Watchlist: hypothetical positions for coins scoring 8+ that the AI isn't planning, as order tickets ----
+// ---- Watchlist: hypothetical positions for coins at the interest cutoff that the AI isn't planning, as order tickets ----
 const W = { data: null, shown: 12, open: new Set() };
 async function loadWatch(force = false) {
   if (W.data && !force) return renderWatch();
@@ -4812,7 +4812,7 @@ function renderWatch() {
     return { name: k, meta: gMeta(u), v, cmp: null,
       chip: nn >= 5 ? (v > 0 ? 'costing you' : 'protecting you') : 'too few to tell', chipCls: nn >= 5 ? (v > 0 ? 'bad' : 'good') : '' }; });
   const bandRows = ['10 to 11', '11 to 12', '12 and above'].filter(k => BB[k]).map(k => { const u = BB[k], nn = gN(u);
-    return { name: 'Score ' + k, meta: gMeta(u), v: nn ? (useL ? u.ladder : u.plain) : null, cmp: null }; });
+    return { name: 'Interest ' + k, meta: gMeta(u), v: nn ? (useL ? u.ladder : u.plain) : null, cmp: null }; });
   const sp = o => o && o.n ? `${o.wins} of ${o.n} hit the target, ${wlR(o.r)}` : 'none finished';
   const pctTxt = u => u.n && R.equity && has2(u.pct) ? `${u.pct >= 0 ? '+' : '−'}${fmt(Math.abs(u.pct), 1)}% of the account` : 'after estimated fees';
   const gap = nF && nL ? UL.net - UP.net : null;
@@ -4824,7 +4824,7 @@ function renderWatch() {
   W.seenSet = tktSeen();
   // The tickets lead the tab: they are the only thing here that is time-sensitive.
   const tickets = fresh.length ? `<h2 class="wl-tkh">Order ticket${fresh.length > 1 ? 's' : ''} waiting</h2>
-  <p class="wl-small">${fresh.length === 1 ? 'One coin' : fresh.length + ' coins'} the screener scored ${fmt(R.min_interest, 0)} or higher that the AI passed on, from the last eight hours. Open the market, paste the order, confirm it yourself. Check the scan time on each: an older entry may have moved. From the lab's own rule, not a recommendation.</p>
+  <p class="wl-small">${fresh.length === 1 ? 'One coin' : fresh.length + ' coins'} the screener rated ${fmt(R.min_interest, 0)} or higher for interest that the AI passed on, from the last eight hours. Open the market, paste the order, confirm it yourself. Check the scan time on each: an older entry may have moved. From the lab's own rule, not a recommendation.</p>
   <div class="wl-grid">${fresh.map(wcTicket).join('')}</div>` : '';
   $('#watch-body').innerHTML = `
   ${tickets}
@@ -4832,8 +4832,8 @@ function renderWatch() {
     <div class="h-in">
       <div class="h-meta"><span>Watchlist: coins the AI skipped</span><span>${D.since ? 'since ' + esc(lnWhen(D.since)) : ''}</span></div>
       <h1 class="h-say">${any ? `A ${usd(R.equity)} account would be ${M.net >= 0 ? 'up' : 'down'} <span class="${wCls(M.net)}">${wUsd(Math.abs(M.net)).replace(/^[+−]/, '')}</span>.` : 'Nothing has finished yet.'}</h1>
-      <p class="h-sub">${any ? `Every coin the screener scored <b>${fmt(R.min_interest, 0)} or higher</b> that the AI passed on, entered by hand with <b>${fmt(R.risk_pct, 1)}%</b> of today's balance at risk each time${useL ? ' and <b>the guardian ladder</b> moving the stop' : ''}. Pretend positions, real prices, fees taken off.`
-        : `Every coin the screener scores <b>${fmt(R.min_interest, 0)} or higher</b> that the AI passes on is followed as if you had entered it by hand. Results appear here as positions finish.`}</p>
+      <p class="h-sub">${any ? `Every coin the screener rated <b>${fmt(R.min_interest, 0)} or higher for interest</b> that the AI passed on, entered by hand with <b>${fmt(R.risk_pct, 1)}%</b> of today's balance at risk each time${useL ? ' and <b>the guardian ladder</b> moving the stop' : ''}. Pretend positions, real prices, fees taken off.`
+        : `Every coin the screener rates <b>${fmt(R.min_interest, 0)} or higher for interest</b> that the AI passes on is followed as if you had entered it by hand. Results appear here as positions finish.`}</p>
       ${any ? `<div class="wl-main">
         <div class="wl-side ld"><span class="wl-tag"><i></i>${useL ? 'With the guardian ladder' : 'Fixed stop and target'}</span>
           <b class="wl-net ${wCls(M.net)}">${wUsd(M.net)}</b>
@@ -4866,8 +4866,8 @@ function renderWatch() {
   ${blRows.length || bandRows.length ? `<h2>What the results say</h2><div class="wl-two">
     ${blRows.length ? `<div class="wl-card"><div class="wl-ch"><h3>What was stopping them</h3><span>dollars these coins made${useL ? ' with the ladder' : ''}, after fees</span></div>${wlBars(blRows)}
       <p class="wl-small">A profit means the check kept you out of money; a loss means it saved you. A coin held back by two checks counts under both.</p></div>` : ''}
-    ${bandRows.length ? `<div class="wl-card"><div class="wl-ch"><h3>Does the score matter?</h3><span>by screener score${useL ? ', with the ladder' : ''}</span></div>${wlBars(bandRows)}
-      <p class="wl-small">If higher scores earn more, the ${fmt(R.min_interest, 0)} cutoff is about right or could go higher. Small samples swing a lot.</p></div>` : ''}
+    ${bandRows.length ? `<div class="wl-card"><div class="wl-ch"><h3>Does the interest level matter?</h3><span>by screener interest${useL ? ', with the ladder' : ''}</span></div>${wlBars(bandRows)}
+      <p class="wl-small">If livelier coins earn more, the ${fmt(R.min_interest, 0)} cutoff is about right or could go higher. Small samples swing a lot. Interest is the screener's liveliness measure, not the AI's conviction score — two different numbers that both happen to run to about 13.</p></div>` : ''}
   </div>` : ''}
   ${wlGraph()}
   ${wlBatches()}
@@ -4886,7 +4886,7 @@ function renderWatch() {
   </details>
 
   <details class="wl-card wl-how"><summary>How this works<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></summary>
-    <p>The lab opens a <b>pretend position</b> for each coin the screener scores ${fmt(R.min_interest, 0)} or higher that the AI isn't planning a trade for, then follows real prices to see what would have happened. Nothing here places an order.</p>
+    <p>The lab opens a <b>pretend position</b> for each coin the screener rates ${fmt(R.min_interest, 0)} or higher for interest that the AI isn't planning a trade for, then follows real prices to see what would have happened. Nothing here places an order.</p>
     <p>The rule never changes: entry at the next 15-minute open after the scan, stop ${fmt(R.atr_mult, 1)}× the 4-hour ATR away, target ${fmt(R.rr, 0)}× that distance. One position per coin and direction at a time. It measures this rule on these coins, not the AI.</p>
     <p>The main numbers use the guardian ladder, since that is how a real position would be managed. It uses the same entries and moves the stop up at your guardian levels${lad.length ? `, from ${Math.round(lad[0].trigger * 100)}% to ${Math.round(lad[lad.length - 1].trigger * 100)}% of the way to the target` : ''}. It looks at each 15-minute close, like the guardian's checks, so it can't react to a spike inside a candle, and it can finish a position the fixed rule is still holding. The fixed rule, where the stop never moves, is kept as a comparison so you can see whether the ladder is helping.</p>
     <p>Every order is sized from your balance now. Fees are an estimate; funding is left out. Positions run until the stop or the target, as a real one would; one that has hit neither after ${fmt(R.horizon_h / 24, 0)} days is closed where it stood. If one candle touches both the stop and the target, the stop counts. "Past scan" marks positions worked out afterwards from saved scans. Prices come from Hyperliquid's public data.</p>

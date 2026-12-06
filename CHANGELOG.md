@@ -6,7 +6,28 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 
 ---
 
-## 6 December 2026 — order tickets you can act on, and a ladder change replays everything
+## 6 December 2026 — order tickets you can act on, a narrower tracking floor, and a ladder change replays everything
+
+**The lab now follows only coins at the interest cutoff and above.** It used to follow every coin the screener
+gave a direction to, from interest 0 up, which fed the pattern search and meant the cutoff could be tested from
+below. That turned out to cost real time: every followed position competes for the same candle-fetch budget when
+a replay runs, so a ladder change that needed 35 results re-judged spent hours working through 145, most of them
+coins that would never be traded. The floor is now the cutoff itself. Positions already followed below it stay in
+the file and stay readable — only new ones are skipped — so the evidence collected so far is not lost, it simply
+stops growing. Lower `PAPER_TRACK_MIN` again if you ever want fresh evidence about where the cutoff belongs, and
+allow weeks to rebuild it.
+
+Worth knowing before you make that choice: data from just below the cutoff is the only thing that can tell you
+whether the cutoff is in the right place. With the floor and the cutoff equal, "should this be lower?" stops
+being answerable rather than merely unanswered.
+
+**Interest is no longer called "score".** The lab had been using the two words interchangeably — "every coin the
+screener scored 10 or higher", "Does the score matter?", bands labelled "Score 10 to 11" — for a number that is
+not the AI's score at all. Interest is the screener's liveliness measure, roughly volume and recent movement.
+Score is the AI's conviction, 0 to `score_max`. They are unrelated, and in practice both run to about 13, which
+is precisely why they get confused. The page now says interest throughout, and the band card explains the
+difference in a line.
+
 
 **The order tickets now lead the Skipped coins tab, and announce themselves from every tab.** When the
 screener scores a coin at the interest cutoff or above and the AI passes on it, the lab works out the order

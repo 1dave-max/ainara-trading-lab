@@ -3208,8 +3208,13 @@ def update_shadow(max_calls: int = 10) -> Dict[str, Any]:
 # Watchlist: hypothetical positions for coins the screener rates highly (interest 8+) that the AI never planned.
 # Nothing here places an order or touches an account: it follows public prices to see how a fixed, simple plan would have done.
 # ---------------------------------------------------------------------------
-PAPER_MIN_INTEREST = 10.0    # the Watchlist's own lists and totals show coins from this score up
-PAPER_TRACK_MIN = 0.0        # followed from this score up: every coin the screener analysed in depth and gave a direction, for the pattern search
+PAPER_MIN_INTEREST = 10.0    # the Watchlist's own lists and totals show coins from this interest up
+PAPER_TRACK_MIN = 10.0       # followed from this interest up. It used to be 0, following every coin the screener gave a
+                             # direction, which fed the pattern search and let the cutoff above be tested from below. That
+                             # cost real time: every followed position competes for the candle budget when a replay runs, so
+                             # the 10+ results queued behind coins that would never be traded. Positions already followed
+                             # below this stay in the file and stay readable; only new ones are skipped. Lower it again if
+                             # you ever want fresh evidence about where the cutoff belongs -- it takes weeks to rebuild.
 PAPER_PATTERN_NEED = 100     # finished positions before a pattern is more than a lead
 PAPER_ATR_MULT = 1.5         # stop = this many 4-hour ATRs from the entry
 PAPER_RR = 2.0               # target = this many times the stop distance (2R)
