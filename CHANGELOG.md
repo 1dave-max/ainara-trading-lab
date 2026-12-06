@@ -6,7 +6,31 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 
 ---
 
-## 6 December 2026 — a ladder change now replays every position
+## 6 December 2026 — order tickets you can act on, and a ladder change replays everything
+
+**The order tickets now lead the Skipped coins tab, and announce themselves from every tab.** When the
+screener scores a coin at the interest cutoff or above and the AI passes on it, the lab works out the order
+you would place by hand. That has always been there, but it sat below the running positions, so acting on a
+fresh scan meant knowing to go and look. A line now appears under the header on every tab: how many tickets
+are waiting, which coins, and from which scan, with a badge for any you have not seen and a button that jumps
+to them. The page checks every five minutes while it is the tab you are looking at, which matches how often
+the publisher refreshes the watchlist.
+
+Each ticket gained two buttons under the ten numbered fields. One opens that coin's market on Hyperliquid. The
+other copies the whole order — side, margin, leverage, order type, price, size, take profit, stop loss, and
+what it risks to make what — as a single block of text. The per-field copy buttons are unchanged.
+
+**What this deliberately does not do is place the order.** A button that placed trades would need a Hyperliquid
+signing key wherever it runs, and a key that can place an order can also move the money out. This is a
+dashboard that gets distributed and run on other people's machines, which makes it the wrong home for one.
+Ataria already holds the credentials, the position sizing and the guardrails, and the lab's job is to tell you
+the truth about Ataria — which it cannot do honestly if it is also a participant. So the lab prepares the
+order and the confirmation stays on the exchange's own screen, where the margin and liquidation price are in
+front of you before you commit.
+
+A ticket stays up for eight hours while its position is open, so the list can span two scans. Each card
+carries its own scan time, and the existing warning still fires when the price has moved more than 0.3R since
+the scan.
 
 **The ladder lives in your guardian file, not in the lab.** So when Ataria 0.4.7 shipped new rungs, nothing
 in the lab's own versioning moved: finished positions kept results computed under the old ladder while new
