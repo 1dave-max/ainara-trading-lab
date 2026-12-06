@@ -1369,6 +1369,10 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
   .ln-ord b { color:var(--text); }
   .ln-ord b.bad { color:var(--st-crit); }
   .ln-why { margin:0 0 8px; padding-left:18px; font-size:12.5px; line-height:1.6; color:var(--text-dim); max-width:80ch; }
+  .os-tag { display:inline-block; margin-left:7px; padding:1px 6px; border-radius:999px; font-size:10px;
+    letter-spacing:.02em; color:var(--amber); border:1px solid color-mix(in oklab, var(--amber) 38%, transparent); }
+  .os-ref { font-size:10.5px; color:var(--st-neutral); font-weight:400; margin-top:2px; }
+  .os-ref code { font-size:10.5px; }
   .tn-vwarn { margin:2px 0 14px; padding:9px 12px; font-size:12.5px; line-height:1.55; max-width:80ch;
     border-radius:12px; border:1px solid color-mix(in oklab, var(--amber) 26%, var(--rule));
     background:color-mix(in oklab, var(--amber) 7%, transparent); color:var(--text-dim); }
@@ -2303,7 +2307,8 @@ function osPaint() {
     + (own ? ` · ${own} of yours` : '');
   if (!rows.length) { list.innerHTML = `<div class="panel dim">Nothing matches${q ? ` “${esc(OS.q.trim())}”` : ''}.</div>`; return; }
   const shortp = p => String(p || '').replace(/^skills\.nexus\.[^.]+\.[^.]+\./, '');
-  const cell = o => `<tr><td class="os-name"><code>${esc(o.key)}</code><div class="os-p">${esc(shortp(o.path))}</div></td><td class="n os-val"><b>${esc(stVal(o.value))}</b></td>
+  const cell = o => `<tr><td class="os-name"><code>${esc(o.key)}</code>${o.scored ? `<span class="os-tag">scored above</span>` : ''}<div class="os-p">${esc(shortp(o.path))}</div></td>
+    <td class="n os-val"><b>${esc(stVal(o.value))}</b>${o.ref ? `<div class="os-ref">follows <code>${esc(o.ref)}</code></div>` : ''}</td>
     <td class="small os-src ${osMine(o) ? 'os-mine' : 'dim'}">${esc(o.source)}</td><td class="small dim os-sum">${esc(o.summary || '')}</td></tr>`;
   const head = `<tr class="os-head"><th>Setting</th><th class="n">Value</th><th>Source</th><th>What it does</th></tr>`;
   if (q || OS.mine) {   // a filtered list reads better flat than hidden inside groups
@@ -2340,7 +2345,7 @@ function renderCheck() {
       nOf('your plan') ? `${nOf('your plan')} from your trading plan` : '',
       nOf('your guardian') ? `${nOf('your guardian')} from your guardian, where the ladder lives` : ''].filter(Boolean));
     html += `<h2>Every setting (${other.length})</h2>
-      <p class="small dim" style="margin-bottom:8px">Everything that decides a trade, wherever it is written down: ${nAt} documented Ataria settings${extra ? `, plus ${extra}` : ''}. One search covers all of them. Whether an Ataria value is better can only be judged by backtesting, so the lab shows them but does not score them. Anything whose name looks like a credential is listed without its value.</p>
+      <p class="small dim" style="margin-bottom:8px">Everything that decides a trade, wherever it is written down: ${nAt} documented Ataria settings${extra ? `, plus ${extra}` : ''}. One search covers all of them, the ones scored above included, marked so you can tell. Whether an Ataria value is better can only be judged by backtesting, so the lab shows them but does not score them. Anything whose name looks like a credential is listed without its value.</p>
       <div class="os-bar"><input id="os-q" type="search" placeholder="Search by name or description…" aria-label="Search every setting" autocomplete="off" spellcheck="false">
         <label class="os-only"><input type="checkbox" id="os-mine"> only what's mine</label><span class="os-n" id="os-n"></span></div>
       <div id="os-list"></div>`;
@@ -2736,11 +2741,17 @@ function renderSys() {
     }
     const D = TR.last_decisions;
     if (D && D.items.length) {
+      const st = d => ((d.order || {}).state || '');
       const txt = D.items.map(d => {
-        const verdict = d.entered ? `<span class="s-good">${esc((d.timing || 'entered').toLowerCase())}</span>` : '<span class="s-off">not taken</span>';
+        const verdict = !d.entered ? '<span class="s-off">not taken</span>'
+          : st(d) === 'rejected' ? `<span class="s-crit" title="${esc((d.order || {}).why || '')}">rejected, no order placed</span>`
+          : st(d) === 'filled' ? '<span class="s-good">reached the exchange</span>'
+          : st(d) === 'none' ? `<span class="s-off">${esc((d.timing || 'entered').toLowerCase())} — no order in the log</span>`
+          : `<span class="s-good">${esc((d.timing || 'entered').toLowerCase())}</span>`;
         return `<b>${esc(d.coin.toUpperCase())}</b> ${esc((d.direction || '').toLowerCase())} ${esc(d.score || '')} ${verdict}${d.rr ? ' · R:R ' + esc(d.rr) : ''}`;
       }).join('<br>');
-      rows.push(unitRow(D.items.some(d => d.entered) ? 'live' : 'off', 'last decision', esc(hhmm(D.at)), ` (${esc(ago(D.at))})<br>${txt}`));
+      const live = D.items.some(d => d.entered && st(d) !== 'rejected' && st(d) !== 'none');
+      rows.push(unitRow(live ? 'live' : 'off', 'last decision', esc(hhmm(D.at)), ` (${esc(ago(D.at))})<br>${txt}`));
     }
   }
   // 4. account, from the guardian's last check (no extra exchange calls)

@@ -131,6 +131,82 @@ def _cfg_get(key: str, default=None):
 _SECRET_RE = re.compile(r"key|token|secret|password|passwd|credential|wallet|address|private|seed|mnemonic|cookie|auth", re.I)
 
 
+_REF_RE = re.compile(r"^\s*\{\{\s*\$([\w.]+)\s*\}\}\s*$")
+
+
+# Settings the lab reads and reasons about that are in neither Ataria's documentation nor, until you change
+# one, your config. Without these the search cannot find the setting behind a row the lab itself shows --
+# the stop-hostility gate being the one that matters, since a whole tuning row hangs on it.
+LAB_KNOWN_SETTINGS = (
+    (("skills.nexus.khromalabs.ataria.crypto.framework.market_analysis_service.stop_hostility.deep_gate_margin_pct",
+      "skills.nexus.khromalabs.ataria.crypto.analysis.stop_hostility.deep_gate_margin_pct",
+      "market_analysis.stop_hostility.deep_gate_margin_pct"),
+     "stop_hostility.deep_gate_margin_pct", "market_analysis", 30.0,
+     "How deep a stop may sit in hostile territory before the coin is dropped before the shortlist. "
+     "Coins deeper than this never reach the screener's list, so the lab cannot test looser values."),
+)
+
+
+def _undocumented_lab_settings(have: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    rows: List[Dict[str, Any]] = []
+    seen = {o["path"] for o in have}
+    for paths, key, section, default, summary in LAB_KNOWN_SETTINGS:
+        if any(p in seen for p in paths):
+            continue
+        val, src = None, None
+        for p in paths:
+            val = _cfg_get(p)
+            if val is not None:
+                src = "your config"
+                break
+        rows.append({"path": paths[0], "section": section, "key": key,
+                     "value": default if val is None else val,
+                     "source": src or "Ataria default (not in its docs)",
+                     "summary": summary, "origin": "Ataria"})
+    return rows
+
+
+def _resolve_setting_refs(rows: List[Dict[str, Any]]) -> None:
+    """A plan can set one value to another: `{{$market_analysis.stop_hostility.deep_gate_margin_pct}}`
+    means "whatever that setting is". Ataria resolves those at load; the lab was showing the placeholder,
+    which tells you nothing about what is in force. Resolved in place, with the reference kept alongside."""
+    by_tail: Dict[str, Dict[str, Any]] = {}
+    for r in rows:
+        path = str(r.get("path") or "")
+        for tail in (path, path.split(".", 1)[-1]):
+            by_tail.setdefault(tail, r)
+    for r in rows:
+        m = _REF_RE.match(str(r.get("value") or ""))
+        if not m:
+            continue
+        want = m.group(1)
+        hit = by_tail.get(want) or next(
+            (x for x in rows if str(x.get("path") or "").endswith("." + want)), None)
+        if hit is None:
+            # The alias a plan uses need not spell the config path: $market_analysis.stop_hostility.x
+            # points at ...market_analysis_service.stop_hostility.x. Match on the trailing segments
+            # instead, and only when exactly one setting ends that way.
+            parts = want.split(".")
+            for n in range(1, len(parts)):
+                tail = ".".join(parts[n:])
+                found = [x for x in rows
+                         if x is not r and str(x.get("path") or "").endswith("." + tail)]
+                if len(found) == 1:
+                    hit = found[0]
+                    break
+        if hit is not None and hit is not r:
+            r["ref"] = want
+            r["value"] = hit.get("value")
+            continue
+        for pre in ("skills.nexus.khromalabs.ataria.crypto.framework.market_analysis_service.",
+                    "skills.nexus.khromalabs.ataria.crypto.", "skills.nexus.khromalabs.ataria.", ""):
+            tail = want.split(".", 1)[-1] if pre.endswith("market_analysis_service.") else want
+            got = _cfg_get(pre + tail)
+            if got is not None:
+                r["ref"], r["value"] = want, got
+                break
+
+
 def _config_extras(documented: Set[str], limit: int = 400) -> List[Dict[str, Any]]:
     """Ataria settings that are in your config file but not in Ataria's generated documentation, so the
     documented list cannot see them (top_n is one). Only the Ataria subtree of the config is walked --
@@ -1076,15 +1152,20 @@ def build_lab_data(include_live: bool, with_history: bool = False) -> Dict[str, 
         params.append(d)
     # every other Ataria wizard setting, read-only, for the Settings tab
     other = []
-    shown = {(p["prefix"], p["key"]) for p in WIZARD_PARAMS}
+    # The settings the lab scores are shown in their own table above, but they are also the ones most worth
+    # searching for, so they belong in this list too -- marked, not omitted.
+    scored = {(p["prefix"], p["key"]) for p in WIZARD_PARAMS}
     for prefix, props in list(resolver.docs.items()) + [(k, {kk: None for kk in v}) for k, v in WIZARD_SHARED.items()]:
         for key in props:
-            if (prefix, key) in shown or any(o["path"] == f"{prefix}.{key}" for o in other):
+            if any(o["path"] == f"{prefix}.{key}" for o in other):
                 continue
             r = resolver.resolve(prefix, key)
-            other.append({"path": f"{prefix}.{key}", "section": prefix.rsplit(".", 1)[-1], "key": key,
-                          "value": r["value"], "source": r["source"], "summary": r.get("summary", "")[:140],
-                          "origin": "Ataria"})
+            row = {"path": f"{prefix}.{key}", "section": prefix.rsplit(".", 1)[-1], "key": key,
+                   "value": r["value"], "source": r["source"], "summary": r.get("summary", "")[:140],
+                   "origin": "Ataria"}
+            if (prefix, key) in scored:
+                row["scored"] = True
+            other.append(row)
     # The plan and the guardian hold settings too. They are shown in their own panels above, but a value
     # you half-remember is easier to find by searching than by knowing which of the three files it lives in,
     # so every one of them goes into the same list with a badge saying where it is written.
@@ -1099,6 +1180,8 @@ def build_lab_data(include_live: bool, with_history: bool = False) -> Dict[str, 
             other.append({"path": f"plan.{v['name']}", "section": "trading plan", "key": v["name"],
                           "value": v.get("value"), "source": f"your plan ({where})",
                           "summary": (v.get("meaning") or "")[:140], "origin": "your plan"})
+    other += _undocumented_lab_settings(other)
+    _resolve_setting_refs(other)
     documented = {o["path"] for o in other} | {f"{p['prefix']}.{p['key']}" for p in WIZARD_PARAMS if p.get("prefix")}
     other += _config_extras(documented)
     other += _guardian_rows()
@@ -1256,15 +1339,22 @@ def _config_dir() -> Path:
 
 
 def _bureau_dir() -> Path:
-    """The plans folder. Inside the config directory on Linux, beside it on Windows."""
+    """The plans folder: inside the config directory on Linux, beside it on Windows.
+
+    A folder holding plan files wins over one that merely exists, because an empty `bureau` left behind by
+    an older install would otherwise hide the real one."""
     cfg = _config_dir()
-    for c in (cfg / "bureau", cfg.parent / "Bureau", cfg.parent / "bureau"):
+    cands = (cfg / "bureau", cfg.parent / "Bureau", cfg.parent / "bureau")
+    here = []
+    for c in cands:
         try:
             if c.is_dir():
-                return c
+                here.append(c)
+                if any(c.glob("*.yaml")):
+                    return c
         except Exception:  # noqa: BLE001
             continue
-    return cfg / "bureau"
+    return here[0] if here else cfg / "bureau"
 
 
 def _reports_dir() -> Path:
@@ -3836,16 +3926,38 @@ def paper_update(max_calls: int = 12) -> Dict[str, Any]:
         _GUARD_CACHE["rules"] = guardian_rules()
     except Exception:  # noqa: BLE001
         _GUARD_CACHE["rules"] = {}
-    if st.get("rules_v") != PAPER_RULES_V:       # first run under the new rules: keep a copy of the old results, then recalculate
+    # The ladder lives in your guardian file, not in this skill, so it can change without the lab's own
+    # rules version moving -- as it did when Ataria 0.4.7 shipped new rungs. Without this, finished
+    # positions would keep their old-ladder results while new ones used the new rungs, and the totals
+    # would quietly become a blend of two ladders with nothing on the page saying so.
+    lad_v = _ladder_signature()
+    ladder_moved = st.get("ladder_v") != lad_v
+    if st.get("rules_v") != PAPER_RULES_V or ladder_moved:
+        why = "rules_v" if st.get("rules_v") != PAPER_RULES_V else "ladder"
         try:
             src = _paper_path()
-            bak = src.parent / f"paper_trades.before_rules_v{PAPER_RULES_V}.json"
+            tag = f"rules_v{PAPER_RULES_V}" if why == "rules_v" else f"ladder_{st.get('ladder_v') or 'unknown'}"
+            bak = src.parent / f"paper_trades.before_{tag}.json"
             if src.exists() and not bak.exists():
                 import shutil
                 shutil.copy2(src, bak)
         except Exception:  # noqa: BLE001
             pass
+        if ladder_moved:
+            # Every stored ladder result was computed under the old rungs, so they all have to be
+            # replayed. Dropping `rv` puts each finished position back in the recalculation queue;
+            # they are re-judged a batch at a time over the next few runs, oldest results first.
+            # The first run after this check existed cannot prove the ladder is unchanged, so it
+            # replays too rather than trusting results of unknown provenance.
+            logger.info("trading lab: guardian ladder is %s (was %s), replaying every position",
+                        lad_v, st.get("ladder_v") or "unrecorded")
+            st["ladder_changed_at"] = _iso(datetime.now(timezone.utc).timestamp())
+            st["ladder_was"] = st.get("ladder_v") or "unrecorded"
+            for _it in items.values():
+                if _it.get("status") in _PAPER_DONE:
+                    _it.pop("rv", None)
         st["rules_v"] = PAPER_RULES_V
+        st["ladder_v"] = lad_v
         changed += 1
     # 1. follow open positions
     by_run = {str(r.get("started")): r for r in runs_all if isinstance(r, dict) and r.get("started")}
@@ -4996,6 +5108,18 @@ def _guardian_rows() -> List[Dict[str, Any]]:
     return rows
 
 
+def _ladder_signature() -> str:
+    """A short stable name for the ladder in force, so a change to your guardian's rungs forces every
+    position to be replayed rather than leaving old results computed under the old ladder."""
+    try:
+        lad = guardian_ladder()
+    except Exception:  # noqa: BLE001
+        return "unknown"
+    if not lad:
+        return "none"
+    return "-".join(f"{int(round(l['trigger'] * 100))}:{int(round(l['sl'] * 100))}" for l in lad)
+
+
 def guardian_ladder() -> List[Dict[str, float]]:
     """The guardian's profit ladder, read from the guardian skill (mytradingaccount.py) next to this one.
     On a viewer machine it is the trading machine's ladder (published with its watchlist), since that guardian moves the stops."""
@@ -5516,7 +5640,18 @@ def trading_summary(reports: Path, plan: Optional[str]) -> Optional[Dict[str, An
                     known[w.get("coin")] = w["direction"]
         last["workbook"] = [dict(w, direction=w.get("direction") or known.get(w.get("coin"))) for w in last.get("workbook") or []]
     dec_run = next((r for r in reversed(runs) if r.get("decisions")), None)
-    last_decisions = {"at": dec_run.get("started"), "items": dec_run["decisions"]} if dec_run else None
+    last_decisions = None
+    if dec_run:
+        # "pending limit" is what the AI said it would do. Whether an order exists is a different question,
+        # and the status bar was answering the first while looking like it answered the second.
+        tlog = _trade_log(200)
+        items = []
+        for it in dec_run["decisions"]:
+            d = dict(it)
+            d["order"] = _order_outcome({"entered": it.get("entered"), "coin": it.get("coin"),
+                                         "decided_at": dec_run.get("started")}, tlog)
+            items.append(d)
+        last_decisions = {"at": dec_run.get("started"), "items": items}
     # when the latest scan failed, keep the pulse going from the last scan that worked
     last_good = None
     if last and last.get("ok") is False:

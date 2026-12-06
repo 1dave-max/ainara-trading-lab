@@ -8,6 +8,9 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 
 ## 3 December 2026 — Windows paths
 
+*Updated later the same day after Louis confirmed the fix on a real Windows install: the Bureau folder now
+prefers whichever candidate actually holds plan files, and `show-paths.ps1` marks any path that is not there.*
+
 Reported by Louis, who installed from this repo on Windows and found the lab showing autotrading as disabled
 with no scheduled scans. Nothing was wrong with his setup: the lab was looking in the wrong folder.
 
