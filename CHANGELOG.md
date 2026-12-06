@@ -6,10 +6,44 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 
 ---
 
-## 3 December 2026 — Windows paths
+## 6 December 2026 — a ladder change now replays every position
 
-*Updated later the same day after Louis confirmed the fix on a real Windows install: the Bureau folder now
-prefers whichever candidate actually holds plan files, and `show-paths.ps1` marks any path that is not there.*
+**The ladder lives in your guardian file, not in the lab.** So when Ataria 0.4.7 shipped new rungs, nothing
+in the lab's own versioning moved: finished positions kept results computed under the old ladder while new
+ones used the new one, and the Skipped coins totals quietly became a blend of two ladders with nothing on the
+page saying so.
+
+The lab now takes a signature of the ladder in force. When it changes, every finished position goes back in
+the replay queue and is re-judged a batch at a time, so the figures always describe one ladder — the one you
+are actually running. The previous store is copied aside first. The first run after this check existed cannot
+prove the ladder is unchanged, so it replays too rather than trusting results of unknown provenance.
+
+## 4 December 2026 — what the status bar claims, and finding settings that exist
+
+**The status bar said "pending limit" for an order that was never placed.** The AI's decision text is its
+stated intent; whether an order reached the exchange is a different question, and the top-level status line
+was answering the first while looking like it answered the second. It now cross-checks Ataria's trading log,
+the same way the AI decisions tab does: *rejected, no order placed* with the guardrail's reason, *reached the
+exchange*, or the intent alone for decisions predating the log repair, where absence proves nothing.
+
+**"Every setting" was missing the fifteen settings the lab scores.** They appear in their own table above the
+list, so the list skipped them — which was reasonable when it was called "All other Ataria settings" and
+wrong once it had a search box and a name promising everything. They are in the list now, marked *scored
+above*.
+
+**And it was missing one that exists in neither Ataria's docs nor your config:** the stop-hostility deep gate.
+The lab reads it, reasons about it, and shows a whole tuning row for it, but a search for it found nothing.
+Settings the lab relies on are now listed with their effective value, marked as undocumented defaults.
+
+**Plan values that point at other settings now resolve.** A plan can set one value to another —
+`{{$market_analysis.stop_hostility.deep_gate_margin_pct}}` means "whatever that setting is". The lab showed
+the placeholder, which tells you nothing about what is in force. It now resolves against the live config,
+matching on trailing path segments since the alias a plan uses need not spell the config path. A reference
+that matches nothing stays visible rather than being silently blanked.
+
+---
+
+## 3 December 2026 — Windows paths
 
 Reported by Louis, who installed from this repo on Windows and found the lab showing autotrading as disabled
 with no scheduled scans. Nothing was wrong with his setup: the lab was looking in the wrong folder.
