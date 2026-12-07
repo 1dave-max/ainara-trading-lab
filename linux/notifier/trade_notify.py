@@ -262,9 +262,14 @@ def watch_data(cfg: Dict[str, Any]) -> Dict[str, Any]:
     p = cfg.get("lab_watch_json")
     try:
         d = json.loads((Path(str(p)).expanduser() if p else LAB_WATCH).read_text())
-        return d if isinstance(d, dict) else {}
     except Exception:
         return {}
+    if not isinstance(d, dict):
+        return {}
+    # The publisher wraps the skill's result as {"written_at": ..., "data": {...}}; a direct
+    # call to the skill returns the inner object on its own. Accept either shape.
+    inner = d.get("data")
+    return inner if isinstance(inner, dict) else d
 
 
 def ticket_msgs(cfg: Dict[str, Any], st: Dict[str, Any], preview: bool = False) -> List[Dict[str, str]]:
@@ -302,6 +307,15 @@ def ticket_msgs(cfg: Dict[str, Any], st: Dict[str, Any], preview: bool = False) 
     if not preview and _quiet_now(cfg.get("ticket_quiet_hours", TICKET_QUIET)):
         return []
 
+    # First time this feature runs on this machine, remember what is already there instead of
+    # sending the backlog. Keyed separately from the notifier's own first run, so adding tickets
+    # to an install that has been going for weeks does not deliver everything at once.
+    if not preview and not st.get("tickets_init"):
+        st["tickets_init"] = True
+        for key, _d, _t in due:
+            seen[key] = now_ms
+        return []
+
     due.sort(key=lambda x: -f(x[1].get("interest")))
     extra = max(0, len(due) - TICKET_MAX_PER_CHECK)
     msgs: List[Dict[str, str]] = []
@@ -311,14 +325,21 @@ def ticket_msgs(cfg: Dict[str, Any], st: Dict[str, Any], preview: bool = False) 
         when = datetime.fromtimestamp(t0 / 1000).strftime("%H:%M") if t0 else "?"
         lines = [f"Scanned {when}" + (f", {dur(now_ms - t0)} ago" if t0 else ""), ""]
         bits = [x for x in (f"{t.get('order') or ''} {t.get('price') or ''}".strip(),
-                            f"size {t.get('size')}" if t.get("size") else "",
                             f"{t.get('margin')} {t.get('leverage')}x" if t.get("margin") else "",
                             t.get("tif") or "") if x]
         lines.append(" · ".join(str(x) for x in bits))
+        alt = t.get("alt") or {}
+        if t.get("size"):
+            sz = f"Size {t['size']}" + (f" at {f(t['pct']):g}%" if t.get("pct") else "")
+            if alt.get("size"):
+                sz += f"   or   {alt['size']} at {f(alt['pct']):g}%"
+            lines.append(sz)
         lines.append(f"TP {t.get('tp')}   SL {t.get('sl')}")
         if t.get("risk_usd"):
             money = f"Risks {usd(f(t.get('risk_usd')))} to make {usd(f(t.get('reward_usd')))}"
-            if t.get("notional"):
+            if alt.get("risk_usd"):
+                money += f"  (or {usd(f(alt.get('risk_usd')))} / {usd(f(alt.get('reward_usd')))} at {f(alt.get('pct')):g}%)"
+            elif t.get("notional"):
                 money += f" · order value {usd(f(t.get('notional')))}"
             lines.append(money)
         drift = d.get("drift_r")
@@ -458,12 +479,7 @@ def check(cfg: Dict[str, Any], addr: str, st: Dict[str, Any], preview: bool = Fa
                      "body": f"Watching your Hyperliquid account. Equity {usd(eq)}, "
                              f"{len(snap['pos'])} open position(s), {len(snap['entries'])} entry order(s)."})
     st["equity"] = eq
-    if not first or preview:
-        msgs += ticket_msgs(cfg, st, preview)
-    else:                  # first run: remember the backlog rather than sending all of it at once
-        for d in (watch_data(cfg).get("items") or []):
-            if d.get("fresh") and d.get("ticket"):
-                st.setdefault("tickets", {})[f"{d.get('coin')}|{d.get('dir')}|{d.get('t0')}"] = now_ms
+    msgs += ticket_msgs(cfg, st, preview)   # its own first-run guard, see tickets_init
     return msgs
 
 

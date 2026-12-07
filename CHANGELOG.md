@@ -6,7 +6,34 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 
 ---
 
-## 7 December 2026 — tickets on your phone, every coin followed again, the last of the "score" labels, and a third Windows layout
+## 7 December 2026 — two sizes on every ticket, tickets on your phone, every coin followed again, the last of the "score" labels, and a third Windows layout
+
+**Every ticket now offers two sizes.** A ticket has always been sized at the plan's GOOD band, because a coin
+the AI passed on has no conviction score to put it in the outstanding band. That is the right default, but it
+left you doing arithmetic to take one at the larger size. The card now shows both as copyable chips —
+`2%  0.500  risks $7.22` beside `2.49%  0.622  risks $8.99` — and the phone message carries both.
+
+The larger size is **floored** to the coin's decimals rather than rounded. That is the ZEC lesson from
+6 December: an exact size of 25.0667 rounded up to 25.07 came to 2.5003% against a 2.50% cap and the order was
+rejected outright. Flooring cannot creep over. It respects the same margin ceiling as the standard size too.
+
+The lab keeps sizing its own pretend positions at the GOOD band whichever you place, so the evidence stays
+measured against one consistent rule. The second size is an option on the card, not a change to anything.
+
+**Two buttons that ask Ainara, one per risk level.** Each copies the whole order with a single size in it —
+"at 2%" or "at 2.49%" — so there is nothing to disambiguate, and the text says plainly when the larger size
+was chosen over the lab's own. Beside them the size chips still copy the bare number for typing into
+Hyperliquid directly. What lands on the clipboard opens by asking for the ticket to be checked against
+current price action before it is placed.
+
+The reason is a real case from 6 December: a ticket at the top of the interest range was pasted into Ainara,
+who reported four-hour RSI near 82, ADX over 52 with the daily regime flipped bullish, stop hostility hard,
+and warned that fading a vertical trend carries blowout wick risk. Two hours later she recommended cancelling
+it, and that was right. A ticket is a mechanical entry — a stop at 1.5x the four-hour ATR and a target at 2R —
+that knows nothing about trend, regime, or where the stop sits against recent wicks. Aiming the paste straight
+at execution would skip the step that did the work. The copied text also carries the scan time, and says in
+your own words when the price has moved more than 0.3R since.
+
 
 **The notifier now tells you about order tickets.** When the lab finds a fresh coin at your interest cutoff
 that the AI passed on, `trade_notify.py` pushes it to your phone: coin, side, interest, the limit price, size,
@@ -22,8 +49,11 @@ which matters because scans run at 00:05 and 04:05. At most three messages per c
 waiting, so a busy scan cannot flood you.
 
 A ticket carries the scan time, and says so when the price has moved more than 0.3R since — an entry from
-three hours ago may not be an entry any more. On the notifier's very first run the existing tickets are
-recorded rather than sent, so installing it does not deliver the whole backlog at once. `--once` previews
+three hours ago may not be an entry any more. The first time the ticket check runs on a machine it records
+what is already there rather than sending it, so adding this to a notifier that has been running for weeks
+does not deliver the whole backlog at once. It reads the publisher's wrapped file and a bare skill result
+alike — the published `watch.json` is `{written_at, data}`, and reading `items` from the top level of that
+finds nothing, which is how this shipped first time round. `--once` previews
 exactly what would be sent, ignoring quiet hours, and sends and saves nothing.
 
 **What this is not.** A ticket is the lab's mechanical rule: a stop at 1.5x the four-hour ATR and a target at

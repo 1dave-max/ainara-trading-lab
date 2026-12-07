@@ -1246,6 +1246,14 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
   .tkt-bar .tk-go { margin-left:auto; font:inherit; font-weight:600; cursor:pointer; padding:5px 12px; border-radius:999px;
     border:1px solid var(--rule); background:transparent; color:var(--text); }
   .tkt-bar .tk-go:hover { border-color:var(--amber); }
+  .wc-sz { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:12px 0 0; }
+  .wc-szl { font-size:12.5px; color:var(--text-dim); }
+  .wc-szb { font:inherit; font-size:13px; cursor:pointer; padding:6px 12px; border-radius:999px; border:1px solid var(--rule);
+    background:transparent; color:var(--text); display:inline-flex; align-items:baseline; gap:7px; }
+  .wc-szb:hover { border-color:var(--amber); }
+  .wc-szb b { font-weight:700; }
+  .wc-szn { font-variant-numeric:tabular-nums; }
+  .wc-szb small { color:var(--text-dim); font-size:11.5px; }
   .wc-act { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0 0; }
   .wc-act .wc-go, .wc-act .wc-all { font:inherit; font-size:13px; font-weight:600; cursor:pointer; padding:7px 13px; border-radius:999px;
     border:1px solid var(--rule); background:transparent; color:var(--text); text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
@@ -4040,18 +4048,28 @@ function wcPx(v) { return v === null || v === undefined ? '–' : (+v >= 100 ? f
 // signs nothing, and places no order. The confirmation stays on the exchange's own screen.
 const wcHlUrl = coin => 'https://app.hyperliquid.xyz/trade/' + encodeURIComponent(String(coin || '').trim());
 // The whole order as one block of text, so it reaches the clipboard in a single click.
-function wcOrderText(d) {
+function wcOrderText(d, useAlt) {
   const t = d.ticket || {}, R = W.data.rule || {};
-  const L = [`${t.coin} — ${t.side}`,
+  const a = useAlt && t.alt ? t.alt : null;
+  // Opens by asking for a check, not just for execution: a ticket is a mechanical entry that has
+  // not been judged against the market, and the judgement is the part worth keeping.
+  const L = [`Hi Ainara — the trading lab flagged this one. Can you check it against current price action, and if it still stands up, place it for me?`, '',
+    `${t.coin} — ${t.side}`,
     `Margin ${t.margin}, ${t.leverage}x leverage`,
     `${t.order} order, ${t.tif}, Reduce Only off`,
     `Price   ${t.price}`,
-    `Size    ${t.size || '(set the size yourself)'}`,
+    `Size    ${(a ? a.size : t.size) || '(set the size yourself)'}`,
     `TP      ${t.tp}`,
     `SL      ${t.sl}`];
-  if (t.risk_usd) L.push(`Risks $${t.risk_usd} to make $${t.reward_usd}${t.notional ? `, order value $${t.notional}` : ''}`);
+  const rk = a ? a.risk_usd : t.risk_usd, rw = a ? a.reward_usd : t.reward_usd, nt = a ? a.notional : t.notional;
+  if (rk) L.push(`Risks $${rk} to make $${rw}${nt ? `, order value $${nt}` : ''}`);
   (t.warn || []).forEach(w => L.push(`! ${w}`));
-  L.push(`From the trading lab's own rule (interest ${fmt(d.interest, 1)}, ${fmt(R.risk_pct, 1)}% of the account at risk), not a recommendation.`);
+  if (d.at) L.push(`Scanned ${lnWhen(d.at)}.`);
+  const dr = d.drift_r;
+  if (dr !== null && dr !== undefined && Math.abs(dr) >= 0.3)
+    L.push(`Price has moved ${Math.abs(dr).toFixed(1)}R ${dr > 0 ? 'in my favour' : 'against me'} since that scan, so the entry may be stale.`);
+  L.push(a ? `From the trading lab's own rule (interest ${fmt(d.interest, 1)}), sized up to ${a.pct}% of the account rather than the lab's ${t.pct}%. Not a recommendation.`
+            : `From the trading lab's own rule (interest ${fmt(d.interest, 1)}, ${t.pct ?? fmt(R.risk_pct, 1)}% of the account at risk), not a recommendation.`);
   return L.join('\n');
 }
 // Which tickets this browser has already shown, so a new one can be marked as new. A convenience only:
@@ -4086,11 +4104,18 @@ function wcTicket(d) {
       ${row(9, 'TP Price', t.tp, { cls: 'good' })}
       ${row(10, 'SL Price', t.sl, { cls: 'crit' })}
     </div>
+    ${t.size ? `<div class="wc-sz"><span class="wc-szl">Size to enter</span>
+      <button type="button" class="wc-szb" data-copy="${esc(t.size)}" onclick="wcCopy(this)"><b>${t.pct}%</b> <span class="wc-szn">${esc(t.size)}</span> <small>risks $${fmt(t.risk_usd, 2)}</small></button>
+      ${t.alt ? `<button type="button" class="wc-szb" data-copy="${esc(t.alt.size)}" onclick="wcCopy(this)"><b>${t.alt.pct}%</b> <span class="wc-szn">${esc(t.alt.size)}</span> <small>risks $${fmt(t.alt.risk_usd, 2)}</small></button>` : ''}
+    </div>` : ''}
+    <div class="wc-sz"><span class="wc-szl">Ask Ainara to place it</span>
+      <button type="button" class="wc-szb" data-copy="${esc(wcOrderText(d)).replace(/\n/g, '&#10;')}" onclick="wcCopy(this)">at <b>${t.pct}%</b></button>
+      ${t.alt ? `<button type="button" class="wc-szb" data-copy="${esc(wcOrderText(d, true)).replace(/\n/g, '&#10;')}" onclick="wcCopy(this)">at <b>${t.alt.pct}%</b></button>` : ''}
+    </div>
     <div class="wc-act">
       <a class="wc-go" href="${wcHlUrl(d.coin)}" target="_blank" rel="noopener noreferrer">Open ${esc(d.coin)} on Hyperliquid</a>
-      <button type="button" class="wc-all" data-copy="${esc(wcOrderText(d)).replace(/\n/g, '&#10;')}" onclick="wcCopy(this)">Copy the order</button>
     </div>
-    <p class="wc-hand">You place it yourself, on Hyperliquid's own screen, where the margin and liquidation price are shown before you confirm. The lab never places, changes or cancels an order.</p>
+    <p class="wc-hand">Either way the decision stays yours: the lab never places, changes or cancels an order. Hyperliquid's own screen shows the margin and liquidation price before you confirm; Ainara checks the ticket against current price action first, which a ticket on its own cannot do.</p>
     ${wcLadder(d)}
     <div class="wc-foot">${t.risk_usd ? `Risks <b>${wl$(t.risk_usd)}</b> (${fmt(W.data.rule.risk_pct, 1)}% of ${usd(W.data.rule.equity)}) to make <b>${wl$(t.reward_usd)}</b> (${fmt(W.data.rule.rr, 0)}R). Order value ${usd(t.notional)}.` : 'No account value known, so no size.'}</div>
     ${moved ? `<div class="wc-warn">Price has moved ${fmt(Math.abs(drift), 1)}R ${drift > 0 ? 'toward the target' : 'toward the stop'} since the scan. The plan's entry is now stale.</div>` : ''}

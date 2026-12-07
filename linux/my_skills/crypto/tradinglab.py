@@ -4232,8 +4232,15 @@ def _paper_eval(it: Dict[str, Any], cs: List[Dict[str, float]], now_ms: int, tra
     return res
 
 
-def _paper_ticket(it: Dict[str, Any], equity: Optional[float], risk_pct: float, meta: Dict[str, Any]) -> Dict[str, Any]:
-    """The fields of Hyperliquid's order panel, in order, for entering this position by hand."""
+def _paper_ticket(it: Dict[str, Any], equity: Optional[float], risk_pct: float, meta: Dict[str, Any],
+                  risk_pct_alt: Optional[float] = None) -> Dict[str, Any]:
+    """The fields of Hyperliquid's order panel, in order, for entering this position by hand.
+
+    risk_pct sizes the ticket and is the plan's GOOD band, because a skipped coin has no AI score
+    to put it in the outstanding band. When risk_pct_alt is given (the outstanding band), a second
+    size is worked out alongside it, floored rather than rounded so it cannot creep over the
+    order-risk cap the way a rounded-up size did on ZEC and HYPE.
+    """
     m = meta.get(it["coin"]) or {}
     szd = int(m.get("sz", 2))
     entry, stop, target = it["entry"], it["stop"], it["target"]
@@ -4251,13 +4258,26 @@ def _paper_ticket(it: Dict[str, Any], equity: Optional[float], risk_pct: float, 
     notional = size * entry if size else None
     if notional is not None and notional < 10:
         warn.append("Order value is under $10, the exchange minimum.")
+    # The same position sized at the outstanding band, for anyone who wants to take a skipped coin
+    # at the larger size. Floored to the coin's decimals, never rounded up.
+    alt: Dict[str, Any] = {}
+    if size and equity and risk_px > 0 and risk_pct_alt and risk_pct_alt > risk_pct:
+        a = (equity * risk_pct_alt / 100.0) / risk_px
+        a = min(a, equity * lev * 0.9 / entry)
+        step = 10 ** szd
+        a = (int(a * step) / step) if szd else float(int(a))
+        if a > 0:
+            alt = {"pct": round(risk_pct_alt, 2), "size": (f"{a:.{szd}f}" if szd else f"{a:.0f}"),
+                   "risk_usd": round(a * risk_px, 2), "reward_usd": round(a * abs(target - entry), 2),
+                   "notional": round(a * entry, 2)}
     sign = 1 if it["dir"] == "LONG" else -1
     return {"margin": "Cross", "leverage": lev, "order": "Limit", "side": "Buy / Long" if sign > 0 else "Sell / Short",
             "price": _fmt_px(entry, szd), "size": (f"{size:.{szd}f}" if szd else f"{size:.0f}") if size else None,
             "coin": it["coin"], "notional": round(notional, 2) if notional else None, "reduce_only": False, "tif": "GTC",
             "tp": _fmt_px(target, szd), "sl": _fmt_px(stop, szd),
             "risk_usd": round(size * risk_px, 2) if size else None,
-            "reward_usd": round(size * abs(target - entry), 2) if size else None, "warn": warn}
+            "reward_usd": round(size * abs(target - entry), 2) if size else None, "warn": warn,
+            "pct": round(risk_pct, 2), "alt": alt or None}
 
 
 def _paper_dash(rows: List[Dict[str, Any]], equity: Optional[float], risk_pct: float, now_ms: int) -> Dict[str, Any]:
@@ -4893,10 +4913,14 @@ def paper_data(limit: int = 60) -> Dict[str, Any]:
     except Exception:  # noqa: BLE001
         px = {}
     risk_pct = 2.0
+    risk_pct_out: Optional[float] = None
     try:
         for row in plan_settings().get("variables") or []:
-            if row.get("name") == "risk_pct_good" and isinstance(_num_or(row.get("value")), (int, float)):
-                risk_pct = float(_num_or(row.get("value")))
+            v = _num_or(row.get("value"))
+            if row.get("name") == "risk_pct_good" and isinstance(v, (int, float)):
+                risk_pct = float(v)
+            elif row.get("name") == "risk_pct_outstanding" and isinstance(v, (int, float)):
+                risk_pct_out = float(v)
     except Exception:  # noqa: BLE001
         pass
     now_ms = int(datetime.now().timestamp() * 1000)
@@ -4925,7 +4949,7 @@ def paper_data(limit: int = 60) -> Dict[str, Any]:
         # an order ticket only for a fresh position (the last two scans): an older one is already running, its entry is history
         d["fresh"] = stt == "open" and (now_ms - (it.get("t0") or 0)) < 8 * 3_600_000
         # every position gets its order, sized from today's account, so its result can be shown in dollars
-        d["ticket"] = _paper_ticket(it, equity, risk_pct, meta)
+        d["ticket"] = _paper_ticket(it, equity, risk_pct, meta, risk_pct_out)
         d["usd"] = _paper_usd(it, d["ticket"])
         out.append(d)
     done = tally["tp"] + tally["sl"]
@@ -4969,7 +4993,7 @@ def paper_data(limit: int = 60) -> Dict[str, Any]:
             "tally": {**tally, "closed": done, "win_rate": round(100 * tally["tp"] / done, 1) if done else None,
                       "avg_r": round(tally["r_sum"] / done, 2) if done else None, "by_blocker": by_block},
             "rule": {"min_interest": PAPER_MIN_INTEREST, "atr_mult": PAPER_ATR_MULT, "rr": PAPER_RR, "horizon_h": PAPER_HORIZON_H,
-                     "leverage": PAPER_LEVERAGE, "risk_pct": risk_pct, "equity": equity, "fee_pct": PAPER_FEE_PCT,
+                     "leverage": PAPER_LEVERAGE, "risk_pct": risk_pct, "risk_pct_out": risk_pct_out, "equity": equity, "fee_pct": PAPER_FEE_PCT,
                      "late_min": PAPER_LATE_MIN, "ladder": guardian_ladder(), "guard": guardian_rules(), "tune_cur": tune_cur},
             "since": min((i.get("at") for i in rows if i.get("at")), default=None)}
 
