@@ -10,6 +10,9 @@ Every minute it compares your account with the last check and sends a push messa
   - a trade opens (entry filled), is added to, partly closed or fully closed (with P&L)
   - the stop on an open trade moves (e.g. the guardian trails it)
   - the circuit breaker trips (from the guardian's latest report)
+  - the trading lab has a fresh order ticket: a coin at your interest cutoff that the AI
+    passed on. A ticket is the lab's mechanical rule, not a judged trade -- it is a prompt
+    to go and look, never an instruction to trade. Needs lab-share on the same machine.
 
 Usage
   trade_notify.py --setup      create ~/.config/ainara/notify.yaml with a private topic
@@ -231,8 +234,114 @@ def breaker_tripped() -> Optional[str]:
     return None
 
 
+# --------------------------------------------------------------------------- lab tickets
+LAB_WATCH = HOME / "lab-share" / "www" / "watch.json"
+TICKET_MIN_INTEREST = 10.0
+TICKET_MAX_PER_CHECK = 3
+TICKET_QUIET = "23:00-07:00"
+TICKET_KEEP = 400          # how many sent tickets to remember, so the state file cannot grow forever
+
+
+def _quiet_now(window: Any, now: Optional[datetime] = None) -> bool:
+    """True inside the quiet window, written 'HH:MM-HH:MM'. Handles a window that wraps midnight."""
+    if not window or str(window).lower() in ("off", "none", "false", "no"):
+        return False
+    try:
+        a, b = str(window).split("-")
+        sh, sm = (int(x) for x in a.strip().split(":"))
+        eh, em = (int(x) for x in b.strip().split(":"))
+    except Exception:
+        return False
+    n = now or datetime.now()
+    cur, start, end = n.hour * 60 + n.minute, sh * 60 + sm, eh * 60 + em
+    return (cur >= start or cur < end) if start > end else (start <= cur < end)
+
+
+def watch_data(cfg: Dict[str, Any]) -> Dict[str, Any]:
+    """The lab's published watch.json, or {} when there is no lab here or the file is mid-write."""
+    p = cfg.get("lab_watch_json")
+    try:
+        d = json.loads((Path(str(p)).expanduser() if p else LAB_WATCH).read_text())
+        return d if isinstance(d, dict) else {}
+    except Exception:
+        return {}
+
+
+def ticket_msgs(cfg: Dict[str, Any], st: Dict[str, Any], preview: bool = False) -> List[Dict[str, str]]:
+    """One push per fresh trading-lab ticket the AI passed on.
+
+    Reads the lab's published watch.json and nothing else. Places no orders, changes no
+    setting, and writes only this notifier's own state. A ticket is a mechanical entry from
+    the lab's rule -- it has not been judged against the market, so it is a prompt to look,
+    never an instruction to trade.
+    """
+    if str(cfg.get("ticket_alerts", "on")).strip().lower() in ("off", "false", "no", "0"):
+        return []
+    data = watch_data(cfg)
+    if not data:
+        return []          # no lab-share on this machine, or the publisher is mid-write: try next minute
+
+    try:
+        floor = float(cfg.get("ticket_min_interest", TICKET_MIN_INTEREST))
+    except (TypeError, ValueError):
+        floor = TICKET_MIN_INTEREST
+    seen: Dict[str, Any] = st.setdefault("tickets", {})
+    now_ms = int(time.time() * 1000)
+
+    due = []
+    for d in (data.get("items") or []):
+        t = d.get("ticket")
+        if not d.get("fresh") or not t or f(d.get("interest")) < floor:
+            continue
+        key = f"{d.get('coin')}|{d.get('dir')}|{d.get('t0')}"
+        if key not in seen:
+            due.append((key, d, t))
+    if not due:
+        return []
+    # Held, not dropped: without marking them seen they go out when the quiet window ends.
+    if not preview and _quiet_now(cfg.get("ticket_quiet_hours", TICKET_QUIET)):
+        return []
+
+    due.sort(key=lambda x: -f(x[1].get("interest")))
+    extra = max(0, len(due) - TICKET_MAX_PER_CHECK)
+    msgs: List[Dict[str, str]] = []
+    for key, d, t in due[:TICKET_MAX_PER_CHECK]:
+        coin, side = str(d.get("coin") or "?"), "long" if d.get("dir") == "LONG" else "short"
+        t0 = f(d.get("t0"))
+        when = datetime.fromtimestamp(t0 / 1000).strftime("%H:%M") if t0 else "?"
+        lines = [f"Scanned {when}" + (f", {dur(now_ms - t0)} ago" if t0 else ""), ""]
+        bits = [x for x in (f"{t.get('order') or ''} {t.get('price') or ''}".strip(),
+                            f"size {t.get('size')}" if t.get("size") else "",
+                            f"{t.get('margin')} {t.get('leverage')}x" if t.get("margin") else "",
+                            t.get("tif") or "") if x]
+        lines.append(" · ".join(str(x) for x in bits))
+        lines.append(f"TP {t.get('tp')}   SL {t.get('sl')}")
+        if t.get("risk_usd"):
+            money = f"Risks {usd(f(t.get('risk_usd')))} to make {usd(f(t.get('reward_usd')))}"
+            if t.get("notional"):
+                money += f" · order value {usd(f(t.get('notional')))}"
+            lines.append(money)
+        drift = d.get("drift_r")
+        if drift is not None and abs(f(drift)) >= 0.3:
+            moved = "in your favour" if f(drift) > 0 else "against you"
+            lines += ["", f"Careful: price has moved {abs(f(drift)):.1f}R {moved} since the scan, "
+                          "so this entry may be stale."]
+        for w in (t.get("warn") or []):
+            lines.append(f"Note: {w}")
+        lines += ["", "The AI passed on this one. Not a recommendation."]
+        if extra and (key, d, t) == due[min(TICKET_MAX_PER_CHECK, len(due)) - 1]:
+            lines.append(f"+{extra} more waiting in the lab.")
+        msgs.append({"title": f"Ticket: {coin} {side} · interest {f(d.get('interest')):.1f}",
+                     "tags": "memo", "body": "\n".join(lines)})
+        seen[key] = now_ms
+    if len(seen) > TICKET_KEEP:    # keep the newest, drop the rest
+        for k in sorted(seen, key=lambda k: seen.get(k) or 0)[:len(seen) - TICKET_KEEP]:
+            seen.pop(k, None)
+    return msgs
+
+
 # --------------------------------------------------------------------------- the check
-def check(cfg: Dict[str, Any], addr: str, st: Dict[str, Any]) -> List[Dict[str, str]]:
+def check(cfg: Dict[str, Any], addr: str, st: Dict[str, Any], preview: bool = False) -> List[Dict[str, str]]:
     msgs: List[Dict[str, str]] = []
     now_ms = int(time.time() * 1000)
     snap = snapshot(addr)
@@ -349,6 +458,12 @@ def check(cfg: Dict[str, Any], addr: str, st: Dict[str, Any]) -> List[Dict[str, 
                      "body": f"Watching your Hyperliquid account. Equity {usd(eq)}, "
                              f"{len(snap['pos'])} open position(s), {len(snap['entries'])} entry order(s)."})
     st["equity"] = eq
+    if not first or preview:
+        msgs += ticket_msgs(cfg, st, preview)
+    else:                  # first run: remember the backlog rather than sending all of it at once
+        for d in (watch_data(cfg).get("items") or []):
+            if d.get("fresh") and d.get("ticket"):
+                st.setdefault("tickets", {})[f"{d.get('coin')}|{d.get('dir')}|{d.get('t0')}"] = now_ms
     return msgs
 
 
@@ -361,8 +476,13 @@ def setup() -> None:
     topic = "ainara-" + secrets.token_urlsafe(15).replace("_", "").replace("-", "")[:18].lower()
     CFG_PATH.write_text(
         "# Trade notifier (trade_notify.py). Keep the topic private: anyone who knows it can read the messages.\n"
-        f"ntfy_server: https://ntfy.sh\nntfy_topic: {topic}\n"
-        "# wallet_address: 0x...   # optional, otherwise read from Ainara's config\n")
+f"ntfy_server: https://ntfy.sh\nntfy_topic: {topic}\n"
+        "# wallet_address: 0x...   # optional, otherwise read from Ainara's config\n"
+        "\n# Trading lab tickets: a push when the lab has a fresh coin the AI passed on.\n"
+        "ticket_alerts: on            # off to stop them\n"
+        "ticket_min_interest: 10      # the lab's cutoff; raise it to be told about fewer\n"
+        "ticket_quiet_hours: 23:00-07:00   # held until the window ends, not dropped; off to disable\n"
+        "# lab_watch_json: ~/lab-share/www/watch.json   # only if the lab publishes elsewhere\n")
     os.chmod(CFG_PATH, 0o600)
     print(f"Created {CFG_PATH}\n\nYour private topic:  {topic}\n\n"
           "On your phone: install the ntfy app, tap +, 'Subscribe to topic', enter the topic above "
@@ -419,7 +539,7 @@ def main() -> int:
         return 1
     if a.once:
         st = load_state()
-        for m in check(cfg, addr, st):
+        for m in check(cfg, addr, st, preview=True):
             print(f"--- {m['title']}\n{m['body']}\n")
         return 0
     print(f"trade notifier running, checking every {INTERVAL_S}s", flush=True)

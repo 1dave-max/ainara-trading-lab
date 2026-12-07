@@ -6,7 +6,30 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 
 ---
 
-## 7 December 2026 — every coin followed again, the last of the "score" labels, and a third Windows layout
+## 7 December 2026 — tickets on your phone, every coin followed again, the last of the "score" labels, and a third Windows layout
+
+**The notifier now tells you about order tickets.** When the lab finds a fresh coin at your interest cutoff
+that the AI passed on, `trade_notify.py` pushes it to your phone: coin, side, interest, the limit price, size,
+margin and leverage, take profit, stop loss, and what it risks to make what. One message per position, never
+repeated. It reads the lab's published `watch.json` and sends text — it places no orders, cancels nothing, and
+changes no setting, which is the same line the lab itself holds.
+
+The notifier polls every sixty seconds, so a ticket reaches you about a minute after the publisher writes it,
+rather than whenever a scheduled job happens to fire. Three new keys in `~/.config/ainara/notify.yaml`:
+`ticket_alerts` to turn it off, `ticket_min_interest` to be told about fewer, and `ticket_quiet_hours`,
+defaulting to 23:00–07:00 — tickets found inside that window are held and sent when it ends, not dropped,
+which matters because scans run at 00:05 and 04:05. At most three messages per check, with the rest noted as
+waiting, so a busy scan cannot flood you.
+
+A ticket carries the scan time, and says so when the price has moved more than 0.3R since — an entry from
+three hours ago may not be an entry any more. On the notifier's very first run the existing tickets are
+recorded rather than sent, so installing it does not deliver the whole backlog at once. `--once` previews
+exactly what would be sent, ignoring quiet hours, and sends and saves nothing.
+
+**What this is not.** A ticket is the lab's mechanical rule: a stop at 1.5x the four-hour ATR and a target at
+2R. It knows nothing about the trend, the regime or where the stop sits relative to recent wicks. It is a
+prompt to go and look, not a trade to place — the judgement still happens after the message arrives.
+
 
 **The installer no longer assumes the virtual environment is called `venv`.** Reported by Louis, who hit it
 after removing the junction that was working around the previous two layout bugs: his Ainara keeps its
