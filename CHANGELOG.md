@@ -56,6 +56,11 @@ alike — the published `watch.json` is `{written_at, data}`, and reading `items
 finds nothing, which is how this shipped first time round. `--once` previews
 exactly what would be sent, ignoring quiet hours, and sends and saves nothing.
 
+**Smaller fix.** The full positions table counted "56 of 167 positions" whichever filters were on, which
+read as though the filter had failed — the second number is everything followed, and it does not move. It now
+says "167 positions followed" with nothing filtered, and "56 of 167 followed positions match these filters"
+when something is.
+
 **What this is not.** A ticket is the lab's mechanical rule: a stop at 1.5x the four-hour ATR and a target at
 2R. It knows nothing about the trend, the regime or where the stop sits relative to recent wicks. It is a
 prompt to go and look, not a trade to place — the judgement still happens after the message arrives.
