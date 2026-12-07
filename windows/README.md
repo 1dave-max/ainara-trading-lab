@@ -144,7 +144,7 @@ A plain-words guide to every tab is in **`LAB_GUIDE.md`**, next to this file.
 
 ## Requirements
 
-- **Ainara installed from source** in `%USERPROFILE%\ainara` with its virtual environment in `ainara\venv`
+- **Ainara installed from source** in `%USERPROFILE%\ainara` with its virtual environment in `ainara\.venv` or `ainara\venv` (the scripts use whichever exists)
   (recent `dev012` or later). If yours is elsewhere, edit the first line of `windows\_common.ps1`.
 - **Ataria** nexus app installed and licensed, with your Hyperliquid **wallet address** set in its setup.
 - Windows 10 or 11 with PowerShell (built in).
@@ -286,7 +286,7 @@ something to see within the first hour. Back up the folder now and then if you w
 | A script "cannot be loaded because running scripts is disabled" | Run it with `powershell -ExecutionPolicy Bypass -File ...` as shown. |
 | "Ainara's Python not found" | Ainara isn't in `%USERPROFILE%\ainara`: edit the first line of `windows\_common.ps1`. |
 | Console windows flash every 15 minutes | Your Ainara version starts helper processes with `python.exe`; harmless. |
-| Trading plan not listed | Check it with: `& "$HOME\ainara\venv\Scripts\python.exe" -c "from pathlib import Path; from ainara.bureau.plan import Plan; Plan(Path(r'<Bureau plans folder>\sentinel_trading_template.yaml')); print('ok')"` |
+| Trading plan not listed | Check it with: `& "$HOME\ainara\.venv\Scripts\python.exe"  # or venv\ if that is your layout -c "from pathlib import Path; from ainara.bureau.plan import Plan; Plan(Path(r'<Bureau plans folder>\sentinel_trading_template.yaml')); print('ok')"` |
 | No phone messages | `ainara-notify-log`; resend a test with `ainara-notify-test`; check the topic in the ntfy app. |
 
 **Tested on Linux; the Windows scripts are new.** If something doesn't work, the error text from

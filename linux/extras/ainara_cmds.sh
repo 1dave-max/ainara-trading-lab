@@ -1,10 +1,13 @@
 # Short terminal commands. Install once:
 #   cp ainara_cmds.sh ~/.ainara_cmds && echo '[ -f ~/.ainara_cmds ] && . ~/.ainara_cmds' >> ~/.bashrc && . ~/.ainara_cmds
+# Ainara's virtual environment is '.venv' in some installs and 'venv' in others.
+AINARA_PY="$HOME/ainara/.venv/bin/python"
+[ -x "$AINARA_PY" ] || AINARA_PY="$HOME/ainara/venv/bin/python"
 alias ainara-start='systemctl --user start ainara-scheduler'
 alias ainara-stop='systemctl --user stop ainara-scheduler'
 alias ainara-restart='systemctl --user restart ainara-scheduler'
 alias ainara-status='systemctl --user status ainara-scheduler --no-pager | head -5; ss -ltnp | grep -E ":8100|:8010"'
-alias ainara-full='~/ainara/venv/bin/python ~/ainara/ainara/my_skills/crypto/tradinglab.py --status | head -40'
+alias ainara-full='$AINARA_PY ~/ainara/ainara/my_skills/crypto/tradinglab.py --status | head -40'
 alias ainara-guard='curl -X POST http://127.0.0.1:8010/v1/conductor/plans/guardian_only/run; echo'
 alias ainara-logs='journalctl --user -u ainara-scheduler -n 50 --no-pager'
 alias ainara-reports='ls -t ~/.local/share/ainara/logs/bureau/reports/ | head -5'
@@ -21,7 +24,7 @@ ainara-last() {
 ainara-watch() {
   local R=$(ls -t ~/.local/share/ainara/logs/bureau/reports/plan_sentinel_trading_template-* 2>/dev/null | head -1)
   [ -z "$R" ] && { echo "no trading reports yet"; return; }
-  ~/ainara/venv/bin/python - "$R" <<'PY'
+  "$AINARA_PY" - "$R" <<'PY'
 import sys, re, json
 t = open(sys.argv[1]).read()
 m = re.search(r"### Step: `workbook_curator`\n.*?```text\n(.*?)\n```", t, re.S)

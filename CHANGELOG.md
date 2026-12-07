@@ -6,7 +6,23 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 
 ---
 
-## 7 December 2026 — every coin followed again, and the last of the "score" labels
+## 7 December 2026 — every coin followed again, the last of the "score" labels, and a third Windows layout
+
+**The installer no longer assumes the virtual environment is called `venv`.** Reported by Louis, who hit it
+after removing the junction that was working around the previous two layout bugs: his Ainara keeps its
+environment in `.venv`, so `install-lab.ps1` failed on a hardcoded `venv\Scripts\python.exe`. He supplied the
+fix himself. `_common.ps1` now tries `.venv` first and falls back to `venv`, using whichever actually holds a
+Python — the same approach already used for the skills folder two lines below — and the error message names
+both layouts instead of one path. Every other PowerShell script sources `_common.ps1`, so they all inherit it.
+
+The same assumption was in the documentation and in the Linux helpers. `extras/ainara_cmds.sh` now resolves
+the environment once at the top and uses that, both READMEs describe the two layouts, and the Linux README
+says to add the dot if a command reports a missing file.
+
+That is three Windows layout assumptions in four days, all found by someone actually running it there:
+the config folder, the skills folder, and now the virtual environment. The pattern in each case was code
+that assumed one of several valid install shapes instead of looking to see which was present.
+
 
 **The tracking floor is back to 0.** Yesterday it was raised to the Watchlist cutoff, on the reasoning that
 following every analysed coin made replays slow and left the coins that matter queued behind coins that would

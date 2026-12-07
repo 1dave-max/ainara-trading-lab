@@ -184,6 +184,10 @@ Quick check from a terminal:
 ~/ainara/venv/bin/python ~/ainara/ainara/my_skills/crypto/tradinglab.py --status       # scheduler/guardian status
 ```
 
+> Some Ainara installs put the virtual environment in `~/ainara/.venv` rather than `~/ainara/venv`. If the
+> commands in this README say "No such file or directory", add the dot. The helper scripts in `extras/`
+> work this out for themselves.
+
 Things you can ask Ainara: *"open my trading lab"*, *"what if I set max leverage to 3?"*,
 *"what does the circuit breaker do?"*, *"how did my trades go this month?"*,
 *"is the guardian running?"*.
