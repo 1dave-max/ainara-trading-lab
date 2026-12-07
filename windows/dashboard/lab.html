@@ -2314,9 +2314,9 @@ function setsHistory(L) {
   if (!real.length) return `<h2>What you've changed</h2><div class="panel dim">Nothing has changed since the lab started watching${since ? ' on ' + esc(lnWhen(since)) : ''}.</div>`;
   const ev = h => `<li class="st-ev"><div class="st-when">${esc(lnWhen(h.at))}</div><ul class="st-ch">${h.changes.map(c =>
       `<li><code>${esc(c.name)}</code><span class="st-ar"><span class="st-old">${esc(stVal(c.from))}</span> → <b>${esc(stVal(c.to))}</b></span>${c.where ? `<span class="st-w">${esc(c.where)}</span>` : ''}</li>`).join('')}</ul></li>`;
-  return `<h2>What you've changed</h2>
-    <p class="small dim" style="margin-bottom:8px">Every time a setting or the plan moves, the lab records it. ${real.length} change${real.length > 1 ? 's' : ''} recorded${since ? `, watching since ${esc(lnWhen(since))}` : ''}. Results before and after a change aren't like for like, so give a change a few weeks before judging it.</p>
-    <div class="panel"><ol class="st-tl">${real.map(ev).join('')}</ol></div>`;
+  return fold('changes', "What you've changed", `${real.length} recorded`,
+    `<p class="small dim" style="margin-bottom:8px">Every time a setting or the plan moves, the lab records it. ${real.length} change${real.length > 1 ? 's' : ''} recorded${since ? `, watching since ${esc(lnWhen(since))}` : ''}. Results before and after a change aren't like for like, so give a change a few weeks before judging it.</p>
+    <div class="panel"><ol class="st-tl">${real.map(ev).join('')}</ol></div>`);
 }
 // ---- the full settings list, searchable, with a filter for the ones that are yours
 const OS = { q: '', mine: false };
@@ -2372,11 +2372,11 @@ function renderCheck() {
       nOf('your config') ? `${nOf('your config')} more in your config that Ataria doesn't document (<code>top_n</code> is one)` : '',
       nOf('your plan') ? `${nOf('your plan')} from your trading plan` : '',
       nOf('your guardian') ? `${nOf('your guardian')} from your guardian, where the ladder lives` : ''].filter(Boolean));
-    html += `<h2>Every setting (${other.length})</h2>
-      <p class="small dim" style="margin-bottom:8px">Everything that decides a trade, wherever it is written down: ${nAt} documented Ataria settings${extra ? `, plus ${extra}` : ''}. One search covers all of them, the ones scored above included, marked so you can tell. Whether an Ataria value is better can only be judged by backtesting, so the lab shows them but does not score them. Anything whose name looks like a credential is listed without its value.</p>
+    html += fold('os', `Every setting (${other.length})`, 'search anything that decides a trade',
+      `      <p class="small dim" style="margin-bottom:8px">Everything that decides a trade, wherever it is written down: ${nAt} documented Ataria settings${extra ? `, plus ${extra}` : ''}. One search covers all of them, the ones scored above included, marked so you can tell. Whether an Ataria value is better can only be judged by backtesting, so the lab shows them but does not score them. Anything whose name looks like a credential is listed without its value.</p>
       <div class="os-bar"><input id="os-q" type="search" placeholder="Search by name or description…" aria-label="Search every setting" autocomplete="off" spellcheck="false">
         <label class="os-only"><input type="checkbox" id="os-mine"> only what's mine</label><span class="os-n" id="os-n"></span></div>
-      <div id="os-list"></div>`;
+      <div id="os-list"></div>`);
   }
   $('#check-body').innerHTML = html;
   osWire();
@@ -3939,15 +3939,14 @@ function renderLearn() {
   </div>
   ${n && n < 10 ? '<p class="ln-note">With under 10 closed trades these tables are a log, not a lesson: one trade can flip any of them.</p>' : ''}
 
-  <h2>Settings changes</h2>
-  <div class="ln-set">${sets.map((h, i) => { const pr = periods[h.at], res = pr && pr.results && pr.results.trades ? `${pr.results.trades} trade${pr.results.trades === 1 ? '' : 's'} · net ${lnSign(pr.results.net_usd)}` : 'no trades yet';
-    return `<div><b>${i === sets.length - 1 ? 'Starting point' : 'Changed'}</b><small>${esc(lnWhen(h.at))} · ${esc(res)}</small>${h.changes && h.changes.length ? `<ul>${h.changes.map(c => `<li><code>${esc(c.name)}</code>: ${esc(JSON.stringify(c.from))} → ${esc(JSON.stringify(c.to))}</li>`).join('')}</ul>` : ''}</div>`; }).join('') || '<div class="dim">No settings snapshots yet.</div>'}</div>
+  ${fold('ln-set', 'Settings changes', `${sets.length} recorded`, `<div class="ln-set">${sets.map((h, i) => { const pr = periods[h.at], res = pr && pr.results && pr.results.trades ? `${pr.results.trades} trade${pr.results.trades === 1 ? '' : 's'} · net ${lnSign(pr.results.net_usd)}` : 'no trades yet';
+    return `<div><b>${i === sets.length - 1 ? 'Starting point' : 'Changed'}</b><small>${esc(lnWhen(h.at))} · ${esc(res)}</small>${h.changes && h.changes.length ? `<ul>${h.changes.map(c => `<li><code>${esc(c.name)}</code>: ${esc(JSON.stringify(c.from))} → ${esc(JSON.stringify(c.to))}</li>`).join('')}</ul>` : ''}</div>`; }).join('') || '<div class="dim">No settings snapshots yet.</div>'}</div>`)}
   <!-- The raw log sits below the analysis it feeds: the scorecards answer the question; the
        list is there to check any one decision against. -->
-  <div class="ln-bar"><h2>Decisions</h2>
+  ${fold('ln-log', 'Decisions', `${shownAll.length} logged`, `<div class="ln-bar">
     <button class="chip" data-lf="all" aria-pressed="${L.filter === 'all'}">All</button><button class="chip" data-lf="orders" aria-pressed="${L.filter === 'orders'}">Decided to enter</button><button class="chip" data-lf="passed" aria-pressed="${L.filter === 'passed'}">Passed</button></div>
   <div class="ln-list">${list.map(lnCard).join('') || '<div class="panel empty">No decisions in this view yet.</div>'}</div>
-  ${shownAll.length > L.shown ? `<p style="text-align:center;margin:12px 0 0"><button class="btn" id="ln-more">Show ${Math.min(8, shownAll.length - L.shown)} earlier</button></p>` : ''}
+  ${shownAll.length > L.shown ? `<p style="text-align:center;margin:12px 0 0"><button class="btn" id="ln-more">Show ${Math.min(8, shownAll.length - L.shown)} earlier</button></p>` : ''}`)}
 
   <p class="ln-note">Every number here comes from your own Hyperliquid fills and the AI's saved decisions. It describes what happened; it doesn't predict anything and isn't financial advice.</p>`;
   for (const b of document.querySelectorAll('[data-lf]')) b.onclick = () => { L.filter = b.dataset.lf; L.shown = 8; renderLearn(); };
@@ -4122,6 +4121,24 @@ function wcTicket(d) {
     ${(t.warn || []).map(w => `<div class="wc-warn">${esc(w)}</div>`).join('')}
   </div>`;
 }
+// Fold a long tail behind its own heading, using the same disclosure as the watchlist's Details.
+// Whether each one is open lives in this browser only; it never reaches the mini PC.
+function foldOpen(key, dflt) {
+  try { const v = JSON.parse(localStorage.getItem('lab.folds') || '{}'); return key in v ? !!v[key] : dflt; }
+  catch (e) { return dflt; }
+}
+function fold(key, title, sub, body, dflt) {
+  if (!body) return '';
+  return `<details class="wl-det lab-fold" data-fold="${key}"${foldOpen(key, !!dflt) ? ' open' : ''}>` +
+    `<summary><span>${title}</span>${sub ? `<small>${sub}</small>` : ''}` +
+    `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></summary>${body}</details>`;
+}
+document.addEventListener('toggle', e => {
+  const d = e.target.closest ? e.target.closest('details[data-fold]') : null;
+  if (!d) return;
+  try { const v = JSON.parse(localStorage.getItem('lab.folds') || '{}');
+        v[d.dataset.fold] = d.open; localStorage.setItem('lab.folds', JSON.stringify(v)); } catch (err) {}
+}, true);
 const wUsd = v => v === null || v === undefined ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + '$' + Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const wCls = v => v > 0 ? 's-good' : v < 0 ? 's-crit' : '';
 const wlR = v => v === null || v === undefined ? '' : (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v), 1) + 'R';
@@ -5138,9 +5155,11 @@ function suggGates() {
         : tf <= -0.25 ? `The coins it turns away have gone on to move <b>against</b> the call, so there is nothing here worth loosening.`
         : tf >= 0.25 ? `The coins it turns away have gone on to move <b>the way the screener called</b>, so this one is worth a closer look.`
         : `The coins it turns away have gone roughly nowhere, so loosening it would mostly add trades, not edge.`);
-  return `<div class="wl-card tn tn-chk" id="gates-card">${head}<p class="tn-say" style="margin-top:0">${funnel}</p>${banLine}${rows}
+  return fold('gates', "Why coins don't reach the AI",
+    G.actionable ? `${G.actionable} reached it in ${G.scans} scans` : `none in ${G.scans} scans`,
+    `<div class="wl-card tn tn-chk" id="gates-card"><p class="tn-say" style="margin-top:0">${funnel}</p>${banLine}${rows}
     <p class="tn-say">${verdict}</p>${deepGate()}
-    <p class="wl-small tn-foot">Taken from each scan: the reason the screener printed where it gave one, otherwise the section it filed the coin under, marked above. Moves here are counted in <b>ATR</b> \u2014 one ATR is how far this coin typically travels in four hours, so \u22120.10 ATR is a tenth of a normal swing, and using it instead of a percentage lets a calm coin and a wild one be compared. A move in the called direction does not mean the trade would have won \u2014 the stop could still have been hit first.${G.state === 'thin' ? ` Only ${G.scans} scans so far, so treat the split as a first look.` : ''} A coin blocked in several scans is counted each time. Coins already in a position are left out.</p></div>`;
+    <p class="wl-small tn-foot">Taken from each scan: the reason the screener printed where it gave one, otherwise the section it filed the coin under, marked above. Moves here are counted in <b>ATR</b> \u2014 one ATR is how far this coin typically travels in four hours, so \u22120.10 ATR is a tenth of a normal swing, and using it instead of a percentage lets a calm coin and a wild one be compared. A move in the called direction does not mean the trade would have won \u2014 the stop could still have been hit first.${G.state === 'thin' ? ` Only ${G.scans} scans so far, so treat the split as a first look.` : ''} A coin blocked in several scans is counted each time. Coins already in a position are left out.</p></div>`);
 }
 async function loadSugg(force = false) {
   const el = $('#sugg-body');
@@ -5157,7 +5176,9 @@ async function loadSugg(force = false) {
   el.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => showTab(b.dataset.goto));
   el.querySelectorAll('[data-scroll]').forEach(b => b.onclick = () => {
     const t = el.querySelector(b.dataset.scroll);
-    if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!t) return;
+    for (let d = t.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true;
+    t.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
   const nb = $('#tn-nums'); if (nb) nb.onclick = () => { W.tnNums = !W.tnNums; loadSugg(); };
   tnWire(el);

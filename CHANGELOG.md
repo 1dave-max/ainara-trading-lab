@@ -61,6 +61,17 @@ read as though the filter had failed — the second number is everything followe
 says "167 positions followed" with nothing filtered, and "56 of 167 followed positions match these filters"
 when something is.
 
+**Five long tails now fold away.** The lab had grown busy, so the lists you read occasionally rather than
+daily sit behind a heading you click: on Tune, *Every setting*, *What you've changed* and *Why coins don't
+reach the AI*; on Results, *Decisions* and *Settings changes*. Each uses the same disclosure the Skipped coins
+tab already had, and each summary carries its headline — the gates one still shows "1 reached it in 90 scans"
+while closed, so folding it costs you no information at a glance.
+
+Whether each is open is remembered in your browser alone and never reaches the mini PC; if storage is
+unavailable they simply start closed. A jump from the Now tab to the gates card opens it on the way, so the
+shortcuts still land somewhere readable. Nothing moved out of the main view: the headline numbers, the
+tickets and the warnings are exactly where they were.
+
 **What this is not.** A ticket is the lab's mechanical rule: a stop at 1.5x the four-hour ATR and a target at
 2R. It knows nothing about the trend, the regime or where the stop sits relative to recent wicks. It is a
 prompt to go and look, not a trade to place — the judgement still happens after the message arrives.
