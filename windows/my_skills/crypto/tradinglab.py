@@ -3209,12 +3209,12 @@ def update_shadow(max_calls: int = 10) -> Dict[str, Any]:
 # Nothing here places an order or touches an account: it follows public prices to see how a fixed, simple plan would have done.
 # ---------------------------------------------------------------------------
 PAPER_MIN_INTEREST = 10.0    # the Watchlist's own lists and totals show coins from this interest up
-PAPER_TRACK_MIN = 10.0       # followed from this interest up. It used to be 0, following every coin the screener gave a
-                             # direction, which fed the pattern search and let the cutoff above be tested from below. That
-                             # cost real time: every followed position competes for the candle budget when a replay runs, so
-                             # the 10+ results queued behind coins that would never be traded. Positions already followed
-                             # below this stay in the file and stay readable; only new ones are skipped. Lower it again if
-                             # you ever want fresh evidence about where the cutoff belongs -- it takes weeks to rebuild.
+PAPER_TRACK_MIN = 0.0        # followed from this interest up: every coin the screener analysed and gave a direction. That
+                             # is what lets the cutoff above be judged, since a threshold can only be tested against
+                             # observations on the other side of it, and it feeds the pattern search. It was briefly 10 to
+                             # save replay work; that was a mistake, because the replay queue at line ~3972 already sorts
+                             # interest >= PAPER_MIN_INTEREST ahead of everything else, so the coins that matter are never
+                             # waiting behind the ones that do not. Raising this again buys nothing but a shorter tail.
 PAPER_PATTERN_NEED = 100     # finished positions before a pattern is more than a lead
 PAPER_ATR_MULT = 1.5         # stop = this many 4-hour ATRs from the entry
 PAPER_RR = 2.0               # target = this many times the stop distance (2R)

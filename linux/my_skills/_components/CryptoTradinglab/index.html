@@ -4367,7 +4367,7 @@ const WH_COLS = [
   { k: 'coin', label: 'Coin', get: h => h.coin, txt: true },
   { k: 'dir', label: 'Side', get: h => h.dir === 'LONG' ? 'long' : 'short', txt: true },
   { k: 't0', label: 'Scanned', get: h => h.t0, show: h => esc(lnWhen(h.at)), csv: h => h.at },
-  { k: 'interest', label: 'Score', get: h => h.interest, dp: 1 },
+  { k: 'interest', label: 'Interest', get: h => h.interest, dp: 1 },
   { k: 'lr', label: 'Result (R)', get: whR, show: h => { const v = whR(h); return v === null || v === undefined ? '<span class="dim">running</span>' : `<b class="${wCls(v)}">${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}</b>`; }, dp: 2 },
   { k: 'lusd', label: 'Result ($)', get: whUsd, show: h => { const v = whUsd(h); return v === null || v === undefined ? '–' : `<span class="${wCls(v)}">${wUsd(v)}</span>`; }, dp: 2 },
   { k: 'end', label: 'Closed at', get: whEnd, txt: true },
@@ -4418,7 +4418,7 @@ function wlHist() {
   const avg = fin.length ? sum / fin.length : null, sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R';
   return `<div class="wl-card wh">
     <div class="wh-bar">
-      ${seg('score', [['all', 'Every score'], ['min', `Score ${fmt(min, 0)}+`]])}
+      ${seg('score', [['all', 'Any interest'], ['min', `Interest ${fmt(min, 0)}+`]])}
       ${seg('dir', [['all', 'Both sides'], ['LONG', 'Long'], ['SHORT', 'Short']])}
       ${seg('res', [['all', 'Any result'], ['win', 'Profit'], ['loss', 'Loss'], ['run', 'Running']])}
       <label class="wh-sel"><span>Coin</span><select id="wh-coin"><option value="">All coins</option>${coins.map(c => `<option${WH.coin === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
@@ -4479,7 +4479,7 @@ async function wdReal() {
   el2.textContent = a.n ? `${a.wins} of ${a.n} closed trades won${a.r !== null ? `, average ${a.r > 0 ? '+' : a.r < 0 ? '−' : ''}${fmt(Math.abs(a.r), 2)}R` : ''}. See the Learning tab.` : 'No closed trades in the recent decisions yet.';
 }
 // ---- the trade graph: one position's price path in R and dollars, its stop, target and ladder, and what the screener read
-const WG_IND = { iv: ['interest', 'Score'], adx: ['adx', 'Trend strength (ADX)'], rsi: ['rsi', 'RSI (4-hour)'], chop: ['chop', 'Choppiness'], er: ['er', 'Efficiency ratio'],
+const WG_IND = { iv: ['interest', 'Interest'], adx: ['adx', 'Trend strength (ADX)'], rsi: ['rsi', 'RSI (4-hour)'], chop: ['chop', 'Choppiness'], er: ['er', 'Efficiency ratio'],
   vol_x: ['vol_x', 'Volume against average'], bias_conf: ['bias_conf', 'Bias confidence (%)'], atr_pct: ['atr_pct', 'ATR (% of price)'], atr_pctile: ['atr_pctile', 'ATR percentile'],
   oi_mcap: ['oi_mcap', 'Open interest to market cap (%)'], aex_atr: ['aex_atr', 'Expected adverse move (ATR)'], range_atr: ['range_atr', 'Range to ATR'],
   chg24: ['chg_dir', '24-hour move in your direction (%)', 1], funding: ['funding_dir', 'Funding your side pays (%)', 1], host_margin: ['host_margin', 'Hostility margin (%)'] };
@@ -4622,7 +4622,7 @@ function wgWire() {
 }
 // ---- batches: the coins one scan picked up together, which were in profit at the same time, and what they shared
 const WB = { shown: 6, open: null, note: '' };
-const WB_COLS = [['iv', 'Score', h => h.interest], ['adx', 'ADX', h => (h.m || {}).adx], ['rsi', 'RSI', h => (h.m || {}).rsi], ['chop', 'Chop', h => (h.m || {}).chop],
+const WB_COLS = [['iv', 'Interest', h => h.interest], ['adx', 'ADX', h => (h.m || {}).adx], ['rsi', 'RSI', h => (h.m || {}).rsi], ['chop', 'Chop', h => (h.m || {}).chop],
   ['er', 'ER', h => (h.m || {}).er], ['vol_x', 'Vol ×', h => (h.m || {}).vol_x], ['hostility', 'Stop', h => (h.m || {}).hostility], ['bias', 'Bias', h => (h.m || {}).bias]];
 const wbCol = i => `var(--b${i % 6 + 1})`;
 function wbChart(b, D) {

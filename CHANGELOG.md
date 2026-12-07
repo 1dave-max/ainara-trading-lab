@@ -6,6 +6,30 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 
 ---
 
+## 7 December 2026 — every coin followed again, and the last of the "score" labels
+
+**The tracking floor is back to 0.** Yesterday it was raised to the Watchlist cutoff, on the reasoning that
+following every analysed coin made replays slow and left the coins that matter queued behind coins that would
+never be traded. That reasoning was wrong. The replay queue already sorts positions needing work first, then
+`interest >= PAPER_MIN_INTEREST` ahead of everything else, then newest — so the coins above the cutoff are
+never waiting on the ones below it. Raising the floor shortened the tail of a queue nothing depends on, and
+cost the one thing that makes the cutoff checkable.
+
+That matters because a threshold can only be judged against observations on the other side of it. With the
+floor and the cutoff equal, "is 10 the right line?" stops being answerable rather than merely unanswered. The
+comparison it buys is worth having: across every coin the screener gave a direction to, 41% finished in profit;
+at interest 10 and above, 71%. That gap is the clearest evidence the cutoff earns its place, and it is also the
+most robust thing in the data, because it compares two populations over the same period rather than resting on
+a dollar total from one.
+
+**Interest is no longer called "score" anywhere.** Yesterday's pass renamed the headline copy and the band card
+but missed the full positions table — its filter chips, its column header, the indicator picker and the
+workbook columns all still said Score. They now read Interest. Interest is the screener's liveliness measure;
+score is the AI's conviction, 0 to `score_max`. They are unrelated and both top out near 13, which is exactly
+why one must not be labelled with the other's name.
+
+---
+
 ## 6 December 2026 — order tickets you can act on, a narrower tracking floor, and a ladder change replays everything
 
 **The lab now follows only coins at the interest cutoff and above.** It used to follow every coin the screener
