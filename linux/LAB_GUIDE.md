@@ -1,39 +1,52 @@
 # Ataria Trading Lab: guide to each tab
 
 The Trading Lab is a read-only companion to Ataria's auto-trading on Hyperliquid. It shows what Ataria is doing, how it has done,
-and which settings the evidence says to change. It never places, edits or cancels orders, and never changes a setting: every
+and which settings your own results say to change. It never places, edits or cancels orders, and never changes a setting: every
 change is made by a person, in the Ainara Setup Wizard or the trading plan.
 
 It runs inside Ainara as a skill. The always-on machine that runs the scheduler can also publish a copy for phones and other
 computers, so every device reads the same data.
 
-| Tab | Question it answers | Sections |
+| Tab | Question it answers | What is on it |
 |---|---|---|
-| Now | Is everything running and safe? | One page, with market, radar and scans folded away |
-| Results | How are we doing? | Your trades, Skipped coins, AI decisions |
-| Tune | What should we change? | Suggested settings, Risk lab, Settings |
-| How it works | What is this thing doing? | The ladder animation, the rules, questions to ask Ainara |
+| Now | Is everything running and safe? | The headline, today's scans, four status lights, market mood, coins on the radar |
+| Results | How are we doing? | Your trades, Skipped coins |
+| Tune | What should we change? | One page: your settings now, tested settings to keep, recommended changes, every setting to search |
+| How it works | What is this thing doing? | The ladder animation, the rules, what the numbers mean, questions to ask Ainara |
 
-The refresh button reloads the data (it also refreshes by itself every 15 minutes); the theme button switches light and dark.
+Three buttons sit beside the tabs:
+
+- **[⟳] Refresh** reloads the data. It also refreshes by itself.
+- **[◐] Theme** steps through dark, light and **Flight deck**. The lab remembers your choice on each device.
+- **[$] Presentation mode** turns every cash figure on every page into a % of the account, and hides the account value. Use it
+  before any screenshot, screen share or video. Press it again ([%]) to go back to dollars.
+
+## Flight deck and the R tape
+
+Flight deck is the third theme: an instrument-panel look with the **R tape** under the header on every page. Each open position,
+live or in the lab, sits on one line between its stop (−1R) and its target:
+
+- a **solid** diamond is a live position on Hyperliquid; a **hollow** one tagged *lab* is a pretend position
+- the faint amber ticks are the guardian ladder's rungs
+- a green bar back to a green mark means the stop has moved past entry, and shows what it has **locked in**; a red mark means the
+  stop is still on the loss side
+
+Dark and light show the same pages without the tape.
 
 ## Now: is it running and safe?
 
 Now is the daily check: everything needed to answer "is Ataria working right now?" on one screen.
 
-- **Headline:** one sentence on what Ataria is doing, for example "In one trade, guarding it", with the open trade's profit and
-  whether it is still at risk.
-- **Today's scans:** a strip showing when today's scans ran and where "now" sits.
-- **Status tiles:** the account (open trades, 24-hour change), the guardian (scheduled or not, last run), auto-trading (on or off)
-  and the last scan (when, and whether it worked).
-- **Live trades:** each open position with its entry, stop, target and how far the guardian ladder has moved the stop.
-- **Status bar:** the scheduler, guardian and auto-trading services, with terminal commands to copy.
-
-Folded under **Market, radar and recent scans** (the lab remembers if you leave it open):
-
-- **Market mood:** a gauge of the bigger trend and today's live move.
-- **Coins on the radar:** the latest scan's coins by how close each is to a trade, shorts left and longs right. It turns slowly;
-  drag it or tap a coin for details.
-- **Recent scans:** the last few scans and what each found.
+- **Headline:** one sentence on what Ataria is doing, for example "Waiting for a clean short", and why.
+- **Today's scans:** when today's scans ran, where "now" sits, and a countdown to the next one. Circles are the AI's scans at five
+  past the hour. If you run your own rule-based routine (for example at twenty past), its runs show as small ticks.
+- **Status lights:** the account, the guardian (last check and next), auto-trading (on or off) and the last scan (when, and how
+  many coins passed).
+- **Live trades:** each open position with its entry, stop, target and what the stop now locks in.
+- **Market mood:** the bigger trend from BTC, ETH and the market as a whole, as a gauge and a 7-day line, with what each scan did,
+  how strong the move is, and how choppy the market is.
+- **Coins on the radar:** the latest scan's coins, nearer the middle when closer to a trade. Tap one to see exactly what is
+  holding it back.
 
 **Machine details, buttons and commands** holds the technical details of the machine running the scheduler.
 
@@ -41,65 +54,52 @@ Folded under **Market, radar and recent scans** (the lab remembers if you leave 
 
 ### Your trades
 
-The AI's real closed trades on Hyperliquid (manual trades are left out on purpose).
+Your real closed trades on Hyperliquid.
 
-- **Filters:** period (7, 30, 90 days, all) and side (long, short, all).
-- **Equity curve:** the running result over the period.
-- **Heat map:** results by coin and side.
-- **Trade list:** each trade with entry, exit, result and fees.
+- **Filters:** period (7, 30, 90 days, all), side (long, short, all) and **placed by**: Ataria (the AI and your routine), Manual
+  (trades you placed by hand) or All.
+- **Net profit and loss** after fees and funding, with your account value over the last 7 days in the same card; win rate, profit
+  factor, win vs loss size, worst drawdown, fees and funding.
+- **Cumulative net P&L:** the running total over the period.
+- **Recent trades:** each trade tagged with who placed it: **AI**, **Routine** or **Manual**. An order Ataria's own checks
+  rejected is never counted as a trade.
+- **Watch history:** every coin the screener has watched, how often, and how far it got.
+- **Coin heat map:** how close each coin came to a trade, scan by scan.
+- **Orders the exchange never saw** (folded, at the bottom, only when there is one): orders the AI decided to place that Ataria's
+  own safety checks stopped before they reached Hyperliquid, each with its reason in Ataria's words.
 
 ### Skipped coins
 
-What the coins the AI analysed but did not trade would have made, each followed as a pretend position managed with the guardian
+What the coins the AI analysed but did not trade would have made, each followed as a **pretend position** managed by the guardian
 ladder exactly as Ataria would (see "How pretend positions work").
 
-- **Headline:** what an account of today's size would be up or down from every skipped coin scoring 10 or more, with a chart.
-- **AI filter verdict:** after 30 finished positions, whether skipping these coins cost money or saved it.
-- **Running now:** pretend positions still open, from stop to target, with the ladder's progress.
-- **Order tickets:** the latest scan's coins as they would go into Hyperliquid's order panel.
+- **Headline:** what an account of today's size would be up or down from every skipped coin scoring 10 or more for interest,
+  with a chart, how many finished in profit, and what is still running.
+- **Order tickets** (when the latest scan left one): the coin as it would go into Hyperliquid's order panel, at two sizes, with a
+  button that asks Ainara to check it against current price action first.
+- **Running now:** one line per open pretend position, marked **Protected** (the stop is past entry), **Break-even** or
+  **At risk**. Tap a line for the order and the track.
+- **Every position, with the data:** the table most people use. Filter by interest, side, result, coin, **market mood** and the
+  **coin's own 4-hour trend**; group rows **by scan** to see which coins arrived together. The default columns are the ones that
+  matter most (interest, 24-hour move, market, 4-hour bias, result, how it closed, best and worst); **Show all measurements** adds
+  every screener reading. "Closed at" says **closed early** when the guardian closed a trade near its stop. **Download CSV**
+  always holds every column.
 
-Under **Details**:
-
-- **What the results say:** results by the check that held each coin back, and by score band.
-- **Trade graph:** pick a coin and position to see its price path in R and dollars, the stop, the target and the ladder's stop.
-  One screener reading (score, RSI, trend strength, choppiness, efficiency, volume, or more) is drawn inside the chart at each scan;
-  views for the first 12 hours, 3 days or the whole trade. Below it, each reading at entry and whether it sat on the side that has
-  done better.
-- **Batches:** coins picked up by the same scan, which were in profit together, and which readings they shared.
-- **What the winners had in common:** about 30 screener readings compared between winners and losers, with a held-back check.
-- **Every position, with the data:** a sortable, filterable table with a CSV download.
-- **Finished:** finished positions, newest first.
-
-### AI decisions
-
-How the AI's own trade plans would have played out, including those it planned but never placed: win rates by side, coin, AI
-tier and score, and how they changed between settings changes.
-
-**Entered or passed** compares the plans the AI decided to enter against the ones it passed on, to show whether its filter earns
-its keep. "Entered" means it decided to enter, which is not the same as an order existing.
-
-**What actually reached the exchange** answers that second question. It reads Ataria's own trading log and matches each decision
-to the order attempt that followed, by coin and time, so you can see how many filled, how many a guardrail rejected, and in
-Ataria's own words why. Two things to hold on to:
-
-- A rejected order never existed, but the pretend position above still followed the plan. That is deliberate: the panel above
-  measures the AI's judgement, this one measures whether it was acted on.
-- Ataria's trading log only began recording executions when it was repaired (Ataria 0.4.5). Decisions older than that are marked
-  as having no record either way, because the old log kept rejections but dropped every execution silently. The lab works out
-  that date from your own log rather than assuming it.
+Folded underneath: **Finished** (each finished position), **What the results say** (results by what held coins back and by
+interest), **Trade graph** (one position's price, stop, target and ladder), **What the winners had in common** (screener readings
+that separate winners from losers, with a held-back check) and **How this works**.
 
 ## Tune: what should we change?
 
-Nothing here changes Ataria: each change is made by hand.
+One page, top to bottom. Nothing here changes Ataria: each change is made by hand.
 
-### Suggested settings
+**Your settings now.** Eight tiles: risk per trade, max open positions, the AI's score to enter, the target, the stop-hostility
+gate, the guardian ladder, leverage and the circuit breaker. Where the lab has a verdict the tile says **Keep**, **Worth testing**
+or **See note**.
 
-The first card replays the finished pretend positions at a few values of each setting. Each row ends in **Keep**,
-**Worth testing**, **Mixed** or **Too early**.
-
-Every row only suggests a change when the alternative also won on the newer half of the positions, which assumes both halves were
-screened the same way. An Ataria upgrade breaks that assumption, so the card warns when one falls inside the window — or when
-almost every position predates the version you are running now, which means the rows describe a screener you have replaced.
+**Tested: keep.** The lab replays every finished pretend position at other values of each setting. One line per setting your
+results back, with the running total at your value. Open a line for the full verdict and a chart of the running total at each
+value (yours is the bright line).
 
 | Row | Ataria setting | What the replay compares |
 |---|---|---|
@@ -110,88 +110,34 @@ almost every position predates the version you are running now, which means the 
 | Target distance | Setup Wizard: Crypto/Screener, scoring.min_rr_feasibility (and min_rr_good in the plan) | the same positions with the target moved to 0.5R, 0.75R, 1R, 1.25R, 1.5R and 2R |
 | Indicator filters | the setting each reading maps to | stays on "Watching" until a reading qualifies |
 
-A change is only suggested when it did better on both the older positions and the newer ones it never saw, with at least 30
-finished positions. Indicator filters watches seven readings (choppiness, efficiency, range to ATR, overextension, volume, room to
-target, market direction) and needs 30 positions on each side of a split.
+**Recommended changes.** What your results say to change. A change is only suggested when it did better on both the older
+positions and the newer ones it never saw, with at least 30 finished positions. Under it:
 
-Three things are easy to misread here. The **interest score** is the screener's pre-filter, trading volume plus the 24-hour
-move: it ranks how liquid and busy a coin is, not how good the setup is. It is *not* the plan's `score_threshold`, and the two
-sitting near 10 is a coincidence between unrelated scales.
+- **From the risk check:** worked out from your settings rather than from results, so it can disagree with them. One measures
+  what made money, the other what a single bad day could cost; the lab shows both and leaves the choice to you.
+- **Still measuring:** rows waiting for enough positions, with how far along they are and when the newest one arrived. In a quiet
+  market a row can sit still for weeks because the coins it counts have stopped appearing.
 
-**The plan's score is a gate, not a gradient.** It is calculated by the AI agent, out of 13, from weights of 10 for structure, 1
-for market cap and 2 for a catalyst. The structure weight is awarded only when a fresh aligned setup and a valid stop both pass,
-so a setup that fails it can reach 3 at most, and one that passes starts at 10. `score_threshold` therefore chooses which kind of
-setup may enter rather than how many: at 10 a clean setup is enough on its own, at 11 it also needs an established coin or a
-catalyst, at 12 a catalyst, at 13 all three. The Settings tab spells out what the current value demands.
+**All settings.** One searchable list of everything that decides a trade, wherever it is written down: Ataria's documented
+settings, anything in your config that Ataria does not document (the screener's `top_n` is one), your trading plan and your
+guardian's ladder and timing rules. Tick **only what's mine** to see what differs from Ataria's defaults. Anything whose name looks
+like a credential is listed without its value, and only the Ataria section of your config is ever read. Folded underneath:
 
-That score also **cannot exist for skipped coins**. The agent only scores coins the screener hands it as actionable setups, so a
-coin the AI never traded has no score and never had one. Everything the lab says about which coins were worth taking rests on
-interest, a liquidity measure, and not on Ataria's own judgement of the setup.
+- **What you've changed:** every edit to those places, newest first, from when the lab started watching.
+- **Why coins don't reach the AI:** where coins stop, scan by scan, and what they did next. For each gate the lab reports how far
+  price moved **in the direction the screener called**, in ATR, over the following 24 and 48 hours. A negative number means the
+  gate was right to refuse them; a positive one means it may be costing trades. A blank is not a result: the move was not
+  measurable or has not been measured yet. Coins you have blacklisted are named on their own line.
 
-And a row counting up to 30 is not always making progress: each waiting row shows when its newest counted position arrived, and
-says so plainly when nothing has been added for days. In a quiet market a row can sit still for weeks because the coins it counts
-have stopped appearing.
+Three things are easy to misread. The **interest score** is the screener's pre-filter, trading volume plus the 24-hour move: it
+ranks how liquid and busy a coin is, not how good the setup is. It is *not* the plan's `score_threshold`; the two sitting near 10
+is a coincidence between unrelated scales. **The plan's score is a gate, not a gradient**: the AI scores out of 13 with weights of
+10 for structure, 1 for market cap and 2 for a catalyst, so `score_threshold` chooses which kind of setup may enter rather than how
+many. And that score **cannot exist for skipped coins**: the AI only scores coins handed to it as actionable setups, so everything
+the lab says about skipped coins rests on interest, not on Ataria's judgement of the setup.
 
-The second card, **From the risk and settings checks**, lists anything the Risk lab and the Settings checks flag, using the live
-wizard values, each with a link to the detail.
-
-### Why coins don't reach the AI
-
-Most coins never get as far as a trading decision. This card counts where they stop, scan by scan, and whether stopping them was
-right.
-
-The opening line is the funnel: how many coins reached the shortlist over the recent scans, how many became actionable, and when
-the last actionable setup was. It reports the newest scan's universe size when that differs from the average, so a change to the
-screener's `top_n` shows up straight away instead of being buried in weeks of older scans. Any coins you have blacklisted are
-named on their own line, because they are excluded before every gate below and would otherwise just vanish. Below it, each gate gets a row with how often it fired, how many coins it touched, and the Setup
-Wizard setting that controls it where there is one.
-
-Where the screener prints a reason, the lab quotes it. Where it does not, the lab falls back on the section the coin was filed
-under, and the row says so: the actionable section is headed "Triggered Evaluation", so a coin left among the candidates has not
-triggered, and the "Needs Review" section is headed "no tradeable edge detected".
-
-Each row then measures what happened next. The lab fetches hourly candles and reports how far price moved **in the direction the
-screener called**, in ATR, over the following 24 and 48 hours:
-
-- a **negative** number means those coins went the other way, so the gate was right to refuse them
-- a **positive** number means they ran the way the screener expected, so the gate may be costing trades
-
-Where a row shows no forward figure at all, that is not a result either. The move can only be measured where the screener called
-a direction and recorded an ATR, and the coins with the most blocks are measured first, so a blank means either not measurable or
-not measured yet. The row says which applies.
-
-This is the part that turns a count into a decision. A gate firing on a third of your coins is not a problem if the coins behind
-it go nowhere. Two limits worth holding on to: a move in the called direction does not mean the trade would have won, because the
-stop could have been hit first on the way; and only scans older than 50 hours are measured, so the last two days never count.
-
-### Risk lab
-
-The live wizard risk settings on sliders: risk per trade, leverage, margin per position, max open positions and circuit breaker.
-Move one and the lab re-checks at once. A grey tick marks the current value, an amber marker the value being tried, a green band
-the suggested range.
-
-- **Recommendations:** suggested changes, why, and what they do to trading.
-- **Score and issues:** a grade for the settings and the problems found.
-- **Position size and margin:** what each trade would size to.
-- **What a losing run costs:** the account left after a losing streak.
-- **To apply in the Setup Wizard:** the moved settings as a list to copy, or as a question for Ainara.
-
-### Settings
-
-- **Settings the lab scores:** each value, where it lives, and whether it is yours or Ataria's default.
-- **Trading plan:** its variables, AI models and schedule, with consistency checks against the wizard. From
-  Ataria 0.4.6 your values live in a companion `.inc` file beside the plan rather than inside it, so a template
-  update no longer overwrites them; the panel names whichever file yours are in. If any value is still Ataria's
-  `XXX` placeholder, the checks say so — that means your `.inc` is not being picked up.
-- **Hyperliquid right now:** equity, margin used, positions and open risk to stops.
-- **Every setting:** one searchable list of everything that decides a trade, whatever file it lives in — Ataria's documented
-  settings, anything in your config that Ataria does not document, your trading plan including its step parameters (the
-  screener's `top_n` is one), and your guardian's ladder and timing rules. Each row says which of the four it came from. They
-  are listed for reference, not scored, because only backtesting can judge them. Anything whose name looks like a credential is
-  listed without its value, and only the Ataria section of your config is ever read.
-
-**What you've changed** records edits to all four of those places, so a wizard change no longer disappears silently. It notices
-changes from when it starts watching, not retrospectively.
+An Ataria upgrade inside the window breaks the assumption that older and newer positions were screened the same way, so the page
+says when most positions predate the version you run now.
 
 ## How pretend positions work
 
@@ -225,14 +171,15 @@ The headline and settings use coins scoring 10 or more; the pattern search uses 
 | "How is the watchlist doing?" | the skipped coins' results with the ladder, by coin and side, best and worst, what is running |
 | "What do the winners have in common?" | the strongest patterns, with how few positions there are when it is early |
 | "Which coins were in profit together?" | the latest batches and the readings they shared |
-| "What settings should I change?" | the Suggested settings rows and their verdicts |
+| "What settings should I change?" | the Tune page's verdicts |
 | "Export the watchlist data" | the full table saved as a CSV in the Downloads folder |
 
-If any part of the lab is unclear, ask Ainara to explain it rather than guessing — "explain suggested settings", "what does Too
+If any part of the lab is unclear, ask Ainara to explain it rather than guessing — "explain target distance", "what does Too
 early mean", "why isn't it trading", "what is the interest cutoff", "what have I changed". Ainara answers from the lab's own
 guide, which covers every card and the terms on them, and it will list the topics if you just ask what it can explain.
 
 - Check **Now** daily: the guardian and last scan should be fine.
-- Look at **Tune** every few days. Act only on **Worth testing**, one change at a time, and note the date of the change.
+- Look at **Tune** every few days. Act only on a **recommended change**, one at a time, and note the date of the change.
 - Give each change a few weeks before judging it, and let the lab see more than one kind of market.
-- Never share API keys, wallet addresses or account screenshots; results in R (multiples of the amount risked) are safe to share.
+- Never share API keys, wallet addresses or account screenshots. Turn on **[$] presentation mode** before showing the lab to
+  anyone; results in R (multiples of the amount risked) are safe to share.
