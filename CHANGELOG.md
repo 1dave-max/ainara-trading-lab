@@ -6,6 +6,21 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 
 ---
 
+## 13 December 2026, evening — Linux without systemd
+
+**The Linux README has a "without systemd" section.** The lab itself never needed systemd: it is a skill inside Ainara.
+Only the optional extras — the lab-share snapshot and web server, the phone notifier and the scheduler — were set up as
+systemd units. The new section gives the same four as cron lines, for distros using OpenRC, runit or s6.
+
+**Corrected: a scheduler started without systemd no longer draws a warning.** The status lights find the scheduler by its
+running process, but the lab still said `ainara-scheduler.service` was not installed, and that it would not start after a
+reboot, even while a scheduler started by cron was running fine. It now says so only when no scheduler is running.
+
+**Updating the page for phones** now reminds you to copy it into `~/lab-share/www/` again after every update; otherwise the
+browser keeps showing the old page while Ainara shows the new one.
+
+---
+
 ## 13 December 2026 — less on every page, Tune on one page, who placed each trade, presentation mode everywhere, and a Flight deck theme
 
 **Every page was decluttered.** The lab had grown a card for every question anyone had asked of it, and the answers were

@@ -287,7 +287,8 @@ On the **viewer machine**, create `lab_share.yaml` in Ainara's config folder wit
 ```
 echo "sentinel_url: http://<trading machine IP>:8766" > ~/.config/ainara/lab_share.yaml
 ```
-**On a phone or any browser:** also copy the lab page into the shared folder,
+**On a phone or any browser:** also copy the lab page into the shared folder (and again after every update, or
+the browser keeps showing the old page),
 `cp ~/ainara/ainara/my_skills/_components/CryptoTradinglab/index.html ~/lab-share/www/`, then open
 `http://<trading machine IP>:8766/` (on an iPhone: Share > Add to Home Screen). It is read-only and
 reads the snapshot; away from home use a private network such as Tailscale, never an open router port.
@@ -296,6 +297,37 @@ The snapshot shows balances and positions (never keys) to anyone on your home ne
 To limit it further, edit `--bind 0.0.0.0` in `lab-share-web.service` to this machine's Tailscale address (`tailscale ip -4`)
 so only your own Tailscale devices can open it, then `systemctl --user daemon-reload && systemctl --user restart lab-share-web`.
 Stop sharing any time: `systemctl --user disable --now lab-snapshot.timer lab-share-web.service`.
+
+---
+
+## Optional: without systemd (cron)
+
+The lab itself needs no services: it is a skill inside Ainara and works on any Linux. systemd only starts the optional
+extras above — the lab-share snapshot and web server, the phone notifier and the scheduler. On a distro without systemd
+(OpenRC, runit, s6 and so on), cron does the same job. Copy the files exactly as in the sections above, skip the
+`systemctl` lines, then add these to `crontab -e`, keeping only the ones you use:
+
+```
+# lab-share: snapshot every 2 minutes (flock stops two runs overlapping)
+*/2 * * * * cd $HOME/ainara && flock -n /tmp/lab_snapshot.lock $HOME/ainara/venv/bin/python $HOME/lab-share/lab_snapshot.py >/dev/null 2>&1
+
+# lab-share: the web page on port 8766, restarted if it ever stops
+@reboot sh -c 'while true; do $HOME/ainara/venv/bin/python -m http.server 8766 --bind 0.0.0.0 --directory $HOME/lab-share/www; sleep 30; done' >/dev/null 2>&1
+
+# phone notifier, restarted if it ever stops
+@reboot sh -c 'cd $HOME/ainara && while true; do $HOME/ainara/venv/bin/python $HOME/trading-notify/trade_notify.py; sleep 30; done' >/dev/null 2>&1
+
+# Ainara's scheduler (guardian + trading plans), if you don't already start it another way
+@reboot sh -c 'cd $HOME/ainara && while true; do $HOME/ainara/venv/bin/python -u scripts/scheduler.py --quiet; sleep 30; done' >/dev/null 2>&1
+```
+
+The `while true` loops stand in for systemd's `Restart=always`. Run each command once by hand first to check it starts.
+Use your init system's own services instead if you prefer; the commands are the same as the `ExecStart=` lines in the
+`.service` files. The lab finds the scheduler by its running process, not by systemd, so the status lights work either
+way; it only mentions the missing `ainara-scheduler.service` when no scheduler is running at all.
+
+To stop one, remove its line with `crontab -e` and stop the running copy (`pkill -f lab_snapshot.py`,
+`pkill -f "http.server 8766"`, `pkill -f trade_notify.py` or `pkill -f scripts/scheduler.py`).
 
 ---
 

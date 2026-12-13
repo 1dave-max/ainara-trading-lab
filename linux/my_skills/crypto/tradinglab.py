@@ -5950,10 +5950,12 @@ def _local_status() -> Dict[str, Any]:
         warnings.append("Polaris is open on this machine while the scheduler service runs; close Polaris to avoid two Orakle/Bureau copies.")
     if service["running"] and not bureau["up"]:
         warnings.append("The scheduler is up but Bureau is not answering on port 8010.")
-    if not service["installed"]:
+    if not service["installed"] and not service["running"]:
+        # a scheduler started some other way (cron, OpenRC, runit, by hand) is fine: only say so when none is running
         warnings.append(f"{service['unit']} is not installed for this user."
-                        + (" Run extras\\windows\\install-scheduler-task.ps1 to set it up." if IS_WIN else ""))
-    elif not service["enabled"]:
+                        + (" Run extras\\windows\\install-scheduler-task.ps1 to set it up." if IS_WIN
+                           else " Fine if you start the scheduler another way, such as cron (see the README)."))
+    elif service["installed"] and not service["enabled"]:
         warnings.append(f"{service['unit']} is not enabled, so it will not start after a reboot.")
     if sy_err:
         warnings.append(sy_err)
