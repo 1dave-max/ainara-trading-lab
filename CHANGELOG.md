@@ -6,6 +6,55 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 
 ---
 
+## 13 December 2026 — less on every page, Tune on one page, who placed each trade, presentation mode everywhere, and a Flight deck theme
+
+**Every page was decluttered.** The lab had grown a card for every question anyone had asked of it, and the answers were
+getting lost. Each page was gone through on its own: a number said once instead of four times, long cards turned into
+one-line rows that open, and anything consulted rarely folded one click away. Nothing that informs a decision was removed.
+
+**Tune is one page.** Three sub-tabs became four sections, top to bottom: *Your settings now* (eight tiles, each marked
+Keep, Worth testing or See note), *Tested: keep* (one line per setting your results back, opening to its chart),
+*Recommended changes* (what your results say to change, the risk check's notes, and what is still measuring), and *All
+settings*, every setting in one searchable list with your change history and "Why coins don't reach the AI" folded
+underneath. The Risk lab sliders are gone; the risk check's findings are kept, under Recommended changes, and still say
+when they disagree with your results.
+
+**AI decisions is retired.** With a handful of AI trades it had nothing to say yet, and those trades already show on Your
+trades. Its one live part moved there: *Orders the exchange never saw*, folded at the foot of Your trades, lists orders the
+AI decided to place that Ataria's own checks rejected, with the date and Ataria's reason. It only appears when there is one.
+
+**Every trade says who placed it.** Your trades tags each trade **AI**, **Routine** or **Manual**, with a *Placed by*
+filter. Two corrections came with it. A decision whose order Ataria rejected no longer claims a trade: before, a manual trade
+on the same coin soon after was credited to the AI. And if you run a rule-based routine — a trading plan with no AI steps —
+its orders are matched from its own run reports, its runs show as small ticks on Now's scan line, and it is kept out of the
+AI scan counts so the pretend positions' population does not change underneath you.
+
+**Skipped coins.** The headline says each number once. Running positions are one line each, marked **Protected** (the stop is
+past entry), **Break-even** or **At risk**. The table of every position moved up under them and gained filters for market
+mood and the coin's own 4-hour trend, a *By scan* view that groups positions by the scan that found them, the 24-hour move
+beside interest, and *Show all measurements* for the screener's readings; the CSV still has every column. "Closed at" says
+**closed early** when the guardian closed a trade near its stop, rather than "stop" — which is why those trades end at
+−0.87R or −0.93R instead of −1R.
+
+**Presentation mode covers every page.** The **[$]** button turned only Your trades into percentages; the account tile, the
+Skipped coins headline, its chart, table and tickets, and the open-trade lines still showed dollars. Every cash figure now
+follows it, and the account value shows as dots. Use it before any screenshot, screen share or video.
+
+**Flight deck,** a third theme beside dark and light: an instrument-panel look with the **R tape** under the header on every
+page — each open position, live (solid) or in the lab (hollow), between its stop and target, with the ladder's rungs and what
+a raised stop has locked in.
+
+**Corrected: the lab could stop opening pretend positions.** Each refresh has a budget of exchange calls. Updating the open
+positions came first and could spend all of it, so the pass that reads new scans broke off before recording where it had got
+to, and nothing new was followed until the book thinned out — four days of scans in one case. Four calls are now held back
+for new scans, a busy scan is finished over the next few refreshes rather than skipped, and the watermark only moves once a
+scan is fully read.
+
+**Ainara's guide** — what she answers from when asked about the lab — describes the new layout, with new topics for
+presentation mode and Flight deck.
+
+---
+
 ## 7 December 2026 — two sizes on every ticket, tickets on your phone, every coin followed again, the last of the "score" labels, and a third Windows layout
 
 **Every ticket now offers two sizes.** A ticket has always been sized at the plan's GOOD band, because a coin

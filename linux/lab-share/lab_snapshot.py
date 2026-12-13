@@ -72,7 +72,7 @@ def main() -> int:
             body = {"written_at": stamp, "error": str(e)[:300]}
         _atomic_write(OUT / "history.json", json.dumps(body, default=str))
     if hasattr(t, "learning_data") and _stale(OUT / "learning.json", 600):
-        try:  # the Learning tab: AI decisions with context, outcomes, scorecards, settings log
+        try:  # the learning journal: AI decisions with context, outcomes, scorecards, settings log
             if hasattr(t, "update_shadow"):
                 try:  # follow each decision's plan through later prices (public candles, a few calls)
                     t.update_shadow()

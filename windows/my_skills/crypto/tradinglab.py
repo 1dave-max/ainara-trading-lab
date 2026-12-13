@@ -1802,8 +1802,15 @@ def _classify_plan(plan_file: Path) -> Dict[str, Any]:
     info.update(steps=len(steps), agent_steps=agents, skills=sorted(skills))
     if steps and skills == {GUARDIAN_SKILL} and agents == 0:
         info["kind"] = "guardian"
-    elif agents or any(h in blob for h in TRADING_HINTS):
+    elif agents:
         info["kind"] = "trading"
+    elif any(h in blob for h in TRADING_HINTS):
+        # A trading plan with no agent steps: deterministic, and deliberately
+        # NOT counted as an AI scan. The scan tallies, the run log and the
+        # paper pipeline all key off kind == "trading"; a second four-hourly
+        # routine landing in those would change the population every figure
+        # in the Watchlist rests on.
+        info["kind"] = "deterministic"
     return info
 
 
@@ -2359,6 +2366,12 @@ def parse_trading_report(path: Path) -> Dict[str, Any]:
                           or (signal or None),
                           "dir": it.get("trade_direction") or it.get("watch_direction"),
                           "interest": _num_or(it.get("interest_score")), "watched": bool(it.get("is_workbook_entry")),
+                          # Drive, kept so a frenzy threshold can be tested after the fact.
+                          # The card carries it when the screener computed one; the signal
+                          # is the fallback. drive_why is the gate's own refusal sentence.
+                          "drive": _num_or(it.get("drive")) if it.get("drive") is not None else _num_or(s.get("drive")),
+                          "drive_raw": _num_or(it.get("drive_raw")),
+                          "drive_why": (str(it.get("drive_signal"))[:160] if it.get("drive_signal") else None),
                           "near_boundary": it.get("near_boundary"), "invalidated": it.get("invalidated")})
             if it.get("is_workbook_entry"):
                 watched.append({"coin": c, "type": "WATCH", "direction": it.get("watch_direction")})
@@ -3208,6 +3221,10 @@ def update_shadow(max_calls: int = 10) -> Dict[str, Any]:
 # Watchlist: hypothetical positions for coins the screener rates highly (interest 8+) that the AI never planned.
 # Nothing here places an order or touches an account: it follows public prices to see how a fixed, simple plan would have done.
 # ---------------------------------------------------------------------------
+PAPER_NEW_RESERVE = 4         # exchange calls held back from the position-update pass so that creating
+                              # setups from new scans can never be starved by a large open book. Without this
+                              # the update pass spends the whole budget, the candidate pass breaks before it
+                              # advances `seen`, and the lab silently stops tracking anything new.
 PAPER_MIN_INTEREST = 10.0    # the Watchlist's own lists and totals show coins from this interest up
 PAPER_TRACK_MIN = 0.0        # followed from this interest up: every coin the screener analysed and gave a direction. That
                              # is what lets the cutoff above be judged, since a threshold can only be tested against
@@ -3927,6 +3944,7 @@ def paper_update(max_calls: int = 12) -> Dict[str, Any]:
     items: Dict[str, Any] = st["items"]
     now_ms = int(datetime.now().timestamp() * 1000)
     calls = changed = added = 0
+    upd_cap = max(1, max_calls - PAPER_NEW_RESERVE)   # leave room for the new-scan pass below
     try:
         _GUARD_CACHE["rules"] = guardian_rules()
     except Exception:  # noqa: BLE001
@@ -3994,7 +4012,7 @@ def paper_update(max_calls: int = 12) -> Dict[str, Any]:
             except Exception:  # noqa: BLE001
                 pass
         if it.get("status") in _PAPER_DONE and it.get("rv") != PAPER_RULES_V:
-            if calls >= max_calls:
+            if calls >= upd_cap:
                 continue
             cs = _candles(it["coin"], it["t0"] - 900_000, min(now_ms, it["t0"] + int(PAPER_HORIZON_H * 3_600_000)))
             calls += 1
@@ -4010,7 +4028,7 @@ def paper_update(max_calls: int = 12) -> Dict[str, Any]:
             continue
         if it.get("status") in _PAPER_DONE:
             need_path = (it.get("interest") or 0) >= PAPER_MIN_INTEREST and not it.get("path")
-            if (((it.get("res") or {}).get("ladder") or {}).get("status") in _LADDER_DONE and not need_path) or calls >= max_calls:
+            if (((it.get("res") or {}).get("ladder") or {}).get("status") in _LADDER_DONE and not need_path) or calls >= upd_cap:
                 continue
             cs = _candles(it["coin"], it["t0"] - 900_000, min(now_ms, it["t0"] + int(PAPER_HORIZON_H * 3_600_000)))
             calls += 1
@@ -4024,7 +4042,7 @@ def paper_update(max_calls: int = 12) -> Dict[str, Any]:
                 except Exception:  # noqa: BLE001
                     pass
             continue
-        if now_ms - (it.get("checked_at") or 0) < 9 * 60_000 or calls >= max_calls:
+        if now_ms - (it.get("checked_at") or 0) < 9 * 60_000 or calls >= upd_cap:
             continue
         cs = _candles(it["coin"], it["t0"] - 900_000, min(now_ms, it["t0"] + int(PAPER_HORIZON_H * 3_600_000)))
         calls += 1
@@ -4075,9 +4093,11 @@ def paper_update(max_calls: int = 12) -> Dict[str, Any]:
             if coin in decided or f"{coin}|{side}|{t0}" in items or busy(coin, side, t0):     # the AI planned it (the Learning tab follows those), or one is already open
                 continue
             todo.append((coin, side, c))
-        if len(todo) * 2 + calls > max_calls and calls:
-            break
+        drained = True
         for coin, side, c in todo:
+            if calls + 2 > max_calls and calls:     # out of budget: finish this scan on a later tick
+                drained = False                     # (`and calls` keeps one setup per tick, so this can never stall)
+                break
             atr = _atr4h(coin, t0)
             cs = _candles(coin, t0 - 900_000, min(now_ms, t0 + int(PAPER_HORIZON_H * 3_600_000)))
             calls += 2
@@ -4091,7 +4111,8 @@ def paper_update(max_calls: int = 12) -> Dict[str, Any]:
                   "entry": entry, "stop": entry - sign * dist, "target": entry + sign * dist * PAPER_RR, "atr": atr,
                   "blocked_by": _paper_blockers(c), "tier": c.get("tier"), "env": r.get("environment"),
                   "equity": r.get("equity"), "past": (now_ms - t0) > 2 * 3_600_000,
-                  "m": c.get("m") or {}, "mr": _paper_run_metrics(r), "dir_from": c.get("dir_from")}
+                  "m": c.get("m") or {}, "mr": _paper_run_metrics(r), "dir_from": c.get("dir_from"),
+                  "drive": c.get("drive"), "drive_raw": c.get("drive_raw")}
             res = _paper_eval(it, cs, now_ms, True)
             tr = res.pop("_tr", None)
             it.update(status=res["status"], res=res, checked_at=now_ms, rv=PAPER_RULES_V)
@@ -4100,6 +4121,8 @@ def paper_update(max_calls: int = 12) -> Dict[str, Any]:
             added += 1
             if res["status"] not in _PAPER_DONE:
                 open_keys.add((coin, side))
+        if not drained:      # setups still owed for this scan: leave the watermark where it is
+            break
         seen = t0
         if calls >= max_calls:
             break
@@ -6197,7 +6220,7 @@ def trade_explain(coin: Optional[str]) -> Dict[str, Any]:
 # Lab guide, coin report, scan report, learning report (chat answers, read-only)
 # ---------------------------------------------------------------------------
 LAB_GUIDE: Dict[str, Dict[str, Any]] = {
-    "target_distance": {"title": "Target distance (Suggested settings)", "aliases": ["target", "target distance", "2r target", "min_rr", "rr", "reward risk", "min_rr_feasibility", "min_rr_good"], "text": (
+    "target_distance": {"title": "Target distance (Tune)", "aliases": ["target", "target distance", "2r target", "min_rr", "rr", "reward risk", "min_rr_feasibility", "min_rr_good"], "text": (
         "A row that replays every finished pretend position with the target moved: 0.5R, 0.75R, 1R, 1.25R, 1.5R and the "
         "2R the lab actually uses. It does not re-run anything -- each position records how far it ever ran in the called "
         "direction (mfe_r), and a position stops being followed when it hits its stop, so if it ran past a nearer target it "
@@ -6206,14 +6229,14 @@ LAB_GUIDE: Dict[str, Dict[str, Any]] = {
         "the fixed rule WITHOUT the guardian ladder, so it does not line up with the ladder row; and when every target "
         "loses money the row says MIXED and states that the better one is less bad rather than good, instead of "
         "recommending a loss.")},
-    "placed_or_passed": {"title": "Entered or passed (AI decisions)", "aliases": ["placed", "passed", "placed or passed", "did the ai filter work", "not placed", "skipped orders"], "text": (
-        "Compares the trades the AI decided to enter against the ones it planned and passed on. The lab reads the "
-        "AI's own reports, not the exchange, so \"entered\" means it decided to enter: an order rejected by a "
-        "guardrail or left unfilled still counts on that side. Both kinds record a "
-        "shadow result -- the AI's own entry, stop and target checked against real candles -- so they can be compared on "
-        "the same footing. It reports the average R and win rate for each side, then says whether passing on those plans "
-        "saved money or cost it. It needs about 8 finished on each side before it means anything, and says so when it does "
-        "not have them. It ignores the guardian's stop moves, because it measures the plan rather than the management.")},
+    "placed_or_passed": {"title": "Entered or passed, and rejected orders", "aliases": ["placed", "passed", "placed or passed", "did the ai filter work", "not placed", "skipped orders", "ai decisions", "rejected", "never saw", "guardrail"], "text": (
+        "The AI decisions tab was retired on 13 December 2026: with only a handful of AI trades it had nothing to say "
+        "yet, and its trades already show on Results > Your trades tagged AI. Its one live part moved there: ORDERS THE "
+        "EXCHANGE NEVER SAW, folded at the foot of Your trades, lists orders the AI decided to place that Ataria's own "
+        "checks rejected before they reached Hyperliquid, each with its date and Ataria's reason. It only appears when "
+        "there is at least one. The entered-or-passed comparison (the AI's own plans checked against real candles, "
+        "entered versus passed) still runs: ask for the learning report. It needs about 8 finished on each side before it "
+        "means anything.")},
     "how_it_works": {"title": "The How it works tab", "aliases": ["how it works", "guide tab", "animation", "ladder animation", "explainer", "new user", "getting started"], "text": (
         "A tab that explains the lab itself: what it is, an animation of the guardian ladder drawn from the live rung "
         "settings, how a pretend position is opened and followed, what R, ATR, interest and score each mean, and what the "
@@ -6227,13 +6250,16 @@ LAB_GUIDE: Dict[str, Dict[str, Any]] = {
         "the agent and only for coins the screener hands it as actionable, so a coin the AI never traded has no score at "
         "all -- which is why the lab's own rows use the screener's interest instead.")},
     "overview": {"title": "What the trading lab is", "aliases": ["lab", "layout", "panels", "tabs", "card", "what is"], "text": (
-        "The lab is a read-only dashboard for the Ataria auto-trader. From the top: the MARKET PULSE (market mood and "
-        "whether it is tradeable), LIVE TRADES (only while a position or entry order is open), the STATUS BAR (scheduler, "
-        "stop-loss guardian, auto-trading, last scan, watch list, the 3 closest coins, last AI decision, account value), "
-        "then the tabs. NOW answers 'is it running and safe'. RESULTS holds Your trades (real closed trades), Skipped "
-        "coins (what the coins the AI passed on would have made) and AI decisions. TUNE holds Suggested settings, the Risk "
-        "lab and Settings. HOW IT WORKS explains the lab itself, with an animation of the guardian ladder. "
-        "It never places or changes orders; its only two buttons (run guardian now, stop ai steps) ask before acting.")},
+        "The lab is a read-only dashboard for the Ataria auto-trader, in four tabs. NOW answers 'is it running and safe': "
+        "a headline, today's scans (AI scans at five past; a rule-based routine, if you run one, as small ticks), four "
+        "status lights (account, guardian, auto-trading, last scan), live trades while a position is open, market mood "
+        "and the coins on the radar. RESULTS holds Your trades (real closed trades, tagged AI, Routine or Manual) and "
+        "Skipped coins (what the coins the AI passed on would have made, as pretend positions). TUNE is one page: your "
+        "settings now, the tested settings to keep, recommended changes, and every setting to search. HOW IT WORKS "
+        "explains the lab itself, with an animation of the guardian ladder. Beside the tabs: refresh, the theme button "
+        "(dark, light and Flight deck, which adds the R tape of open positions) and [$] presentation mode, which shows "
+        "every cash figure as a % of the account. The lab never places or changes orders; its only two buttons (run "
+        "guardian now, stop ai steps) ask before acting.")},
     "market_pulse": {"title": "Market pulse", "aliases": ["pulse", "mood", "gauge", "bias", "bearish", "bullish", "tape", "funding", "breadth", "live now", "rally", "sell-off"], "text": (
         "Left: the MOOD GAUGE, the screener's BTC/ETH bias from the last scan, from -1 (strongly bearish) to +1 "
         "(strongly bullish), with a trail of recent scans. Under it, LIVE NOW is a live estimate from Hyperliquid on every "
@@ -6271,9 +6297,6 @@ LAB_GUIDE: Dict[str, Dict[str, Any]] = {
         "of days. Capacity (e.g. 10) is the plan's workbook_capacity; 'watching 3/10' means 3 of 10 slots used. Watching is "
         "not trading: a watched coin still has to become actionable.")},
     "ai_decision": {"title": "How the AI decides a trade", "aliases": ["ai", "entry analyst", "score", "threshold", "outstanding", "good tier", "decision", "why did it take", "why skip", "13"], "text": (
-        "The AI decisions tab also carries ENTERED OR PASSED, which compares the plans it decided to enter against the ones it "
-        "did not. "
-        
         "For actionable coins the entry analyst (an AI agent, with news from the researcher steps) scores the setup out of "
         "13 against a threshold (default 10). Above the threshold = OUTSTANDING, which may use the plan's outstanding risk "
         "per trade; at the threshold = GOOD, using the good risk; below = passed, no order. It plans entry, stop and target "
@@ -6299,46 +6322,64 @@ LAB_GUIDE: Dict[str, Dict[str, Any]] = {
         "change) is a provider problem that only Ataria's developer can guard against; timeouts and rate limits usually "
         "clear by the next scan. While scans fail the guardian keeps protecting open trades, no new trades are opened, and the "
         "pulse uses the last good scan.")},
-    "settings_score": {"title": "Settings score (0:lab)", "aliases": ["score", "grade", "100", "worst day", "break-even win rate", "sliders", "what if", "risk per trade", "risk lab", "risk-lab", "monte carlo", "losing run", "position size"], "text": (
-        "0:lab scores how well the wizard's risk settings fit together (not how the strategy will perform): risk per trade "
-        "vs the margin cap, how many positions fit, the 'worst day' if every open position stops out at once vs the circuit "
-        "breaker, and the break-even win rate from the minimum reward-to-risk (1 / (1 + R:R)). Moving a slider re-checks "
-        "instantly; nothing is saved -- changes are made in the Setup Wizard.")},
+    "settings_score": {"title": "The risk check", "aliases": ["score", "grade", "100", "worst day", "break-even win rate", "sliders", "what if", "risk per trade", "risk lab", "risk-lab", "monte carlo", "losing run", "position size", "risk check"], "text": (
+        "The risk check scores how well the wizard's risk settings fit together (not how the strategy will perform): risk "
+        "per trade vs the margin cap, how many positions fit, the 'worst day' if every open position stops out at once vs "
+        "the circuit breaker, and the break-even win rate from the minimum reward-to-risk (1 / (1 + R:R)). Its findings "
+        "appear on the Tune page under Recommended changes, FROM THE RISK CHECK. The old Risk lab sliders are no longer "
+        "shown. Nothing is saved -- changes are made in the Setup Wizard.")},
+    "presentation_mode": {"title": "Presentation mode ([$])", "aliases": ["presentation", "presentation mode", "[$]", "hide balance", "screenshot", "share", "video", "percent", "%"], "text": (
+        "The [$] button beside the tabs turns every cash figure on every page into a % of the account and shows the "
+        "account value as dots, so a screenshot, screen share or video discloses no balance. Press it again ([%]) for "
+        "dollars. The lab remembers the choice on each device, and inside Ainara separately from the browser. The CSV "
+        "download and the copy-for-Ainara order text keep real dollars. Results in R are always safe to share.")},
+    "flight_deck": {"title": "Flight deck theme and the R tape", "aliases": ["flight deck", "theme", "r tape", "tape", "dark", "light", "look", "diamond", "hollow"], "text": (
+        "The theme button steps through dark, light and Flight deck. Flight deck adds the R TAPE under the header on "
+        "every page: each open position on one line between its stop (-1R) and its target. A solid diamond is a live "
+        "position, a hollow one tagged lab is a pretend position; the faint amber ticks are the guardian ladder's rungs; "
+        "a green bar back to a green mark shows what a raised stop has locked in, a red mark a stop still on the loss "
+        "side. The markers sweep out from 0R once when the page opens.")},
     "viewer": {"title": "Viewer, phone and laptop", "aliases": ["viewer", "mirror", "snapshot", "phone", "iphone", "laptop", "unreachable", "tailscale"], "text": (
         "The trading machine (e.g. a 24/7 mini PC) writes a read-only snapshot every 2 minutes and serves the lab on port 8766 for the "
         "phone. Another computer with lab_share.yaml set is a VIEWER: it shows the trading machine's scans and settings "
         "from that snapshot and reads prices and open trades live from Hyperliquid; its buttons are hidden. 'Trading "
         "machine unreachable' means the snapshot couldn't be fetched (machine off, lab-share stopped, or a home-network "
         "address used while away -- the Tailscale address works anywhere).")},
-    "history_tab": {"title": "History tab and learning journal", "aliases": ["history", "account value", "equity", "journal", "learning", "win rate", "trades"], "text": (
-        "1:history has the ACCOUNT VALUE chart (from every guardian check), the heat map, the latest-scan table, your "
-        "Hyperliquid trades (rebuilt from fills: win rate, P&L, per coin) and the watch history per coin. The lab also keeps "
-        "a learning journal (trade_journal.json): the full context of every AI decision and a log of settings changes, "
-        "which the learning report uses to link decisions to results.")},
+    "history_tab": {"title": "Your trades and the learning journal", "aliases": ["history", "account value", "equity", "journal", "learning", "win rate", "trades", "your trades", "placed by", "manual", "routine"], "text": (
+        "Results > Your trades shows your real closed Hyperliquid trades, rebuilt from fills. Filter by period, side and "
+        "PLACED BY: Ataria (the AI and your routine), Manual (trades you placed by hand) or All. The net P&L card carries "
+        "the account value over the last 7 days; then win rate, profit factor, win vs loss size, worst drawdown, fees and "
+        "funding, the cumulative P&L line, recent trades tagged AI, Routine or Manual, the watch history per coin, the "
+        "coin heat map and, folded at the foot, orders the exchange never saw. A trade counts as the AI's only when an AI "
+        "decision on the same coin and side placed an order that was not rejected; a routine trade is matched from the "
+        "routine's own run report. The lab also keeps a learning journal (trade_journal.json): the full context of every "
+        "AI decision and a log of settings changes, which the learning report uses to link decisions to results.")},
     "r_multiple": {"title": "R, and why results are not in money", "aliases": ["r", "what is r", "r multiple", "1r", "2r", "-1r", "r value", "what does r mean", "why not dollars", "money"], "text": (
         "One R is what a trade puts at risk: the distance from the entry to the stop, sized by the plan's risk "
         "percent of the account. A trade that ends at +2R made twice what it risked. One at -1R lost all of it. "
         "Zero means it came out level. The lab shows R rather than money so a result does not depend on the "
         "account size -- a +2R trade reads the same on a $400 account as on a $40,000 one, and totals from "
         "different weeks stay comparable even as the balance moves. The main page prints what one R is worth in "
-        "money at the current balance, and the Your trades table shows both side by side. One caution on adding "
+        "money at the current balance (or as a % of the account in presentation mode), and the Your trades table shows both side by side. One caution on adding "
         "them up: a total of +5R is five times the risk per trade, not five times the account.")},
-    "suggested_settings": {"title": "Suggested settings (Tune tab)", "aliases": ["suggested", "suggestion", "tune", "tuning", "replay", "keep", "worth testing", "too early", "should i change", "what should i change", "interest", "interest cutoff", "score threshold"], "text": ("The rows are: screener interest cutoff, max open positions, the stop-hostility gate, the guardian ladder, "
-        "target distance and indicator filters. "
-        
-        "The lab re-runs every finished pretend position at several values of a setting and compares the totals in R. A row "
-        "says KEEP (no other value beat yours), WORTH TESTING, MIXED, or TOO EARLY. A change is only suggested when it beat "
-        "your current value on BOTH the older positions and the newer ones the comparison never saw, with at least 30 "
-        "finished positions, so one lucky stretch cannot carry it. Rows: the screener interest cutoff, max open positions, "
-        "the stop-hostility gate, the guardian ladder, and indicator filters. Two traps. The INTEREST score is the "
-        "screener's pre-filter, 70% trading volume and 30% the 24-hour move: it ranks how liquid and busy a coin is, not how "
-        "good the setup is, and it is NOT the plan's score_threshold, which is the AI's conviction score out of 13, even "
-        "though both sit near 10. And a row reading '19 of 30' is not always counting up: each waiting row shows when its "
-        "newest counted position arrived and warns when nothing has been added for days, because in a quiet market the "
-        "coins a row counts can stop appearing entirely. Nothing here changes Ataria: every change is made by hand in the "
-        "Setup Wizard or the trading plan.")},
+    "suggested_settings": {"title": "Tune: settings to keep and recommended changes", "aliases": ["suggested", "suggestion", "tune", "tuning", "replay", "keep", "worth testing", "too early", "should i change", "what should i change", "interest", "interest cutoff", "score threshold", "recommended", "your settings now"], "text": (
+        "Tune is one page. YOUR SETTINGS NOW: eight tiles (risk per trade, max open positions, the AI's score to enter, "
+        "the target, the stop-hostility gate, the guardian ladder, leverage and the circuit breaker), each marked Keep, "
+        "Worth testing or See note where the lab has a verdict. TESTED: KEEP: the lab re-runs every finished pretend "
+        "position at several values of a setting and compares the totals in R; one line per setting your results back, "
+        "opening to a chart of the running total at each value. RECOMMENDED CHANGES: a change is only suggested when it "
+        "beat your current value on BOTH the older positions and the newer ones the comparison never saw, with at least "
+        "30 finished positions, so one lucky stretch cannot carry it. Under it, FROM THE RISK CHECK lists what the "
+        "settings check flags (worked out from the settings, not from results, so it can disagree with them), and STILL "
+        "MEASURING lists rows waiting for enough positions. The rows are the screener interest cutoff, max open "
+        "positions, the stop-hostility gate, the guardian ladder, target distance and indicator filters. Two traps. The "
+        "INTEREST score is the screener's pre-filter, 70% trading volume and 30% the 24-hour move: it ranks how liquid "
+        "and busy a coin is, not how good the setup is, and it is NOT the plan's score_threshold, the AI's conviction "
+        "score out of 13. And a waiting row is not always counting up: in a quiet market the coins it counts can stop "
+        "appearing for days. Nothing here changes Ataria: every change is made by hand in the Setup Wizard or the trading "
+        "plan.")},
     "why_blocked": {"title": "Why coins don't reach the AI", "aliases": ["isn't it trading", "isnt it trading", "nothing happening", "why so few", "why blocked", "blocked", "gate", "gates", "not trading", "why no trades", "passive", "nothing to trade", "stopped", "shortlist", "hostility gate", "regime unclear"], "text": (
-        "At the foot of Suggested settings. Most coins never get as far as a trading decision, and this counts where they "
+        "Folded at the foot of the Tune page, under All settings. Most coins never get as far as a trading decision, and this counts where they "
         "stop. The first line is the funnel: coins that reached the shortlist, how many became actionable, and when the last "
         "actionable setup was. Then one row per gate -- stop hostility, an unclear regime, range walls not tested enough, "
         "overextension, choppiness and so on -- with how often it fired and the Setup Wizard setting behind it. Where the "
@@ -6349,13 +6390,13 @@ LAB_GUIDE: Dict[str, Dict[str, Any]] = {
         "trades. That is the difference between knowing where the constraint is and knowing whether to touch it. Two limits: "
         "a move in the called direction does not mean the trade would have won, because the stop could have been hit first "
         "on the way; and only scans older than 50 hours are measured, so the last two days never count.")},
-    "settings_tab": {"title": "Settings tab (Tune)", "aliases": ["settings tab", "all settings", "211", "what have i changed", "change history", "timeline", "plan variables", "defaults"], "text": (
-        "Four parts. SETTINGS THE LAB SCORES: the handful the lab can judge, each with its value, where it lives in the "
-        "Setup Wizard, and whether it is yours or Ataria's default. WHAT YOU'VE CHANGED: every settings or plan change the "
-        "lab has recorded, newest first -- results before and after a change are not like for like, so give a change a few "
-        "weeks before judging it. TRADING PLAN: the plan's own variables, AI models and schedule, with consistency checks "
-        "against the wizard. ALL ATARIA SETTINGS: the rest, searchable, listed for reference but not scored, because "
-        "whether one of those values is better can only be settled by backtesting, not by watching scans.")},
+    "settings_tab": {"title": "All settings (Tune)", "aliases": ["settings tab", "all settings", "211", "257", "what have i changed", "change history", "timeline", "plan variables", "defaults", "search settings"], "text": (
+        "The last section of the Tune page: one searchable list of everything that decides a trade, wherever it is "
+        "written down -- Ataria's documented settings, anything in your config Ataria does not document, your trading "
+        "plan and your guardian's ladder and timing rules. Tick 'only what's mine' to see what differs from Ataria's "
+        "defaults. Anything whose name looks like a credential is listed without its value. Folded underneath: WHAT "
+        "YOU'VE CHANGED, every settings or plan change the lab has recorded, newest first (results before and after a "
+        "change are not like for like, so give a change a few weeks before judging it), and WHY COINS DON'T REACH THE AI.")},
 }
 
 
@@ -6549,7 +6590,21 @@ def link_ai_trades(trades: List[Dict[str, Any]], entries: List[Dict[str, Any]],
         except Exception:
             return 0.0
     linked, used = [], set()
-    for e in sorted((e for e in entries if e.get("entered")), key=lambda e: e.get("decided_at") or ""):
+    # A decision whose own order the trading log shows as refused placed nothing, so it cannot claim a
+    # trade -- otherwise a manual trade on the same coin soon after is credited to the AI.
+    try:
+        _tlog = _trade_log()
+    except Exception:  # noqa: BLE001
+        _tlog = []
+
+    def _refused(e: Dict[str, Any]) -> bool:
+        if e.get("source") == "routine" or not _tlog:
+            return False
+        try:
+            return _order_outcome(e, _tlog).get("state") == "rejected"
+        except Exception:  # noqa: BLE001
+            return False
+    for e in sorted((e for e in entries if e.get("entered") and not _refused(e)), key=lambda e: e.get("decided_at") or ""):
         t0 = _ts(e.get("decided_at")) * 1000
         for i, t in enumerate(trades):
             if i in used or str(t.get("coin", "")).lower() != e.get("coin") or (t.get("side") or "") != (e.get("direction") or ""):
@@ -6561,20 +6616,90 @@ def link_ai_trades(trades: List[Dict[str, Any]], entries: List[Dict[str, Any]],
     return linked
 
 
+_ROUTINE_CACHE: Dict[str, Any] = {}
+
+
+def _routine_entries(days: int = 120) -> List[Dict[str, Any]]:
+    """Orders your deterministic routine sent, one per place_order step that completed, read from the
+    routine's own run reports (the AI journal never sees them). Guardian and AI-plan reports are skipped
+    by name, so only a handful of files are ever read, and each is parsed once (cached by mtime)."""
+    d = _reports_dir()
+    if not d or not d.is_dir():
+        return []
+    cutoff = datetime.now().timestamp() - days * 86400
+    out: List[Dict[str, Any]] = []
+    for f in sorted(d.glob("plan_*.md")):
+        n = f.name
+        if "guardian" in n or "trading_template" in n:
+            continue
+        try:
+            mt = f.stat().st_mtime
+        except Exception:  # noqa: BLE001
+            continue
+        if mt < cutoff:
+            continue
+        hit = _ROUTINE_CACHE.get(n)
+        if hit and hit[0] == mt:
+            out.extend(hit[1])
+            continue
+        found: List[Dict[str, Any]] = []
+        try:
+            txt = f.read_text(errors="replace")
+        except Exception:  # noqa: BLE001
+            txt = ""
+        if "### Step: `entry_planner`" in txt and "place_order_1" in txt:
+            m = re.search(r"\*\*Start Time:\*\*\s*(\S+)", txt)
+            done = sorted({int(x) for x in re.findall(r"^\| `place_order_(\d)` \| skill \| \u2705 Completed", txt, re.M)})
+            if m and done:
+                seg = txt.split("### Step: `entry_planner`", 1)[1].split("### Step:", 1)[0]
+                res: Dict[str, Any] = {}
+                mj = re.search(r"```text\s*\n(.*?)\n```", seg, re.S)
+                if mj:
+                    try:
+                        res = (json.loads(mj.group(1)) or {}).get("result") or {}
+                    except Exception:  # noqa: BLE001
+                        res = {}
+                for k in done:
+                    o = res.get("order_%d" % k) if isinstance(res.get("order_%d" % k), dict) else None
+                    if o is None:   # report trimmed: read the order's two fields straight from the text
+                        mo = re.search(r'"order_%d":\s*\{(.*?)\}' % k, seg, re.S)
+                        body = mo.group(1) if mo else ""
+                        c = re.search(r'"coin_id":\s*"([^"]+)"', body)
+                        a = re.search(r'"action":\s*"([^"]+)"', body)
+                        o = {"coin_id": c.group(1) if c else "", "action": a.group(1) if a else ""}
+                    coin = str(o.get("coin_id") or "").lower()
+                    act = str(o.get("action") or "").lower()
+                    side = "LONG" if act == "buy" else "SHORT" if act == "sell" else None
+                    if coin and side:
+                        found.append({"key": "routine:%s:%d" % (f.stem, k), "coin": coin, "direction": side,
+                                      "decided_at": m.group(1), "entered": True, "source": "routine"})
+        _ROUTINE_CACHE[n] = (mt, found)
+        out.extend(found)
+    return out
+
+
 def ataria_results(h: Dict[str, Any]) -> Dict[str, Any]:
     """Only the trades Ataria's AI opened (linked through the learning journal), for the phone's Results."""
     j = _journal_any()
     ents = list((j.get("entries") or {}).values())
     trades = [t for t in (h.get("trades") or []) if t.get("close")]
     linked = link_ai_trades(trades, ents)
+    taken = {id(t) for _e, t in linked}
+    try:
+        rents = _routine_entries()
+    except Exception:  # noqa: BLE001
+        rents = []
+    # the routine places market orders, so its trade opens within minutes of the run
+    rlinked = link_ai_trades([t for t in trades if id(t) not in taken], rents, window_h=0.25) if rents else []
     mine = []
-    for e, t in linked:
-        mine.append(dict(t, ai_score=e.get("score_txt"), ai_tier=e.get("tier"), decided_at=e.get("decided_at"),
-                         planned_rr=(e.get("planned") or {}).get("rr")))
+    for e, t in linked + rlinked:
+        mine.append(dict(t, source=e.get("source") or "ai", ai_score=e.get("score_txt"), ai_tier=e.get("tier"),
+                         decided_at=e.get("decided_at"), planned_rr=(e.get("planned") or {}).get("rr")))
     mine.sort(key=lambda t: t.get("close") or 0)
     since = min((e.get("decided_at") or "" for e in ents), default="") or None
     return {"trades": mine, "stats": trade_stats(mine) if mine else None, "since": since,
-            "ai_orders": sum(1 for e in ents if e.get("entered")), "manual_excluded": len(trades) - len(mine)}
+            "ai_orders": sum(1 for e in ents if e.get("entered")), "routine_orders": len(rents),
+            "manual_excluded": len(trades) - len(mine)}
 
 
 def watchlist_report(data: Dict[str, Any], coin: Optional[str], days: Optional[int], topic: Optional[str]) -> Dict[str, Any]:
@@ -7009,7 +7134,7 @@ class CryptoTradinglab(Skill):
                     if m and isinstance(m.get("data"), dict):   # viewer: the trading machine's watchlist
                         return m["data"]
                     try:  # on a machine without the snapshot job, bring the positions up to date first (a few public calls)
-                        paper_update(max_calls=6)
+                        paper_update(max_calls=10)
                     except Exception:  # noqa: BLE001
                         pass
                     return paper_data()

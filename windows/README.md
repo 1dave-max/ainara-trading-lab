@@ -15,21 +15,42 @@ steps) ask before acting. Not financial advice.
 
 | Tab | What it answers |
 |---|---|
-| **Desktop dashboard** (Ataria Trading shortcut) | The phone-style overview: coin radar, market mood, live prices, open trades, scans and Ataria's results. |
-| **Now** | Is everything running and safe? The headline of what Ataria is doing, live trades with their stops and the guardian's ladder steps, and the status of the account, guardian, auto-trading and last scan. Market mood, the coin radar and recent scans are folded underneath. |
-| **Results › Your trades** | Ataria's own closed trades (manual ones left out): account value chart, coin heat map, trade list, filters by period and side. |
-| **Results › Skipped coins** | Pretend positions for every coin the screener analysed but the AI didn't trade, managed with your guardian ladder exactly as Ataria would: headline result, AI-filter verdict, running now, order tickets, and under Details the trade graph (indicators drawn inside the chart, 12 h / 3 days / whole trade), batches, what the winners had in common, and a sortable history table with CSV download. |
-| **Results › AI decisions** | The AI's decision journal: every decision with its plan, what it saw, the result, and what the plans it passed on would have done. |
-| **Tune › Suggested settings** | Each Ataria setting replayed over the finished pretend positions (score threshold, max positions, stop-hostility gate, guardian ladder, indicator filters) with a Keep / Worth testing / Mixed / Too early verdict, plus anything the Risk lab and plan checks flag. |
-| **Tune › Risk lab** | Your wizard risk settings on sliders; the lab says if a change is safer or riskier and recommends changes. Nothing is saved. |
-| **Tune › Settings** | Every wizard value, your trading plan with plan-vs-wizard checks, and your live account. |
-| **Status bar** (top) | Scheduler, guardian, auto-trading and last scan at a glance, with **run guardian now** and **stop ai steps** buttons (both ask first) and copy-paste commands. |
+| **Now** | Is everything running and safe? One sentence on what Ataria is doing, today's scans (AI scans, plus your own routine if you run one), the account, guardian, auto-trading and last scan, live trades with what each stop has locked in, market mood and the coins on the radar. |
+| **Results › Your trades** | Your real closed trades, tagged by who placed them (AI, Routine or Manual), filtered by period, side and who placed them: net P&L with account value, cumulative P&L, recent trades, watch history, coin heat map, and orders Ataria's own checks rejected before they reached the exchange. |
+| **Results › Skipped coins** | Pretend positions for every coin the screener analysed but the AI didn't trade, managed with your guardian ladder exactly as Ataria would: headline result, running now (Protected / Break-even / At risk), order tickets, and the table of every position with the screener's measurements, filters for market mood and the coin's own 4-hour trend, grouping by scan and CSV download. The trade graph, results by what held coins back and what the winners had in common are folded underneath. |
+| **Tune** | One page: your settings now, the tested settings your results back, recommended changes (with the risk check's notes and what is still measuring), and every setting in one searchable list with your change history. |
+| **How it works** | The rules in plain words, with an animation of the guardian ladder. |
+
+Beside the tabs: **refresh**, **theme** (dark, light and **Flight deck**, which adds the R tape of open positions) and
+**[$] presentation mode**, which shows every cash figure as a % of the account for screenshots, screen shares and videos.
 
 A plain-words guide to every tab is in **`LAB_GUIDE.md`**, next to this file.
 
 ---
 
-## What's new (28 Nov 2026)
+## What's new (13 Dec 2026)
+
+- **Less on every page.** Now, Results and Tune were decluttered page by page: repeated numbers said once, long cards folded
+  into one-line rows, and the detail kept one click away.
+- **Tune is one page:** your settings now, the tested settings to keep, recommended changes, then every setting to search.
+  The Risk lab sliders and the three sub-tabs are gone; the risk check's findings sit under Recommended changes.
+- **AI decisions retired.** With few AI trades it had nothing to say yet, and its trades already show on Your trades. Orders
+  Ataria's own checks rejected now sit at the foot of Your trades, under **Orders the exchange never saw**.
+- **Who placed each trade.** Your trades tags every trade **AI**, **Routine** or **Manual**, with a Placed by filter. An order
+  Ataria rejected can no longer claim a manual trade on the same coin. If you run a rule-based routine (a trading plan with no
+  AI steps), its orders are matched from its own run reports and its runs show as ticks on Now's scan line.
+- **Skipped coins:** running positions are one line each, marked Protected, Break-even or At risk; the table moved up, with
+  filters for market mood and the coin's own 4-hour trend, a By scan view, 24-hour move beside interest, the screener's
+  measurements behind **Show all measurements**, and "closed early" when the guardian closed a trade near its stop.
+- **Presentation mode everywhere.** **[$]** now turns every cash figure on every page into a % of the account and hides the
+  account value. Before, it covered Your trades only.
+- **Flight deck,** a third theme: an instrument-panel look with the **R tape** of every open position, live and in the lab,
+  between its stop and target, with the ladder's rungs.
+- **Corrected: the lab stopped creating new pretend positions** once enough positions were open. Updating open positions
+  used the whole exchange-call budget, so new scans were never read. New scans now have calls held back for them, and a
+  busy scan is finished over the next few refreshes instead of being skipped.
+
+### Previous version (28 Nov 2026)
 
 - **Corrected: the lab said orders were placed when it only knew the AI decided to place them.** The flag is read from the
   AI's own report text, so an order rejected by a guardrail or left unfilled downstream still counted as entered. The lab
@@ -267,9 +288,9 @@ Nothing to install or set up: the lab creates its own small database the first t
 
 | File | What it holds | If deleted |
 |---|---|---|
-| `paper_trades.json` | The pretend positions behind **Results › Skipped coins** and **Tune › Suggested settings**: every position, its price path, its result under your ladder and the 30/40/50% ladders, and about 30 screener readings per coin | **Keep it.** Only the last 14 days of scans can be rebuilt |
+| `paper_trades.json` | The pretend positions behind **Results › Skipped coins** and **Tune**: every position, its price path, its result under your ladder and the 30/40/50% ladders, and about 30 screener readings per coin | **Keep it.** Only the last 14 days of scans can be rebuilt |
 | `paper_backups/` | One copy of `paper_trades.json` a day, the last 14 days | Safe to delete; it refills daily |
-| `trade_journal.json` | Every AI decision with its context, and a log of settings changes (feeds **Results › AI decisions**) | **Keep it.** It can't be rebuilt once old reports are gone |
+| `trade_journal.json` | Every AI decision with its context, and a log of settings changes (feeds the learning report and the AI tags on **Results › Your trades**) | **Keep it.** It can't be rebuilt once old reports are gone |
 | `run_log.json` | A summary of each scan (heat map, batches, indicator readings over time) | Rebuilt from the reports Bureau still keeps |
 | `equity_log.json` | Equity at each guardian check (account chart) | Rebuilt from the reports Bureau still keeps |
 | `trade_shadow.json` | What each AI plan would have done | Rebuilt automatically |

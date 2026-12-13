@@ -14,7 +14,7 @@
 <meta name="theme-color" content="#08141C"/>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Saira:wdth,wght@75..125,400..700&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg:#090b14; --pane:#10131f; --pane-2:#161a29; --rule:#262b40; --rule-hi:#363d5a;
@@ -72,6 +72,41 @@
      chips. These were running to about 100 characters a line, where the eye loses the start of the
      next one. ch scales with the font, so this holds at any size. */
   .tn-say, .tn-where, .tn-foot, .nux-l { max-width:78ch; }
+  /* Tune, one page */
+  .tu-sec { margin:0 0 36px; } .tu-sec:first-of-type { margin-top:24px; }
+  .tu-hh { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin:0 0 10px; } .tu-hh > span { font-size:12.5px; color:var(--text-dim); }
+  .tu-h { font:600 18px/1.3 var(--disp); margin:0; color:var(--text); } .tu-sec > .tu-h { margin-bottom:12px; }
+  .tu-h3 { font:600 14px var(--disp); margin:22px 0 8px; color:var(--text); }
+  .tu-lede, .tu-note, .tu-foot, .tu-none { font-size:13px; line-height:1.55; color:var(--text-dim); margin:0 0 12px; max-width:80ch; }
+  .tu-note { color:var(--st-neutral); } .tu-foot { margin-top:10px; }
+  .tu-none { padding:13px 16px; border:1px solid var(--rule); border-radius:14px; background:var(--pane); max-width:none; color:var(--text); }
+  .tu-dash { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:1px; background:var(--rule); border:1px solid var(--rule); border-radius:16px; overflow:hidden; }
+  .tu-tile { background:var(--pane); padding:14px 16px 14px; display:flex; flex-direction:column; gap:3px; min-width:0; }
+  .tu-l { font-size:12.5px; color:var(--text-dim); }
+  .tu-v { font:600 24px/1.15 var(--disp); color:var(--text); font-variant-numeric:tabular-nums; letter-spacing:-.01em; }
+  .tu-tile small { font-size:12px; color:var(--st-neutral); line-height:1.35; }
+  .tu-f { align-self:flex-start; font-size:11.5px; font-weight:600; padding:2px 9px; border-radius:999px; border:1px solid var(--rule-hi); color:var(--text-dim); white-space:nowrap; }
+  .tu-tile .tu-f { margin-top:7px; }
+  .tu-f.good { color:var(--st-good); border-color:color-mix(in oklab, var(--st-good) 45%, var(--rule)); }
+  .tu-f.warn { color:var(--amber); border-color:color-mix(in oklab, var(--amber) 50%, var(--rule)); }
+  .tu-f.sugg { color:var(--cyan); border-color:color-mix(in oklab, var(--cyan) 50%, var(--rule)); }
+  .tu-f.crit { color:var(--st-crit); border-color:color-mix(in oklab, var(--st-crit) 50%, var(--rule)); }
+  .tu-list { border:1px solid var(--rule); border-radius:14px; background:var(--pane); overflow:hidden; }
+  .tu-it + .tu-it { border-top:1px solid var(--rule); }
+  .tu-it summary { list-style:none; cursor:pointer; display:grid; grid-template-columns:minmax(140px, 210px) minmax(70px, auto) minmax(0, 1fr) 12px; align-items:center; gap:14px; padding:12px 16px; }
+  .tu-it summary::-webkit-details-marker { display:none; }
+  .tu-n { font-weight:600; color:var(--text); }
+  .tu-now { font:600 13.5px var(--disp); color:var(--amber); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .tu-say { font-size:13px; color:var(--text-dim); min-width:0; }
+  .tu-it summary svg { width:12px; height:12px; fill:none; stroke:currentColor; stroke-width:1.6; color:var(--text-dim); transition:transform .15s; }
+  .tu-it[open] summary svg { transform:rotate(180deg); } .tu-it[open] .tu-say { visibility:hidden; }
+  .tu-it summary:hover .tu-n { color:var(--amber); }
+  .tu-it summary:focus-visible { outline:2px solid var(--cyan); outline-offset:-2px; }
+  .tu-b { padding:0 16px 16px; } .tu-b .tn-say { margin-top:0; font-size:14.5px; }
+  @media (max-width:900px) { .tu-dash { grid-template-columns:repeat(2, minmax(0,1fr)); } }
+  @media (max-width:640px) { .tu-hh { flex-wrap:wrap; gap:2px 12px; } .tu-v { font-size:20px; } .tu-tile { padding:12px 13px; }
+    .tu-it summary { grid-template-columns:minmax(0,1fr) auto 12px; gap:4px 10px; padding:12px 14px; } .tu-it summary .tu-say { grid-column:1 / -1; grid-row:2; } .tu-it[open] .tu-say { display:none; } .tu-b { padding:0 14px 14px; } }
+  @media (prefers-reduced-motion: reduce) { .tu-it summary svg { transition:none; } }
   .nux { background:var(--card-bg); box-shadow:var(--card-sh); border:1px solid var(--rule);
          border-radius:var(--r-card); padding:14px 16px; margin:0 0 14px; }
   .nux-h { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin:0 0 8px; }
@@ -378,6 +413,11 @@
   .htiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:1px; background:var(--rule); border:1px solid var(--rule); margin-bottom:12px; }
   .htiles .tile { background:var(--pane); padding:10px 12px; }
   .htiles .tile b { font-size:23px; }
+  .src { display:inline-block; margin-left:6px; padding:1px 7px; border-radius:999px; font-size:11px; font-weight:600;
+         border:1px solid var(--rule-hi); color:var(--text-dim); vertical-align:1px; }
+  .src-manual { color:var(--amber); border-color:color-mix(in oklab, var(--amber) 45%, transparent); }
+  .src-routine { color:var(--cyan); border-color:color-mix(in oklab, var(--cyan) 45%, transparent); }
+  .wh-all { display:block; margin:12px auto 2px; }
   .charts { display:grid; grid-template-columns:minmax(0,360px) minmax(0,1fr); gap:12px; }
   .donut-wrap { display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
   .legend { display:grid; gap:6px; font-size:12.5px; }
@@ -691,6 +731,9 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
   .h-now i { position:absolute; left:-4px; top:11px; width:8px; height:8px; border-radius:50%; background:var(--text); box-shadow:0 0 0 0 color-mix(in oklab, var(--text) 50%, transparent); animation:hnow 2.4s ease-out infinite; }
   .h-now span { position:absolute; left:7px; top:-7px; font-size:11px; color:var(--text); opacity:.8; } .h-now span.flip { left:auto; right:7px; }
   @keyframes hnow { 0% { box-shadow:0 0 0 0 color-mix(in oklab, var(--text) 45%, transparent); } 100% { box-shadow:0 0 0 12px transparent; } }
+  .hdet { position:absolute; top:2px; width:2px; height:8px; margin-left:-1px; border-radius:1px; background:var(--dot); }
+  .hdet.fut { background:var(--st-neutral); opacity:.6; } .hdet.bad { background:var(--st-crit); width:3px; }
+  .h-key .hdet { position:static; display:inline-block; margin:0; height:10px; }
   .h-key { display:flex; flex-wrap:wrap; gap:4px 16px; margin-top:2px; font-size:11.5px; color:var(--text-dim); } .h-key span { display:inline-flex; align-items:center; gap:6px; } .h-key .hd { position:static; margin:0; width:9px; height:9px; }
   .h-stats { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); margin:22px -26px 0; border-top:1px solid color-mix(in oklab, var(--tint) 14%, var(--rule)); background:color-mix(in oklab, var(--bg) 35%, transparent); }
   .hs { padding:13px 16px 14px 26px; display:flex; flex-direction:column; gap:1px; min-width:0; } .hs + .hs { border-left:1px solid var(--rule); padding-left:18px; }
@@ -905,6 +948,20 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
   #tab-history h2::before { content:""; display:block; width:4px; height:16px; border-radius:2px; background:linear-gradient(180deg, var(--amber), rgba(244,169,58,.2)); box-shadow:0 0 10px rgba(244,169,58,.5); }
   #tab-history h3 { font:600 14.5px var(--disp); letter-spacing:.02em; }
   .hbar { padding:6px; border-radius:16px; background:var(--pane); border:1px solid var(--rule); gap:4px; }
+  .hbar { padding:8px 12px; gap:10px 24px; }
+  .hbar .seg-g { display:flex; align-items:center; gap:9px; }
+  .hbar .seg-g[hidden] { display:none; }
+  .hbar .seg-l { font-size:12.5px; color:var(--text-dim); }
+  .hbar .seg { display:inline-flex; gap:2px; padding:3px; border-radius:999px; border:1px solid var(--rule-hi);
+               background:color-mix(in oklab, var(--bg) 60%, transparent); }
+  .hbar .seg .chip, .hbar .seg .chip + .chip { margin:0; border:0; border-radius:999px; padding:5px 13px;
+               background:transparent; color:var(--text); font:500 13px var(--sans); cursor:pointer; transition:background .15s; }
+  .hbar .seg .chip:hover { background:color-mix(in oklab, var(--text) 9%, transparent); }
+  .hbar .seg .chip[aria-pressed="true"] { background:var(--amber); color:#08141C; font-weight:600; }
+  .hbar .seg .chip:focus-visible { outline:2px solid var(--cyan); outline-offset:1px; }
+  @media (prefers-reduced-motion: reduce) { .hbar .seg .chip { transition:none; } }
+  :root[data-theme="light"] .hbar .seg .chip[aria-pressed="true"] { color:#fff; }
+  @media (max-width:640px) { .hbar .seg-l { min-width:68px; } }
   .hbar .chip { border-radius:10px; border-color:transparent; }
   .hbar .chip + .chip { margin-left:0; border-left-color:transparent; }
   .eq-line { stroke-width:2.4; filter:drop-shadow(0 0 6px rgba(244,169,58,.55)); }
@@ -914,6 +971,10 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
   .hhero { display:grid; grid-template-columns:minmax(0,1.5fr) 190px minmax(0,1.1fr); gap:14px; margin-bottom:14px; align-items:stretch; }
   .hh-main, .hh-ring, .hh-t { position:relative; border-radius:22px; border:1px solid color-mix(in oklab, var(--cyan) 14%, var(--rule)); background:var(--card-bg); box-shadow:var(--card-sh); }
   .hh-main { padding:18px 20px 12px; overflow:hidden; }
+  .hh-acct:not(:empty) { margin-top:14px; padding-top:12px; border-top:1px solid var(--rule); }
+  .hh-arow { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 10px; margin:3px 0 6px; }
+  .hh-aval { font:700 26px var(--disp); color:var(--text); font-variant-numeric:tabular-nums; }
+  .hh-acct svg { display:block; width:100%; height:46px; }
   .hh-lab { font:500 12.5px var(--sans); color:var(--text-dim); } .hh-lab span { display:block; font-size:11.5px; opacity:.8; }
   .hh-main .hh-lab span { display:inline; margin-left:6px; }
   .hh-net { display:block; font:700 46px/1.05 var(--disp); margin:6px 0 2px; text-shadow:0 0 34px currentColor; letter-spacing:.01em; }
@@ -971,7 +1032,7 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
   @media (prefers-reduced-motion: reduce) { .ov-sweep { display:none; } .ov-blip .glow, .ov-blip.act .core { animation:none; } .ov-scale i { transition:none; } }
 
   body:not([data-tab="overview"]) #live-trade, body:not([data-tab="overview"]) #ov-hero,
-  body:not([data-tab="overview"]) #nux { display:none !important; }
+  body:not([data-tab="watch"]) #tkt-bar { display:none !important; }   /* tickets live on Skipped coins */
   /* R is introduced on Now and read all over Suggested settings; Risk lab is in percentages and
      dollars and Settings in config values, so it is noise on both. */
   body:not([data-tab="overview"]):not([data-tab="sugg"]) #ov-runit { display:none !important; }
@@ -1207,6 +1268,11 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
   .wl-prog { height:6px; border-radius:3px; background:var(--rule); margin:10px 0 0; overflow:hidden; } .wl-prog i { display:block; height:100%; border-radius:3px; background:linear-gradient(90deg, color-mix(in oklab, var(--cyan) 40%, transparent), var(--cyan)); }
   .wl-verdict p { margin:8px 0 0; font-size:13px; color:var(--text-dim); }
   .wl-hero .h-stats { margin-top:20px; } .wl-hero .hs b span + span { margin-left:6px; }
+  .wl-hl { margin:12px 0 0; font-size:15px; line-height:1.5; color:var(--text-dim); font-variant-numeric:tabular-nums; }
+  .wl-hl2 { margin:14px 0 0; font-size:13px; line-height:1.55; color:var(--text-dim); font-variant-numeric:tabular-nums; }
+  .wl-hl b, .wl-hl2 b { color:var(--text); font-weight:600; } .wl-hl .s-good, .wl-hl2 .s-good { color:var(--st-good); } .wl-hl .s-crit, .wl-hl2 .s-crit { color:var(--st-crit); }
+  .wl-hero .wl-chart, .wl-hero .wl-nochart { margin-top:18px; }
+  #wh-cols + #wh-dl { margin-left:8px; } @media (max-width:640px) { #wh-cols + #wh-dl { margin-left:0; } }
   .wl-small { font-size:12.5px; line-height:1.5; color:var(--text-dim); margin:10px 2px; max-width:86ch; } .wl-card > .wl-small { margin:14px 0 0; }
   .wl-warn { margin:0 0 16px; padding:11px 15px; border-radius:14px; font-size:13px; line-height:1.5; }
   .wl-card { background:var(--pane); border:1px solid var(--rule); border-radius:22px; padding:18px 20px; min-width:0; }
@@ -1287,6 +1353,13 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
   .wl-list { padding:6px 20px 14px; } .wl-item + .wl-item { border-top:1px solid var(--rule); } .wl-item .wl-detail { margin:0 0 14px; }
   .wl-row { all:unset; box-sizing:border-box; cursor:pointer; width:100%; display:grid; grid-template-columns:150px minmax(0,1fr) 150px 170px 14px; align-items:center; gap:14px; padding:13px 0; color:var(--text-dim); border-radius:8px; }
   .wl-row:hover .wl-id b { color:var(--cyan); } .wl-row .wl-id b { font-size:16px; transition:color .15s; }
+  .wl-mid { display:flex; align-items:center; gap:14px; min-width:0; } .wl-mid .wl-rmeta { flex:1; }
+  .wl-prot { flex:none; display:inline-flex; flex-direction:column; padding:5px 12px; border-radius:10px; line-height:1.3;
+             border:1px solid var(--rule-hi); background:color-mix(in oklab, var(--text) 4%, transparent); }
+  .wl-prot b { font-size:12.5px; font-weight:650; color:var(--text); } .wl-prot small { font-size:11.5px; color:var(--text-dim); font-variant-numeric:tabular-nums; }
+  .wl-prot.safe { border-color:color-mix(in oklab, var(--st-good) 45%, transparent); background:color-mix(in oklab, var(--st-good) 10%, transparent); } .wl-prot.safe b { color:var(--st-good); }
+  .wl-prot.risk { border-color:color-mix(in oklab, var(--amber) 45%, transparent); background:color-mix(in oklab, var(--amber) 9%, transparent); } .wl-prot.risk b { color:var(--amber); }
+  @media (max-width:640px) { .wl-row .wl-mid { grid-column:1 / -1; grid-row:2; } }
   .wl-rmeta { display:flex; flex-direction:column; font-size:12.5px; line-height:1.4; min-width:0; } .wl-rmeta span:first-child { color:var(--text); font-size:13.5px; } .wl-rmeta span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   /* bars */
   .wl-br { display:grid; grid-template-columns:minmax(0, 150px) minmax(0,1fr); gap:8px 18px; align-items:center; padding:12px 0; } .wl-br + .wl-br { border-top:1px solid var(--rule); } .wl-br:first-child { padding-top:0; } .wl-br:last-child { padding-bottom:0; }
@@ -1394,6 +1467,7 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
   .ln-ord p.dim { color:var(--st-neutral); }
   .ln-ord b { color:var(--text); }
   .ln-ord b.bad { color:var(--st-crit); }
+  #h-rej { margin-top:22px; } .ln-rej p { margin:8px 0 0; font-size:12.5px; line-height:1.55; color:var(--st-neutral); max-width:80ch; } .ln-rej .ln-why b { color:var(--text); }
   .ln-why { margin:0 0 8px; padding-left:18px; font-size:12.5px; line-height:1.6; color:var(--text-dim); max-width:80ch; }
   .os-tag { display:inline-block; margin-left:7px; padding:1px 6px; border-radius:999px; font-size:10px;
     letter-spacing:.02em; color:var(--amber); border:1px solid color-mix(in oklab, var(--amber) 38%, transparent); }
@@ -1430,6 +1504,10 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
   .tn-foot .wl-link { margin-left:4px; }
   .tn-split { margin:10px 0 0; padding:10px 13px; border-radius:9px; font-size:13.5px; line-height:1.55; color:var(--tn-ink2); background:var(--pane-2); border-left:3px solid var(--rule-hi); max-width:72ch; } .tn-split b { color:var(--text); font-weight:600; margin-right:3px; }
   .tn-foot { margin-top:14px; font-size:13px; line-height:1.55; color:var(--text-dim); max-width:74ch; }
+  .wl-fold { margin-top:12px; }
+  .wl-fold .wl-fb { margin-top:12px; }
+  .wl-fold[data-wlf="graph"] .wl-ch:first-child > h3, .wl-fold[data-wlf="patterns"] .wl-ch:first-child > h3, .wl-fold[data-wlf="batches"] .wg-h { display:none; }
+  .wl-runs { margin-bottom:4px; }
   .wl-det { margin-top:22px; } .wl-det > summary { cursor:pointer; list-style:none; display:flex; align-items:baseline; gap:10px; padding:14px 16px; border:1px solid var(--rule-hi); border-radius:14px; background:var(--pane); }
   .wl-det > summary::-webkit-details-marker { display:none; } .wl-det > summary span { font:600 16px var(--disp); } .wl-det > summary small { color:var(--text-dim); font-size:12.5px; }
   .wl-det > summary svg { margin-left:auto; width:13px; height:13px; fill:none; stroke:var(--text-dim); stroke-width:1.6; align-self:center; transition:transform .2s; } .wl-det[open] > summary svg { transform:rotate(180deg); }
@@ -1478,6 +1556,9 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
   .wh-note { margin:10px 0 -6px; font-size:13px; color:var(--st-good); min-height:0; } .wh-note:empty { display:none; }
   .wh-sum { margin:14px 0 12px; font-size:13.5px; line-height:1.5; color:var(--text-dim); } .wh-sum b { color:var(--text); font-weight:600; font-variant-numeric:tabular-nums; } .wh-sum b.s-good { color:var(--st-good); } .wh-sum b.s-crit { color:var(--st-crit); }
   .wh-scroll { overflow-x:auto; border:1px solid var(--rule); border-radius:14px; -webkit-overflow-scrolling:touch; }
+  .wh-t tr.wh-grp td { padding:10px 12px 8px; background:color-mix(in oklab, var(--cyan) 7%, var(--pane)); border-bottom:1px solid var(--rule-hi); font-size:13px; }
+  .wh-t tr.wh-grp td > span { margin-left:12px; color:var(--text-dim); }
+  .wh-t tr.wh-grp td { border-top:2px solid color-mix(in oklab, var(--amber) 35%, var(--rule-hi)); } .wh-t tr.wh-grp td > b:first-child { color:var(--amber); font-size:14px; letter-spacing:.01em; }
   .wh-t { border-collapse:separate; border-spacing:0; width:max-content; min-width:100%; font-size:13px; font-variant-numeric:tabular-nums; }
   .wh-t th, .wh-t td { padding:9px 12px; text-align:right; white-space:nowrap; border-bottom:1px solid var(--rule); color:var(--text); } .wh-t .t { text-align:left; } .wh-t tbody tr:last-child > * { border-bottom:0; }
   .wh-t thead th { padding:0; background:var(--pane-2); font-weight:600; } .wh-t thead th button { all:unset; box-sizing:border-box; cursor:pointer; display:block; width:100%; padding:10px 12px; font:600 12px var(--disp); color:var(--text-dim); text-align:inherit; } .wh-t thead th[aria-sort="ascending"] button, .wh-t thead th[aria-sort="descending"] button { color:var(--text); } .wh-t thead th i { font-style:normal; margin-left:4px; color:var(--cyan); }
@@ -1500,6 +1581,82 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
     .wl-how summary { padding:15px 16px; } .wl-how p { margin:0 16px 12px; }
   }
   @media (prefers-reduced-motion: reduce) { .wl-live, .wl-now.live, .wl-hero.intro .wl-chart, .wl-hero.intro .wl-net { animation:none; } .wl-more svg, .wl-chev, .wl-how summary svg { transition:none; } }
+  /* ===== FLIGHT DECK theme: an instrument panel for the autopilot. Third theme, dark-based. ===== */
+  :root[data-theme="deck"] {
+    --bg:#05090f; --pane:#09111b; --pane-2:#0d1622; --rule:#162231; --rule-hi:#223348;
+    --text:#e3eaf3; --text-dim:#8395aa; --amber:#ffb340; --amber-dim:#9a6b24; --cyan:#5cd6ff;
+    --st-good:#4be3a3; --st-warn:#ffd060; --st-serious:#ff9f5a; --st-crit:#ff6a6a; --st-neutral:#5a6e85;
+    --st-good-bg:rgba(75,227,163,.08); --st-warn-bg:rgba(255,208,96,.08); --st-crit-bg:rgba(255,106,106,.09); --st-info-bg:rgba(92,214,255,.07);
+    --amber-bg:rgba(255,179,64,.08); --grid:#0f1a27; --header-bg:rgba(5,9,15,.84);
+    --sans:'Saira',system-ui,sans-serif; --mono:var(--sans); --disp:'Saira',var(--sans);
+    --r-card:6px; --r-ctl:4px;
+    --card-bg:linear-gradient(180deg, color-mix(in oklab, var(--pane-2) 75%, transparent), var(--pane));
+    --card-sh:0 0 0 1px rgba(92,214,255,.035) inset, 0 26px 50px -32px rgba(0,0,0,.95);
+    --deck-line:rgba(92,214,255,.032); --deck-mark:color-mix(in oklab, var(--cyan) 70%, transparent);
+  }
+  /* graph paper on glass */
+  [data-theme="deck"] body { font-feature-settings:"tnum" 1;
+    background:linear-gradient(var(--deck-line) 1px, transparent 1px) 0 0 / 44px 44px,
+               linear-gradient(90deg, var(--deck-line) 1px, transparent 1px) 0 0 / 44px 44px, var(--bg); }
+  [data-theme="deck"] body::before { background:radial-gradient(1000px 520px at 50% -12%, rgba(92,214,255,.075), transparent 70%),
+    radial-gradient(520px 380px at -4% 0%, rgba(255,179,64,.06), transparent 70%); }
+  /* square, quiet frames; the corner marks go on the main instruments only */
+  [data-theme="deck"] :is(.hero, .mood-top, .panel, .wl-card, .wl-det, .lab-fold, .tu-list, .tu-dash, .tu-none, .hhero, .hh-t, .hbar, .eq-panel, .hm-panel, .gd-sec) { border-radius:6px !important; }
+  [data-theme="deck"] :is(.hero, .mood-top) { border-color:var(--rule-hi) !important; }
+  [data-theme="deck"] :is(#ov-hero, .mood-top, .wl-hero, .tu-dash)::after { content:""; position:absolute; inset:0; pointer-events:none; border-radius:6px; z-index:2;
+    background:
+      linear-gradient(var(--deck-mark), var(--deck-mark)) top left / 14px 1.5px, linear-gradient(var(--deck-mark), var(--deck-mark)) top left / 1.5px 14px,
+      linear-gradient(var(--deck-mark), var(--deck-mark)) top right / 14px 1.5px, linear-gradient(var(--deck-mark), var(--deck-mark)) top right / 1.5px 14px,
+      linear-gradient(var(--deck-mark), var(--deck-mark)) bottom left / 14px 1.5px, linear-gradient(var(--deck-mark), var(--deck-mark)) bottom left / 1.5px 14px,
+      linear-gradient(var(--deck-mark), var(--deck-mark)) bottom right / 14px 1.5px, linear-gradient(var(--deck-mark), var(--deck-mark)) bottom right / 1.5px 14px;
+    background-repeat:no-repeat; }
+  [data-theme="deck"] .tu-dash { position:relative; overflow:visible; }
+  /* type: wide for the headline, condensed for labels, fixed-width digits everywhere */
+  [data-theme="deck"] .h-say { font-weight:600; font-stretch:112%; letter-spacing:-.025em; }
+  [data-theme="deck"] :is(.hs-l, .h-meta, .tu-l, .lt-title, .seg-l, .wl-ch span, .h-rail-l, .md-lab) { font-stretch:82%; letter-spacing:.03em; }
+  [data-theme="deck"] :is(.hs b, .tu-v, .wl-net, .hh-net, .num) { font-stretch:94%; font-variant-numeric:tabular-nums; }
+  [data-theme="deck"] .slogan { font-stretch:90%; letter-spacing:.01em; }
+  /* tabs and controls read as switches on a panel */
+  [data-theme="deck"] .tabs { border-radius:4px !important; background:color-mix(in oklab, var(--pane) 80%, transparent); }
+  [data-theme="deck"] .tabs button { border-radius:2px !important; }
+  [data-theme="deck"] .tabs button[aria-selected="true"] { background:transparent !important; color:var(--amber) !important; box-shadow:inset 0 -2px 0 var(--amber); text-shadow:0 0 14px rgba(255,179,64,.45); }
+  [data-theme="deck"] :is(.btn, .chip, .subtabs button, .seg, .wl-more, .tu-f, .tn-st, .wl-chip, .wl-prot, .os-bar input) { border-radius:4px !important; }
+  [data-theme="deck"] .subtabs button[aria-pressed="true"] { background:transparent; color:var(--amber); border-color:var(--amber); box-shadow:0 0 14px -4px rgba(255,179,64,.6); }
+
+  /* ---- the R tape: every open position between its stop (−1R) and target, with the ladder's rungs ---- */
+  .rtape { display:none; }
+  [data-theme="deck"] .rtape { display:block; margin:2px 0 16px; padding:10px 16px 12px; border:1px solid var(--rule); border-radius:6px;
+    background:linear-gradient(180deg, color-mix(in oklab, var(--pane-2) 60%, transparent), color-mix(in oklab, var(--pane) 70%, transparent)); }
+  .rt-head { display:flex; align-items:baseline; justify-content:space-between; gap:12px; font-size:12px; color:var(--text-dim); font-stretch:82%; letter-spacing:.03em; }
+  .rt-head b { color:var(--text); font-weight:600; }
+  .rt-grid { display:grid; grid-template-columns:132px minmax(0,1fr) 118px; align-items:center; column-gap:14px; }
+  .rt-scale { position:relative; height:16px; margin-top:4px; }
+  .rt-scale span { position:absolute; transform:translateX(-50%); font-size:11px; color:var(--st-neutral); font-variant-numeric:tabular-nums; }
+  .rt-scale span.z { color:var(--text-dim); }
+  .rt-row { padding:5px 0; }
+  .rt-id { display:flex; align-items:baseline; gap:7px; min-width:0; } .rt-id b { font-weight:600; color:var(--text); font-size:14px; }
+  .rt-id small { font-size:11px; color:var(--text-dim); font-stretch:82%; }
+  .rt-id em { font-style:normal; font-size:10.5px; color:var(--st-neutral); border:1px solid var(--rule-hi); border-radius:3px; padding:0 4px; }
+  .rt-tr { position:relative; height:22px; }
+  .rt-tr::before { content:""; position:absolute; left:0; right:0; top:50%; height:1px; background:var(--rule-hi); }
+  .rt-tick { position:absolute; top:5px; bottom:5px; width:1px; background:var(--rule-hi); }
+  .rt-tick.z { top:1px; bottom:1px; background:color-mix(in oklab, var(--text) 45%, transparent); }
+  .rt-tick.rung { top:8px; bottom:8px; background:color-mix(in oklab, var(--amber) 28%, transparent); }
+  .rt-tick.stop { background:color-mix(in oklab, var(--st-crit) 60%, transparent); }
+  .rt-tick.tgt { background:color-mix(in oklab, var(--st-good) 60%, transparent); }
+  .rt-span { position:absolute; top:50%; height:3px; margin-top:-1.5px; border-radius:2px; background:color-mix(in oklab, var(--st-crit) 55%, transparent); transition:left .9s cubic-bezier(.2,.8,.2,1), width .9s cubic-bezier(.2,.8,.2,1); }
+  .rt-span.safe { background:linear-gradient(90deg, color-mix(in oklab, var(--st-good) 35%, transparent), var(--st-good)); box-shadow:0 0 10px -2px var(--st-good); }
+  .rt-lock { position:absolute; top:3px; bottom:3px; width:2px; margin-left:-1px; border-radius:1px; background:var(--st-good); transition:left .9s cubic-bezier(.2,.8,.2,1); }
+  .rt-lock.risk { background:var(--st-crit); }
+  .rt-dot { position:absolute; top:50%; width:11px; height:11px; margin:-5.5px 0 0 -5.5px; transform:rotate(45deg); background:var(--amber); box-shadow:0 0 12px rgba(255,179,64,.75);
+    transition:left .9s cubic-bezier(.2,.8,.2,1); }
+  .rt-dot.lab { background:var(--bg); border:1.5px solid var(--amber); box-shadow:0 0 8px rgba(255,179,64,.35); }
+  .rt-val { text-align:right; font-variant-numeric:tabular-nums; } .rt-val b { font-size:15px; font-weight:600; }
+  .rt-val small { display:block; font-size:11px; color:var(--text-dim); font-stretch:82%; }
+  .rt-empty { margin:6px 0 0; font-size:13px; color:var(--text-dim); }
+  @media (max-width:640px) { [data-theme="deck"] .rtape { padding:9px 12px 10px; margin-bottom:12px; } .rt-grid { grid-template-columns:62px minmax(0,1fr) 64px; column-gap:9px; }
+    .rt-id { flex-direction:column; gap:0; } .rt-id em { display:none; } .rt-val small { display:none; } .rt-scale span:not(.z):not(.e) { display:none; } }
+  @media (prefers-reduced-motion: reduce) { .rt-span, .rt-lock, .rt-dot { transition:none; } }
 </style>
 </head>
 <body>
@@ -1514,21 +1671,14 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
   </div>
   <button class="btn icon" id="refresh" title="Reload settings and Hyperliquid data (also runs by itself every 15 min)">[⟳]</button>
   <button class="btn icon" id="theme" title="Toggle theme">[◐]</button>
+  <button class="btn icon" id="privacy" aria-pressed="false" title="Presentation mode: show every amount as a % of the account instead of cash, so a screenshot never shows your balance">[$]</button>
 </header>
+<div id="rtape" class="rtape" role="region" aria-label="Open positions on the R scale"></div>
 
 <p class="slogan">Change your settings on evidence, not instinct.</p>
 
 <section class="tkt-bar hidden" id="tkt-bar" aria-live="polite" aria-label="Order tickets from the latest scan"></section>
 
-<section class="nux hidden" id="nux" aria-label="How to read this lab">
-  <div class="nux-h"><b>New here? Three things first.</b><span style="display:flex;gap:8px;flex:none"><button type="button" class="nux-x" id="nux-see">See how it works</button><button type="button" class="nux-x" id="nux-x">Got it</button></span></div>
-  <ul class="nux-l">
-    <li><b>It only watches.</b> The lab never places, changes or cancels an order, and never changes a setting. Every change is yours to make, in the Setup Wizard or your trading plan.</li>
-    <li><b>It learns from your own scans.</b> Every 4-hour scan is recorded, and the coins the AI passed on are followed as pretend positions on real prices. Tune replays your settings against what actually happened, and only suggests a change your own data backs.</li>
-    <li><b>Three tabs.</b> <em>Now</em> is whether it is running and safe. <em>Results</em> is how it has done. <em>Tune</em> is what your own data says to change.</li>
-  </ul>
-</section>
-<section class="pulse hidden" id="pulse" aria-label="Market pulse"></section>
 <section class="hero hidden" id="ov-hero" aria-label="What Ataria is doing right now"></section>
 <p class="runit hidden" id="ov-runit"></p>
 <section class="live-trade hidden" id="live-trade" aria-label="Live trades"></section>
@@ -1544,7 +1694,7 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
 <nav class="subtabs hidden" id="subtabs" aria-label="Sections of this tab"></nav>
 
 <section id="tab-overview" class="hidden" aria-label="Overview">
-  <details class="ov-fold" id="ov-fold"><summary><span>Market, radar and recent scans</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></summary>
+  <div id="ov-fold">
   <div class="ov-card mood-top" id="mood-top">
     <div class="md-in">
       <div class="md-meta"><span>Market mood</span><span id="mt-sub"></span></div>
@@ -1576,16 +1726,7 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
     </div>
     <div class="md-facts" id="rd-facts"></div>
   </div>
-  <div class="ov-card scans-top" id="scans-top">
-    <div class="md-in">
-      <div class="md-meta"><span>Recent scans</span><span id="ov-scansub"></span></div>
-      <h2 class="md-say" id="sc-say"></h2>
-      <p class="md-why" id="sc-why"></p>
-      <ol class="sc-list" id="ov-scans"></ol>
-    </div>
-    <div class="md-facts" id="sc-facts"></div>
   </div>
-  </details>
   <div id="ov-market" hidden></div>
   <details class="ov-more" id="ov-machine"><summary>Machine details, buttons and commands</summary></details>
 </section>
@@ -1620,19 +1761,19 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
 
 <section id="tab-history" class="hidden">
   <div class="hbar">
-    <span class="dim small">period</span>
-    <button class="chip" data-days="7">7d</button><button class="chip" data-days="30">30d</button>
-    <button class="chip" data-days="90">90d</button><button class="chip" data-days="0" aria-pressed="true">All</button>
-    <span class="dim small" style="margin-left:14px">side</span>
-    <button class="chip" data-side="ALL" aria-pressed="true">All</button><button class="chip" data-side="LONG">Long</button><button class="chip" data-side="SHORT">Short</button>
+    <div class="seg-g"><span class="seg-l">Period</span><div class="seg" role="group" aria-label="Period">
+      <button class="chip" data-days="7">7d</button><button class="chip" data-days="30">30d</button><button class="chip" data-days="90">90d</button><button class="chip" data-days="0" aria-pressed="true">All</button></div></div>
+    <div class="seg-g"><span class="seg-l">Side</span><div class="seg" role="group" aria-label="Side">
+      <button class="chip" data-side="ALL" aria-pressed="true">All</button><button class="chip" data-side="LONG">Long</button><button class="chip" data-side="SHORT">Short</button></div></div>
+    <div class="seg-g" id="h-wholab"><span class="seg-l">Placed by</span><div class="seg" role="group" aria-label="Placed by">
+      <button class="chip" data-who="ataria" aria-pressed="true">Ataria</button><button class="chip" data-who="manual">Manual</button><button class="chip" data-who="all">All</button></div></div>
     <span class="dim small" id="h-meta" style="margin-left:auto"></span>
   </div>
   <div id="h-hero"></div>
-  <div id="equity-box"></div>
-  <div id="heat-box"></div>
   <div id="h-body"></div>
-  <div id="latest-scan"></div>
   <div id="watch-hist"></div>
+  <div id="heat-box"></div>
+  <div id="h-rej"></div>
 </section>
 
 <section id="tab-guide" class="hidden" aria-label="How it works">
@@ -1717,11 +1858,39 @@ const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = (v, d = 2) => { if (v === null || v === undefined || Number.isNaN(v)) return '–'; if (typeof v !== 'number') return String(v);
   const r = Math.round(v * 10 ** d) / 10 ** d; if (Number.isInteger(r)) return String(r); return r.toFixed(d).replace(/0+$/, '').replace(/\.$/, ''); };
-const usd = v => v === null || v === undefined ? '–' : (v < 0 ? '−$' : '$') + Math.abs(v).toLocaleString(undefined, {maximumFractionDigits: Math.abs(v) < 100 ? 2 : 0});
+const usdCash = v => v === null || v === undefined ? '\u2013' : (v < 0 ? '\u2212$' : '$') + Math.abs(v).toLocaleString(undefined, {maximumFractionDigits: Math.abs(v) < 100 ? 2 : 0});
+// Presentation mode. Every cash figure becomes a percentage of account equity, so a
+// screenshot of this page discloses no balance. Shape and story are unchanged.
+let PRIV = false; try { PRIV = localStorage.getItem('lab-priv') === '1'; } catch (e) {}
+const usd = v => {
+  if (!PRIV) return usdCash(v);
+  if (v === null || v === undefined) return '\u2013';
+  const eq = privEq();
+  if (!eq) return '\u2013';
+  const p = v / eq * 100;
+  return (p < 0 ? '\u2212' : '') + Math.abs(p).toFixed(Math.abs(p) < 10 ? 2 : 1) + '%';
+};
 
+// Presentation mode for every cash figure on every page, not only Your trades: each becomes a % of the
+// account, so a screenshot or a video discloses no balance. Equity from the settings feed, else the live status.
+const privEq = () => { const a = (typeof S !== 'undefined' && S.lab && S.lab.live && S.lab.live.account_ok) ? S.lab.live.equity : null; if (a) return a;
+  try { return ((SYS.data || {}).live || {}).equity || null; } catch (e) { return null; } };
+const privPct = (v, signed) => { const eq = privEq(); if (!eq || v === null || v === undefined) return '\u2013'; const p = v / eq * 100;
+  return (signed && p > 0 ? '+' : p < 0 ? '\u2212' : '') + Math.abs(p).toFixed(Math.abs(p) < 10 ? 2 : 1) + '%'; };
+const cash2 = v => PRIV ? privPct(v) : '$' + fmt(v, 2);
 function getTheme() { try { return localStorage.getItem('tp-theme') || 'dark'; } catch (e) { return 'dark'; } }
-function setTheme(t) { document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('tp-theme', t); } catch (e) {} if (H.data && S.tab === 'history') renderHistory(); }
-$('#theme').onclick = () => setTheme(getTheme() === 'dark' ? 'light' : 'dark');
+function setTheme(t) { document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('tp-theme', t); } catch (e) {} if (H.data && S.tab === 'history') renderHistory(); if (typeof rtape === 'function') rtape(); }
+// three themes: dark, light and Flight deck, in turn
+$('#theme').onclick = () => setTheme({ dark: 'light', light: 'deck', deck: 'dark' }[getTheme()] || 'dark');
+function setPriv(on) {
+  PRIV = !!on;
+  try { localStorage.setItem('lab-priv', PRIV ? '1' : '0'); } catch (e) {}
+  const b = $('#privacy');
+  if (b) { b.setAttribute('aria-pressed', PRIV ? 'true' : 'false'); b.textContent = PRIV ? '[%]' : '[$]'; }
+  if (typeof showTab === 'function' && S && S.tab) showTab(S.tab);
+}
+$('#privacy').onclick = () => setPriv(!PRIV);
+try { const _pb = $('#privacy'); if (_pb) { _pb.setAttribute('aria-pressed', PRIV ? 'true' : 'false'); _pb.textContent = PRIV ? '[%]' : '[$]'; } } catch (e) {}
 // The first-run note. Storage can throw or come back empty (private windows, cleared site data),
 // and then it simply shows again -- never a reason for the page to fail.
 (function () {
@@ -1738,7 +1907,8 @@ $('#theme').onclick = () => setTheme(getTheme() === 'dark' ? 'light' : 'dark');
 document.documentElement.setAttribute('data-theme', getTheme());
 
 const S = { lab: null, base: {}, cur: {}, meta: {}, baseEval: null, tab: 'overview' };
-const H = { data: null, ataria: null, days: 0, side: 'ALL' };
+const H = { data: null, ataria: null, days: 0, side: 'ALL', who: 'ataria' };
+try { const w = localStorage.getItem('h-who'); if (['ataria', 'manual', 'all'].includes(w)) H.who = w; } catch (e) { /* default */ }
 
 // Phone / browser view: when this page is served by lab-share (port 8766 on the trading machine) it reads the
 // read-only snapshot files next to it instead of calling Ainara. Nothing can be started from this view.
@@ -2096,7 +2266,16 @@ $('#reset-all').onclick = () => { S.cur = { ...S.base }; update(); };
 function filteredTrades() {
   const h = H.data; if (!h) return [];
   const cut = H.days ? Date.now() - H.days * 864e5 : 0;
-  const base = H.ataria && !H.ataria.error ? H.ataria.trades || [] : h.trades;   // Ataria's own trades only (manual ones left out)
+  // who: Ataria's own (AI and your routine), your manual trades, or everything on the wallet
+  const AT = H.ataria && !H.ataria.error ? H.ataria : null, k = t => `${t.coin}|${t.side}|${t.open}`;
+  let base = h.trades;
+  if (AT) {
+    const mine = AT.trades || [];
+    if (H.who === 'ataria') base = mine;
+    else { const ids = new Set(mine.map(k));
+      const man = (h.trades || []).filter(t => t.close && !ids.has(k(t))).map(t => ({ ...t, source: 'manual' }));
+      base = H.who === 'manual' ? man : [...mine, ...man]; }
+  }
   return base.filter(t => t.close >= cut && (H.side === 'ALL' || t.side === H.side)).sort((a, b) => a.close - b.close);
 }
 function stats(tr) {
@@ -2117,8 +2296,16 @@ function renderHistory() {
   const body = $('#h-body'), h = H.data;
   if (!h) { body.innerHTML = '<div class="panel empty">Loading trade history…</div>'; return; }
   const AT = H.ataria && !H.ataria.error ? H.ataria : null;
-  $('#h-meta').textContent = AT ? `Ataria's trades only · ${AT.manual_excluded || 0} manual trade${AT.manual_excluded === 1 ? '' : 's'} left out` : `all trades on the wallet (Ataria's own can't be told apart yet) · ${h.fills} fills`;
+  for (const b of document.querySelectorAll('[data-who]')) { b.hidden = !AT; b.setAttribute('aria-pressed', b.dataset.who === H.who); }
+  { const wl = $('#h-wholab'); if (wl) wl.hidden = !AT; }
+  $('#h-meta').textContent = !AT ? `all trades on the wallet (Ataria's own can't be told apart yet) · ${h.fills} fills`
+    : H.who === 'manual' ? 'your manual trades only'
+    : H.who === 'all' ? 'everything on the wallet, Ataria and manual together'
+    : `Ataria's trades, the AI and your routine · ${AT.manual_excluded || 0} manual trade${AT.manual_excluded === 1 ? '' : 's'} left out`;
   const tr = filteredTrades(), s = stats(tr);
+  if (!tr.length && AT && H.who !== 'ataria') {
+    body.innerHTML = `<div class="panel empty">No ${H.who === 'manual' ? 'manual ' : ''}trades in this period${H.side !== 'ALL' ? ' for ' + H.side.toLowerCase() + 's' : ''}.</div>`;
+    const hh = $('#h-hero'); if (hh) hh.innerHTML = ''; return; }
   if (!tr.length) { body.innerHTML = `<div class="panel empty">${AT ? `No trades by Ataria in this period${H.side !== 'ALL' ? ' for ' + H.side.toLowerCase() + 's' : ''}.${AT.manual_excluded ? ` Your ${AT.manual_excluded} manual trade${AT.manual_excluded > 1 ? 's are' : ' is'} left out on purpose.` : ''}${AT.ai_orders && !(AT.trades || []).length ? ` The AI has placed ${AT.ai_orders} order${AT.ai_orders > 1 ? 's' : ''}; none has closed yet.` : ''}` : `No closed perp trades in this period${H.side !== 'ALL' ? ' for ' + H.side.toLowerCase() + 's' : ''}.`}${h.open_positions?.length ? ` ${h.open_positions.length} position(s) still open.` : ''}</div>`; return; }
   const col = { WIN: 'var(--st-good)', LOSS: 'var(--st-crit)', BREAKEVEN: 'var(--st-neutral)', LIQUIDATED: 'var(--st-serious)' };
   const slices = [['WIN', 'Wins', s.wins], ['LOSS', 'Losses', s.losses], ['BREAKEVEN', 'Breakeven', s.be], ['LIQUIDATED', 'Liquidated', s.liq]].filter(x => x[2] > 0);
@@ -2128,7 +2315,7 @@ function renderHistory() {
         <div class="hh-lab">Net profit and loss <span>after fees and funding</span></div>
         <b class="hh-net num" id="hh-net" style="color:${s.net >= 0 ? 'var(--st-good)' : 'var(--st-crit)'}">${usd(s.net)}</b>
         <div class="hh-sub">${s.n} closed trade${s.n === 1 ? '' : 's'} · average hold ${fmt(s.hold, 1)}h</div>
-        <div id="hh-spark"></div>
+        <div class="hh-acct" id="hh-acct"></div>
       </div>
       <div class="hh-ring"><div id="hh-wr"></div><div class="hh-lab" style="text-align:center">Win rate<br><span>${s.wins} won of ${s.wins + s.losses + s.liq} decided</span></div></div>
       <div class="hh-stats">
@@ -2138,20 +2325,14 @@ function renderHistory() {
         <div class="hh-t"><b>${usd(-s.fees + s.funding)}</b><span>Fees and funding</span><i>fees ${usd(-s.fees)}, funding ${usd(s.funding)}</i></div>
       </div>
     </div>
-    <div class="charts">
-      <div class="panel"><h3>How trades ended</h3><div class="donut-wrap"><div id="donut"></div><div class="legend">${slices.map(([k, l, n]) => `<div><i style="background:${col[k]}"></i><span>${l}</span><span class="n">${n} · ${fmt(n / s.n * 100, 0)}%</span></div>`).join('')}</div></div>
-        <p class="small dim" style="margin-top:10px">Breakeven = net within ±0.1% of position size (e.g. a stop moved to entry by the guardian). Win rate counts wins against losses + liquidations.</p></div>
-      <div class="panel"><h3>Cumulative net P&L</h3><div id="curve"></div></div>
-    </div>
-    <h2>Compared with your settings</h2><div class="panel" id="vsplan"></div>
-    <h2>By coin</h2><div class="panel"><div class="tw"><table id="bycoin"></table></div></div>
+    <h2>Cumulative net P&L</h2><div class="panel"><div id="curve"></div></div>
     <h2>Recent trades</h2><div class="panel"><div class="tw"><table id="recent"></table></div></div>`;
   // The headline, ring and tiles summarise the charts that were sitting above them, so the summary
   // read fourth on the page. They are still rendered with the rest of the body, then lifted into
   // their own slot at the top of the tab; ids travel with the nodes, so drawHero still finds them.
   const hh = $('#h-hero');
   if (hh) { hh.innerHTML = ''; const hero = body.querySelector('.hhero'); if (hero) hh.appendChild(hero); }
-  drawDonut(slices, s.n, col); drawCurve(tr); renderPlanCompare(); renderCoins(tr); renderRecent(tr); drawHero(tr, s);
+  drawCurve(tr); renderRecent(tr); drawHero(tr, s);
 }
 
 
@@ -2168,9 +2349,10 @@ function drawHero(tr, s) {
   let cum = 0; const v = [0, ...tr.map(t => (cum += t.net))];
   const W = 360, Hh = 64, lo = Math.min(0, ...v), hi = Math.max(0, ...v), sp = (hi - lo) || 1, x = i => i / Math.max(1, v.length - 1) * W, y = a => 4 + (hi - a) / sp * (Hh - 8);
   const line = v.map((a, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(a).toFixed(1)}`).join(''), up = cum >= 0, col = up ? '#5FE0A0' : '#FF7C67';
-  $('#hh-spark').innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" width="100%" height="64" aria-hidden="true"><defs><linearGradient id="hsg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".35"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+  if ($('#hh-spark')) $('#hh-spark').innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" width="100%" height="64" aria-hidden="true"><defs><linearGradient id="hsg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".35"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
     <line x1="0" x2="${W}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="var(--text-dim)" stroke-dasharray="3 4" opacity=".4"/>
     <path d="${line} L${W} ${Hh} L0 ${Hh} Z" fill="url(#hsg)"/><path d="${line}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke" style="filter:drop-shadow(0 0 5px ${col})"/></svg>`;
+  renderAcctMini();
   // count the net number up from 0
   const el = $('#hh-net'); if (el && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const t0 = performance.now(), D = 900; const step = t => { const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3); el.textContent = usd(s.net * e); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
 }
@@ -2192,24 +2374,41 @@ function drawDonut(slices, total, col) {
   bindTips($('#donut'));
 }
 function drawCurve(tr) {
-  const host = $('#curve'), W = Math.max(280, host.clientWidth || 600), Hh = 220, pl = 58, pr = 12, pt = 10, pb = 26;
-  let cum = 0; const pts = [{t: tr[0].open, v: 0}, ...tr.map(t => ({t: t.close, v: (cum += t.net), tr: t}))];
+  const host = $('#curve'), W = Math.max(280, host.clientWidth || 600), Hh = 240, pl = 64, pr = 16, pt = 18, pb = 28;
+  // In presentation mode plot each trade's own percentage of the account at the time:
+  // truer than dividing today's balance into a cash figure from weeks ago.
+  const PCT = PRIV && tr.every(t => t.net_pct_equity !== null && t.net_pct_equity !== undefined);
+  const val = t => PCT ? t.net_pct_equity : t.net;
+  const vfmt = PCT ? (v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + '%') : usd;
+  let cum = 0; const pts = [{t: tr[0].open, v: 0}, ...tr.map(t => ({t: t.close, v: (cum += val(t)), tr: t}))];
   const t0 = pts[0].t, t1 = Math.max(pts[pts.length - 1].t, t0 + 1);
   const vs = pts.map(p => p.v), lo = Math.min(0, ...vs), hi = Math.max(0, ...vs), span = (hi - lo) || 1;
   const x = t => pl + (t - t0) / (t1 - t0) * (W - pl - pr), y = v => pt + (hi - v) / span * (Hh - pt - pb);
-  const ticks = [lo, (lo + hi) / 2, hi];
+  // round gridline values (1 / 2 / 2.5 / 5 / 10 x 10^n) rather than quarters of the range
+  const niceStep = s => { const p = Math.pow(10, Math.floor(Math.log10(s || 1))), n = (s || 1) / p;
+    return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; };
+  const step = niceStep(span / 4), ticks = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-6 && ticks.length < 9; v += step) ticks.push(v);
   const path = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join('');
-  const last = pts[pts.length - 1], lineCol = last.v >= 0 ? 'var(--st-good)' : 'var(--st-crit)';
-  const dfmt = ms => new Date(ms).toLocaleDateString(undefined, {month:'short', day:'numeric'});
-  host.innerHTML = `<svg width="100%" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Cumulative net P&L">
-    ${ticks.map(v => `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)" stroke-width="1"/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end">${usd(v)}</text>`).join('')}
-    <line x1="${pl}" x2="${W - pr}" y1="${y(0)}" y2="${y(0)}" stroke="var(--text-dim)" stroke-width="1" opacity=".6"/>
-    <text x="${pl}" y="${Hh - 6}">${dfmt(t0)}</text><text x="${W - pr}" y="${Hh - 6}" text-anchor="end">${dfmt(t1)}</text>
-    <defs><linearGradient id="cvg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${last.v >= 0 ? '#5FE0A0' : '#FF7C67'}" stop-opacity=".30"/><stop offset="1" stop-color="${last.v >= 0 ? '#5FE0A0' : '#FF7C67'}" stop-opacity="0"/></linearGradient></defs>
+  const last = pts[pts.length - 1], up = last.v >= 0, lineCol = up ? 'var(--st-good)' : 'var(--st-crit)';
+  const peak = pts.reduce((a, p) => p.v > a.v ? p : a, pts[0]), dd = peak.v - last.v;
+  const dfmt = ms => new Date(ms).toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
+  const showPeak = peak.v > 0 && dd > span * 0.04;
+  host.innerHTML = `<svg width="100%" viewBox="0 0 ${W} ${Hh}" role="img"
+      aria-label="Cumulative net profit and loss across ${tr.length} trades from ${dfmt(t0)} to ${dfmt(t1)}, ending at ${vfmt(last.v)}">
+    ${ticks.map(v => `<line x1="${pl}" x2="${W - pr}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="var(--grid)" stroke-width="1"/><text x="${pl - 8}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${vfmt(v)}</text>`).join('')}
+    <line x1="${pl}" x2="${W - pr}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="var(--text-dim)" stroke-width="1.25" opacity=".75"/>
+    ${showPeak ? `<line x1="${pl}" x2="${W - pr}" y1="${y(peak.v).toFixed(1)}" y2="${y(peak.v).toFixed(1)}" stroke="var(--text-dim)" stroke-width="1" stroke-dasharray="4 4" opacity=".5"/>
+    <text x="${W - pr}" y="${(y(peak.v) - 6).toFixed(1)}" text-anchor="end" style="fill:var(--text-dim);font-size:11px">peak ${vfmt(peak.v)} · ${vfmt(dd)} below</text>` : ''}
+    <text x="${pl}" y="${Hh - 8}">${dfmt(t0)}</text>
+    <text x="${((pl + W - pr) / 2).toFixed(0)}" y="${Hh - 8}" text-anchor="middle">${dfmt(t0 + (t1 - t0) / 2)}</text>
+    <text x="${W - pr}" y="${Hh - 8}" text-anchor="end">${dfmt(t1)}</text>
+    <text x="${pl}" y="${pt - 4}" style="fill:var(--text-dim);font-size:11px">${tr.length} trades${PCT ? ' · % of account' : ''}</text>
+    <defs><linearGradient id="cvg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${up ? '#5FE0A0' : '#FF7C67'}" stop-opacity=".32"/><stop offset="1" stop-color="${up ? '#5FE0A0' : '#FF7C67'}" stop-opacity="0"/></linearGradient></defs>
     <path d="${path} L${x(last.t)},${y(0)} L${x(pts[0].t)},${y(0)} Z" fill="url(#cvg)"/>
-    <path d="${path}" fill="none" stroke="${lineCol}" stroke-width="2.4" stroke-linejoin="round" style="filter:drop-shadow(0 0 6px ${lineCol})"/>
-    <circle cx="${x(last.t)}" cy="${y(last.v)}" r="4.5" fill="${lineCol}" style="filter:drop-shadow(0 0 6px ${lineCol})"/>
-    <text x="${Math.min(x(last.t), W - pr - 4)}" y="${y(last.v) - 9}" text-anchor="end" style="fill:var(--text);font-weight:700">${usd(last.v)}</text>
+    <path d="${path}" fill="none" stroke="${lineCol}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" style="filter:drop-shadow(0 0 7px ${lineCol})"/>
+    <circle cx="${x(last.t)}" cy="${y(last.v)}" r="5" fill="${lineCol}" style="filter:drop-shadow(0 0 7px ${lineCol})"/>
+    <text x="${Math.min(x(last.t), W - pr - 4)}" y="${Math.max(pt + 13, y(last.v) - 12).toFixed(1)}" text-anchor="end" style="fill:var(--text);font-weight:700;font-size:15px">${vfmt(last.v)}</text>
     <line id="xh" y1="${pt}" y2="${Hh - pb}" stroke="var(--text-dim)" stroke-width="1" opacity="0"/><circle id="xd" r="4" fill="${lineCol}" opacity="0"/>
     <rect x="${pl}" y="${pt}" width="${W - pl - pr}" height="${Hh - pt - pb}" fill="transparent" id="hit"/></svg>`;
   const svg = host.querySelector('svg'), tip = $('#tip');
@@ -2219,7 +2418,7 @@ function drawCurve(tr) {
     const xh = svg.querySelector('#xh'), xd = svg.querySelector('#xd');
     xh.setAttribute('x1', x(best.t)); xh.setAttribute('x2', x(best.t)); xh.setAttribute('opacity', '.6');
     xd.setAttribute('cx', x(best.t)); xd.setAttribute('cy', y(best.v)); xd.setAttribute('opacity', '1');
-    tip.innerHTML = `<b>${usd(best.v)}</b> cumulative<br>${new Date(best.t).toLocaleString()}` + (best.tr ? `<br>${esc(best.tr.coin)} ${best.tr.side.toLowerCase()} ${best.tr.outcome.toLowerCase()} ${usd(best.tr.net)}` : '');
+    tip.innerHTML = `<b>${vfmt(best.v)}</b> cumulative<br>${new Date(best.t).toLocaleString()}` + (best.tr ? `<br>${esc(best.tr.coin)} ${best.tr.side.toLowerCase()} ${best.tr.outcome.toLowerCase()} ${vfmt(val(best.tr))}` : '');
     tip.classList.remove('hidden'); tip.style.left = (e.clientX + 14) + 'px'; tip.style.top = (e.clientY - 10) + 'px';
   };
   host.querySelector('#hit').onmouseleave = () => { tip.classList.add('hidden'); svg.querySelector('#xh').setAttribute('opacity', '0'); svg.querySelector('#xd').setAttribute('opacity', '0'); };
@@ -2257,11 +2456,12 @@ function renderCoins(tr) {
 function renderRecent(tr) {
   const rows = tr.slice(-40).reverse();
   $('#recent').innerHTML = `<tr><th>Closed</th><th>Coin</th><th>Side</th><th>Result</th><th class="n">Net</th><th class="n">% acct</th><th class="n">Held</th></tr>` + rows.map(t =>
-    `<tr class="rw rw-${t.outcome}"><td>${new Date(t.close).toLocaleString(undefined, {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'})}</td><td><b>${esc(t.coin)}</b></td><td><span class="sd sd-${t.side}">${t.side.toLowerCase()}</span></td>
+    `<tr class="rw rw-${t.outcome}"><td>${new Date(t.close).toLocaleString(undefined, {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'})}</td><td><b>${esc(t.coin)}</b>${t.source ? ` <span class="src src-${t.source}">${t.source === 'routine' ? 'Routine' : t.source === 'manual' ? 'Manual' : 'AI'}</span>` : ''}</td><td><span class="sd sd-${t.side}">${t.side.toLowerCase()}</span></td>
      <td><span class="pill p-${t.outcome}">${t.outcome}</span>${t.partial ? ' <span class="dim small" title="Opened before the history window">*</span>' : ''}</td>
      <td class="n ${t.net >= 0 ? 'pos' : 'neg'}"><b>${usd(t.net)}</b></td><td class="n">${t.net_pct_equity === null || t.net_pct_equity === undefined ? '–' : fmt(t.net_pct_equity, 2) + '%'}</td><td class="n">${fmt(t.hours, 1)}h</td></tr>`).join('');
 }
 for (const b of document.querySelectorAll('[data-days]')) b.onclick = () => { H.days = +b.dataset.days; for (const x of document.querySelectorAll('[data-days]')) x.setAttribute('aria-pressed', x === b); renderHistory(); };
+for (const b of document.querySelectorAll('[data-who]')) b.onclick = () => { H.who = b.dataset.who; try { localStorage.setItem('h-who', H.who); } catch (e) { /* not kept */ } renderHistory(); };
 for (const b of document.querySelectorAll('[data-side]')) b.onclick = () => { H.side = b.dataset.side; for (const x of document.querySelectorAll('[data-side]')) x.setAttribute('aria-pressed', x === b); renderHistory(); };
 window.addEventListener('resize', () => { if (S.tab === 'history' && H.data) { const tr = filteredTrades(); if (tr.length) drawCurve(tr); } });
 
@@ -2378,8 +2578,8 @@ function renderCheck() {
         <label class="os-only"><input type="checkbox" id="os-mine"> only what's mine</label><span class="os-n" id="os-n"></span></div>
       <div id="os-list"></div>`);
   }
-  $('#check-body').innerHTML = html;
-  osWire();
+  $('#check-body').innerHTML = '';   // Tune is one page now: its All settings list is drawn there
+  void html;
 }
 
 // =====================================================================
@@ -2527,7 +2727,7 @@ function renderPulse() {
 const pxf = v => v == null ? '–' : '$' + (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString() : Math.abs(v) >= 1 ? fmt(v, Math.abs(v) >= 100 ? 2 : 4) : Number(v).toPrecision(4));
 const dPct = (from, to) => from && to ? (to / from - 1) * 100 : null;
 const durMs = ms => { const m = Math.max(0, Math.round(ms / 60000)); return m < 60 ? `${m}m` : m < 2880 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${Math.floor(m / 1440)}d ${Math.floor(m % 1440 / 60)}h`; };
-const ltMoney = v => (v >= 0 ? '+' : '−') + '$' + fmt(Math.abs(v), 2);
+const ltMoney = v => PRIV ? privPct(v, true) : (v >= 0 ? '+' : '−') + '$' + fmt(Math.abs(v), 2);
 // The trade path: stop on the left, target on the right, profit always to the right. Zones darken toward the stop and the
 // target, the guardian's rungs sit above the rail, and a glowing marker rides the price with a plumb line to its label.
 function liveTrack(p, W = 360, uid = 0, prev = null) {
@@ -2609,7 +2809,7 @@ function renderLive() {
   const mir = st.mirror, snapAt = mir && mir.written_at ? new Date(mir.written_at) : null;
   const ageMin = mir && mir.age_s != null ? mir.age_s / 60 : 0, stale = ageMin > 5;
   const totPnl = P.reduce((a, p) => a + (p.upnl || 0), 0), gl = g.last;
-  const head = P.length > 1 ? `<div class="ltx-head1">${P.length} trades open, <b class="${totPnl >= 0 ? 's-good' : 's-crit'}">${totPnl >= 0 ? 'up' : 'down'} $${fmt(Math.abs(totPnl), 2)}</b> between them</div>` : '';
+  const head = P.length > 1 ? `<div class="ltx-head1">${P.length} trades open, <b class="${totPnl >= 0 ? 's-good' : 's-crit'}">${totPnl >= 0 ? 'up' : 'down'} ${cash2(Math.abs(totPnl))}</b> between them</div>` : '';
   const warn = stale ? `<div class="ltx-stale">Data is ${Math.round(ageMin)} min old. Prices and stops below may be out of date. Is the trading machine on?</div>` : '';
   const gFail = gl && gl.ok === false ? `<div class="ltx-stale">The guardian's last check failed, so stops may not have moved. See the machine details at the bottom of the page.</div>` : '';
   // what each trade looked like the last time this page drew it, so a moved stop can slide and a new rung can light up
@@ -2632,12 +2832,12 @@ function renderLive() {
     const prog = typeof p.progress === 'number' ? p.progress : null;
     // one plain sentence, then what happens next
     const name = `${esc(p.coin)} ${esc(p.side.toLowerCase())}`;
-    const say = !p.stop ? `${name} has no stop.` : `${name} is ${won ? 'up' : 'down'} <span>$${Math.abs(p.upnl).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>.`;
+    const say = !p.stop ? `${name} has no stop.` : `${name} is ${won ? 'up' : 'down'} <span>${PRIV ? privPct(Math.abs(p.upnl)) : '$' + Math.abs(p.upnl).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>.`;
     let sub = '';
     if (!p.stop) sub = 'There is no stop order on this trade, so nothing limits the loss until one is placed.';
     else {
       if (stopPnl != null && stopPnl >= 0) sub += `The stop now locks in <b>${esc(ltMoney(stopPnl))}</b>, so this trade can no longer lose. `;
-      else if (!won && toStop != null) sub += `Price is ${fmt(toStop, 1)}% from the stop. If it gets there the loss is <b>$${fmt(Math.abs(stopPnl), 2)}</b>. `;
+      else if (!won && toStop != null) sub += `Price is ${fmt(toStop, 1)}% from the stop. If it gets there the loss is <b>${cash2(Math.abs(stopPnl))}</b>. `;
       else if (prog != null && prog > 0) sub += `${Math.round(prog * 100)}% of the way to the target. `;
       if (due) sub += `It reached the ${Math.round(due.trigger * 100)}% step, so the stop moves to <b>${esc(pxf(due.sl_px))}</b> at the next guardian check${gNext ? ` (${esc(hhmm(gNext))})` : ''}.`;
       else if (next) sub += `At <b>${esc(pxf(next.trigger_px))}</b>, ${Math.round(next.trigger * 100)}% of the way, the stop moves to <b>${esc(pxf(next.sl_px))}</b>${nDone === 0 && (next.sl_px - p.entry) * sign >= 0 ? ', just past your entry' : ''}.`;
@@ -3053,7 +3253,29 @@ function renderLatestScan() {
 //  ACCOUNT VALUE  (equity from every guardian check; one series, no legend)
 // =====================================================================
 const EQ = { days: 7, hover: null };
+// Account value inside the net P&L card: today's figure, the 7-day change and a small line from the
+// guardian's equity log. Presentation mode shows the change in percent only, never the balance.
+function renderAcctMini() {
+  const el = $('#hh-acct'); if (!el) return;
+  const E = SYS.data && SYS.data.equity, all = ((E && E.points) || []).map(p => ({ eq: +p.eq, ts: new Date(p.t).getTime() })).filter(p => isFinite(p.eq) && isFinite(p.ts));
+  if (all.length < 2) { el.innerHTML = ''; return; }
+  let P = all.filter(p => p.ts >= Date.now() - 7 * 864e5);
+  if (P.length < 2) P = all.slice(-2);
+  const first = P[0], last = P[P.length - 1], chg = last.eq - first.eq, pct = first.eq ? chg / first.eq * 100 : 0;
+  const W = 360, Hh = 46, ys = P.map(p => p.eq), lo = Math.min(...ys), hi = Math.max(...ys), flat = hi - lo < 1e-9;
+  const x = t => (t - first.ts) / ((last.ts - first.ts) || 1) * W, y = v => flat ? Hh / 2 : 5 + (hi - v) / (hi - lo) * (Hh - 10);
+  const line = P.map((p, i) => `${i ? 'L' : 'M'}${x(p.ts).toFixed(1)} ${y(p.eq).toFixed(1)}`).join('');
+  const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '+');
+  const pctTxt = `${sg(pct)}${Math.abs(pct).toFixed(1)}%`, cls = chg > 0 ? 's-good' : chg < 0 ? 's-crit' : 'dim';
+  const big = PRIV ? pctTxt : usdCash(last.eq);
+  const side = PRIV ? 'change over 7 days' : `${sg(chg)}${usdCash(Math.abs(chg))} (${pctTxt})`;
+  el.innerHTML = `<div class="hh-lab">Account value <span>last 7 days</span></div>
+    <div class="hh-arow"><b class="hh-aval num ${PRIV ? cls : ''}">${esc(big)}</b><span class="${PRIV ? 'dim' : cls}">${esc(side)}</span></div>
+    <svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" role="img" aria-label="Account value over the last 7 days, ${esc(pctTxt)}">
+      <path d="${line}" fill="none" stroke="var(--amber)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+}
 function renderEquity() {
+  renderAcctMini();
   const box = $('#equity-box'); if (!box) return;
   const E = SYS.data && SYS.data.equity, all = (E && E.points) || [];
   if (all.length < 2) { box.innerHTML = all.length ? '' : `<h2>Account value</h2><div class="panel empty">No guardian checks logged yet. The chart fills in every 15 minutes.</div>`; return; }
@@ -3077,7 +3299,7 @@ function renderEquity() {
     if (open && st == null) st = i;
     if ((!open || i === P.length - 1) && st != null) { const a = X(P[st].ts), b = X(P[open ? i : Math.max(i - 1, st)].ts); bands += `<rect x="${a.toFixed(1)}" y="${m.t}" width="${Math.max(b - a, 2).toFixed(1)}" height="${H - m.t - m.b}" class="eq-band"/>`; st = null; } });
   const ticksY = [0, .25, .5, .75, 1].map(f => lo + f * (hi - lo));
-  const gy = ticksY.map(v => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="eq-grid"/><text x="${m.l - 6}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end" class="eq-ax">$${v.toFixed(v >= 1000 ? 0 : 1)}</text>`).join('');
+  const gy = ticksY.map(v => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="eq-grid"/><text x="${m.l - 6}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end" class="eq-ax">${PRIV ? '' : '$' + v.toFixed(v >= 1000 ? 0 : 1)}</text>`).join('');
   const nX = W < 520 ? 3 : 6, ticksX = Array.from({ length: nX }, (_, i) => x0 + (x1 - x0) * i / (nX - 1));
   const fmtX = t => { const d = new Date(t); return EQ.days <= 2 ? d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); };
   const gx = ticksX.map((t, i) => `<text x="${X(t).toFixed(1)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === nX - 1 ? 'end' : 'middle'}" class="eq-ax">${esc(fmtX(t))}</text>`).join('');
@@ -3239,7 +3461,7 @@ function renderWatchHist() {
   const dt = iso => iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '–';
   const maxW = Math.max(1, ...H.coins.map(c => c.watched));
   const envs = Object.entries(H.environments || {}).map(([k, v]) => `${k.replace('_', '-').toLowerCase()} ${v}`).join(', ');
-  const rows = H.coins.map(c => {
+  const WHN = 10, whAll = !!renderWatchHist.all, rows = H.coins.slice(0, whAll ? H.coins.length : WHN).map(c => {
     const dirs = Object.entries(c.directions || {}).sort((a, b) => b[1] - a[1]).map(([d, n]) => `${d.toLowerCase()}${Object.keys(c.directions).length > 1 ? ' ' + n : ''}`).join(' / ') || '–';
     return `<tr><td><b>${esc(c.coin.toUpperCase())}</b>${c.watching_now ? ' <span class="pill p-GOOD">now</span>' : ''}</td>
       <td class="n">${c.watched}<span class="dim small"> · ≈${days(c.watched)}</span></td>
@@ -3252,7 +3474,7 @@ function renderWatchHist() {
     <p class="small dim" style="margin-bottom:8px">Since ${dt(H.since)}: ${H.runs} scans (every 4 hours), AI scored setups in ${H.runs_with_ai}, ${H.entries} order(s) placed. Market: ${esc(envs || '–')}.
     <b>Watched</b> = scans the coin was on the watch list (≈ time watched). <b>Shortlisted</b> = scans where the screener rated it actionable or moderate. <b>Best / avg interest</b> = its highest and average screener score. <b>Orders</b> = setups the AI entered / setups it scored.</p>
     ${(() => { const J = SYS.data.trading.journal; return J ? `<p class="small dim" style="margin:-2px 0 8px">◆ Learning journal: <b>${J.decisions}</b> AI decision(s) recorded with full context (${J.entered} entered)${J.since ? ' since ' + esc(dt(J.since)) : ''} · settings versions tracked: ${J.settings_versions}${J.last_settings_change ? ' (last change ' + esc(dt(J.last_settings_change)) + ')' : ''}. See the Learning tab.</p>` : ''; })()}
-    <div class="panel"><div class="tw"><table><tr><th>Coin</th><th class="n">Watched</th><th></th><th class="n">Shortlisted</th><th class="n">Best interest</th><th class="n">Avg interest</th><th>Direction</th><th class="n">Longest run</th><th class="n">Orders</th><th>First seen</th><th>Last seen</th></tr>${rows}</table></div></div>`;
+    <div class="panel"><div class="tw"><table><tr><th>Coin</th><th class="n">Watched</th><th></th><th class="n">Shortlisted</th><th class="n">Best interest</th><th class="n">Avg interest</th><th>Direction</th><th class="n">Longest run</th><th class="n">Orders</th><th>First seen</th><th>Last seen</th></tr>${rows}</table></div>${H.coins.length > WHN ? `<button type="button" class="chip wh-all" onclick="renderWatchHist.all=${!whAll};renderWatchHist()">${whAll ? 'Show the first 10' : `Show all ${H.coins.length} coins`}</button>` : ''}</div>`;
 }
 
 
@@ -3491,6 +3713,12 @@ function sbDetail(R) {
   }
   return INFO[step] ? `<div class="sb-detail"><div class="sb-sub">${INFO[step]}</div></div>` : '';
 }
+// which clocks act on the account, e.g. "AI at :05, your routine at :20"
+function ovClocks(plans) {
+  const min = p => { const m = String((p && p.cron) || '').trim().split(/\s+/)[0]; return /^\d+$/.test(m) ? ':' + m.padStart(2, '0') : null; };
+  const ai = min((plans || []).find(p => p.kind === 'trading' && p.enabled)), dt = min((plans || []).find(p => p.kind === 'deterministic' && p.enabled));
+  return [ai && `AI at ${ai}`, dt && `your routine at ${dt}`].filter(Boolean).join(', ');
+}
 function ovFoldWire() {
   const f = $('#ov-fold'); if (!f || f.dataset.w) return; f.dataset.w = 1;
   try { if (localStorage.getItem('ov-fold') === '1') f.open = true; } catch (e) { /* closed by default */ }
@@ -3500,7 +3728,7 @@ function renderRUnit() {
   const el = $('#ov-runit'); if (!el) return;
   const u = ((SYS.data || {}).trading || {}).r_unit || {};
   const money = u.usd && u.equity
-    ? ` \u2014 about <b>$${u.usd.toFixed(2)}</b> for you now, ${u.pct}% of $${Math.round(u.equity)}`
+    ? ` \u2014 about <b>${PRIV ? u.pct + '% of the account' : '$' + u.usd.toFixed(2)}</b> for you now${PRIV ? '' : `, ${u.pct}% of $${Math.round(u.equity)}`}`
     : '';
   el.innerHTML = `Everything here is measured in <b>R</b>. One R is what a trade puts at risk${money}. `
     + `A trade that ends at <b>+2R</b> made twice what it risked; <b>\u22121R</b> lost all of it. `
@@ -3511,7 +3739,7 @@ function renderOverview(force) {
   ovFoldWire();
   const st = SYS.data; if (!st || (S.tab !== 'overview' && !force)) return;
   renderRUnit();
-  if (!OV.moved) { $('#ov-market').appendChild($('#pulse')); $('#ov-machine').appendChild($('#sys')); OV.moved = true; }
+  if (!OV.moved) { { const pu = $('#pulse'); if (pu) $('#ov-market').appendChild(pu); } $('#ov-machine').appendChild($('#sys')); OV.moved = true; }
   const TR = st.trading || {}, L = TR.last || {}, G = ovGood(TR), plans = st.plans || [];
   const gp = plans.find(p => p.kind === 'guardian'), tp = plans.find(p => p.kind === 'trading' && p.enabled);
   const sv = st.service || {}, g = st.guardian || {}, gg = ((g.last || {}).guardian) || {}, at = st.auto_trading || {};
@@ -3521,14 +3749,14 @@ function renderOverview(force) {
   const schedOk = viewer ? true : sv.running;
   const stat = (lvl, label, value, sub, id) => `<div class="hs lvl-${lvl}"><span class="hs-l"><i></i>${esc(label)}</span><b class="num" ${id ? `id="${id}"` : ''}>${esc(value)}</b><small>${sub}</small></div>`;
   const stats = [
-    stat(gg.breaker_tripped ? 'crit' : 'good', 'Account', eq != null ? '$' + fmt(eq, 2) : '–',
+    stat(gg.breaker_tripped ? 'crit' : 'good', 'Account', eq != null ? (PRIV ? '\u2022\u2022\u2022\u2022' : '$' + fmt(eq, 2)) : '–',
       `${P.length ? `${P.length} open trade${P.length > 1 ? 's' : ''}` : 'no open trades'}, ${gg.breaker_tripped ? '<span class="s-crit">breaker tripped</span>' : `24h ${ovSgn(gg.pnl_pct, 1)}%`}`, 'ov-eq'),
     stat(!gp ? 'off' : (g.state === 'good' && (gp.latest_report || {}).ok !== false) ? 'good' : 'warn', 'Guardian',
       !gp ? 'Not scheduled' : g.state === 'good' ? 'Watching stops' : 'Needs a look',
       gp ? `checked ${esc(hhmm((g.last || {}).mtime))}${gp.next_run ? `, next ${esc(hhmm(gp.next_run))}` : ''}` : 'stops only move when it runs'),
     stat(!schedOk ? 'crit' : at.state === 'live' ? 'good' : 'off', 'Auto-trading',
       !schedOk ? 'Scheduler stopped' : at.state === 'live' ? 'On' : 'Off',
-      tp && tp.next_run ? `next scan ${esc(hhmm(tp.next_run))}` : esc(at.text || '')),
+      ovClocks(plans) || esc(at.text || '')),
     stat(L.ok === false ? 'crit' : L.started ? 'good' : 'off', 'Last scan',
       L.ok === false ? 'Failed' : L.started ? 'OK' : '–',
       L.ok === false ? esc(((L.diag || {}).why || 'see machine details').slice(0, 90)) : L.started ? `${esc(hhmm(L.started))}, ${(L.coverage || {}).passed_filter ?? '–'} of ${(L.coverage || {}).universe ?? 60} coins passed` : 'no scan yet'),
@@ -3625,8 +3853,8 @@ function renderOverview(force) {
     const fact = (label, c2, value, sub) => `<div class="hs"><span class="hs-l">${label}</span><b class="${c2}">${value}</b><small>${sub}</small></div>`;
     $('#rd-facts').innerHTML = fact('Ready for the AI', act.length ? 'md-mid' : '', act.length, act.length ? esc(up(act)) : 'none this scan')
       + fact('Setting up', '', mod.length, mod.length ? esc(up(mod.slice(0, 4))) + (mod.length > 4 ? ' and more' : '') : 'none this scan')
-      + fact('On the watch list', '', wlN, 'kept between scans')
-      + fact('Next scan', '', tp && tp.next_run ? esc(hhmm(tp.next_run)) : '–', tp && tp.next_run ? esc(inMin(tp.next_run)) : 'not scheduled');
+      + fact('On the watch list', '', wlN, 'kept between scans');
+    $('#rd-facts').dataset.n = 3;
     $('#radar-top').className = `ov-card radar-top ${L.ok === false ? 'tone-bad' : hot ? 'tone-act' : ''}`; }
   // ---- coin panel (selected coin, or the closest one)
   if (!OV.sel || !coins.some(c => c.coin === OV.sel)) OV.sel = (act[0] || top[0] || coins[0] || {}).coin || null;
@@ -3659,8 +3887,6 @@ function renderOverview(force) {
     const both = bc.direction && bc.direction === ec.direction, stall = [bc.status, ec.status].includes('stalling');
     const fact = (label, c, value, sub) => `<div class="hs"><span class="hs-l">${label}</span><b class="${c}">${value}</b><small>${sub}</small></div>`;
     const facts = [];
-    if (lm != null) facts.push(fact('Today, live', 'md-' + cls(lm), esc(cap(ovWord(lm))), `${K.up} of the ${K.universe} most-traded up, typical coin ${ovSgn(K.median_chg, 1)}%`));
-    if (tr != null) facts.push(fact('Bigger trend', 'md-' + cls(tr), esc(cap(ovWord(tr))), `${both ? `BTC and ETH both ${way(bc.direction)}` : 'from the 4-hour charts'}${stall ? ', but stalling' : ''}`));
     if (chop != null) facts.push(fact('Choppiness', chop >= 60 ? 'md-dn' : chop >= 50 ? 'md-mid' : 'md-ok', `${fmt(chop, 0)}, ${chop >= 60 ? 'messy' : chop >= 50 ? 'getting choppy' : 'clean'}`, chop >= 60 ? 'clean breakouts are rare' : chop >= 50 ? 'coins need a clean breakout' : 'calm enough for trends to run'));
     const mj = (K.majors || []).slice(0, 2).map(m => `<span>${esc(m.coin)} <b class="num">${esc(m.px >= 1000 ? Math.round(m.px).toLocaleString() : fmt(m.px, m.px >= 10 ? 2 : 4))}</b> <i class="${m.chg >= 0 ? 's-good' : 's-crit'}">${ovSgn(m.chg, 1)}%</i></span>`).join('');
     if (mj) facts.push(`<div class="hs md-px"><span class="hs-l">Prices now</span>${mj}</div>`);
@@ -3688,7 +3914,7 @@ function renderOverview(force) {
   mtRender(tr, lm, (TR.pulse || []).filter(p => typeof p.score === 'number' && p.t).slice(-42), G);
   // ---- recent scans: a log, newest first
   const rr = TR.recent_runs || [], day = rr.filter(r => Date.now() - new Date(r.at) < 864e5);
-  { const tmS = t => new Date(t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }).replace(/\s?([AP])M/i, (m0, x) => x.toLowerCase() + 'm');
+  if ($('#scans-top')) { const tmS = t => new Date(t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }).replace(/\s?([AP])M/i, (m0, x) => x.toLowerCase() + 'm');
     const ordersOf = r => (r.decisions || []).filter(d => d.entered), nm = a2 => a2.map(x => String(x.coin || x).toUpperCase()).join(', ');
     const nF = day.filter(r => r.ok === false).length, nAi = day.filter(r => r.ai_ran).length, ordC = day.flatMap(ordersOf), n = day.length, sN = n === 1 ? 'scan' : 'scans';
     const h = !rr.length ? 'No scans recorded yet.' : !n ? 'No scans in the last day.'
@@ -3734,10 +3960,10 @@ function renderOverview(force) {
       const nProt = P.filter(p2 => p2.stop && (p2.protected || (p2.stop - p2.entry) * (p2.szi > 0 ? 1 : -1) >= 0)).length;
       const protSay = nProt === P.length ? (P.length === 1 ? 'It is <b class="s-good">protected</b>: the stop is past entry, so it can no longer lose.' : 'All of them are <b class="s-good">protected</b>: every stop is past entry.')
         : nProt ? `${nProt} of ${P.length} are protected, the rest are still <b class="s-warn">at risk</b>.` : (P.length === 1 ? 'It is still <b class="s-warn">at risk</b> until price reaches the first safety step.' : 'They are still <b class="s-warn">at risk</b> until price reaches the first safety step.');
-      sub = `${up(P)} ${P.length === 1 ? 'is' : 'are'} open at <b class="${totPnl >= 0 ? 's-good' : 's-crit'}">${totPnl >= 0 ? '+' : '−'}$${fmt(Math.abs(totPnl), 2)}</b>. ${protSay} The guardian checks every 15 minutes and moves the stop up as price nears the target.${moodSay ? ` ${moodSay}${chopSay}.` : ''}`; }
+      sub = `${up(P)} ${P.length === 1 ? 'is' : 'are'} open at <b class="${totPnl >= 0 ? 's-good' : 's-crit'}">${PRIV ? privPct(totPnl, true) : (totPnl >= 0 ? '+' : '−') + '$' + fmt(Math.abs(totPnl), 2)}</b>. ${protSay} The guardian checks every 15 minutes and moves the stop up as price nears the target.${moodSay ? ` ${moodSay}${chopSay}.` : ''}`; }
     else if (act.length) { h1 = `${act.length === 1 ? 'One setup' : act.length + ' setups'} passed every check.`; sub = `<b>${esc(up(act))}</b> ${act.length === 1 ? 'is' : 'are'} with the AI to score. It only places an order if the score and the reward-to-risk are good enough.`; }
     else { h1 = tr == null ? 'Waiting for the next scan.' : tr < -0.15 ? 'Waiting for a clean short.' : tr > 0.15 ? 'Waiting for a clean long.' : 'Standing aside.';
-      sub = `${moodSay ? `${moodSay}${chopSay}, so only a fresh, clean breakout gets through.` : 'No scan results yet.'}${top.length ? ` Closest right now: <b>${esc(up(top))}</b>.` : ''}`; }
+      sub = `${moodSay ? `${moodSay}${chopSay}, so only a fresh, clean breakout gets through.` : 'No scan results yet.'}`; }
 
     // today's scans on a midnight-to-midnight track
     const now = Date.now(), d0 = new Date(); d0.setHours(0, 0, 0, 0); const t0 = +d0, DAY = 864e5, fx = t => ovClamp((t - t0) / DAY) * 100;
@@ -3748,14 +3974,26 @@ function renderOverview(force) {
     if (tp && tp.next_run && schedOk) for (let t = +new Date(tp.next_run), i = 0; t < t0 + DAY && i < 24; t += step, i++) if (t > now) fut.push(t);
     const nextT = fut[0], word = { ok: 'scan ran, nothing passed', ai: 'the AI scored setups', ord: 'order placed', bad: 'scan failed' };
     const kinds = [...new Set(past.map(x => x.k))];
+    // your deterministic routine (its own clock, e.g. :20) as small ticks above the rail
+    const dp = plans.find(p => p.kind === 'deterministic' && p.enabled);
+    const dcron = String((dp && dp.cron) || '').trim().split(/\s+/);
+    const dmin = /^\d+$/.test(dcron[0] || '') ? +dcron[0] : null;
+    const dhrs = dmin === null ? [] : (dcron[1] || '').split(',').map(Number).filter(h => Number.isInteger(h) && h >= 0 && h < 24);
+    const dLast = dp && dp.last_run ? +new Date(dp.last_run) : 0, dBad = !!(dp && dp.last_result && dp.last_result !== 'success');
+    const dTicks = dhrs.map(h => t0 + h * 36e5 + dmin * 6e4).map(t => ({ t, k: t > now ? 'fut' : (dBad && Math.abs(t - dLast) < 10 * 6e4) ? 'bad' : 'ran' }));
+    const dNext = dp && dp.next_run && +new Date(dp.next_run) > now ? dp.next_run : null;
+    const soon = [nextT && tp && tp.next_run ? { t: +new Date(tp.next_run), iso: tp.next_run, w: 'AI scan' } : null,
+                  dNext ? { t: +new Date(dNext), iso: dNext, w: 'your routine' } : null].filter(Boolean).sort((a2, b2) => a2.t - b2.t)[0];
+    const nextSay = soon ? (/due/.test(inMin(soon.iso)) ? `next: ${soon.w} <b>due now</b>` : `next: ${soon.w} <b>${esc(inMin(soon.iso))}</b>`) : past.length ? 'no more scans today' : '';
     const dots = past.map((x, i) => `<i class="hd ${x.k}" style="left:${fx(x.t).toFixed(2)}%;--i:${i}" title="${esc(tm(x.t))}, ${word[x.k]}"></i><span class="ht" style="left:${fx(x.t).toFixed(2)}%">${esc(tm(x.t))}</span>`).join('')
-      + fut.map((t, i) => `<i class="hd fut ${i === 0 ? 'next' : ''}" style="left:${fx(t).toFixed(2)}%;--i:${past.length + i}"></i><span class="ht ${i === 0 ? 'next' : ''}" style="left:${fx(t).toFixed(2)}%">${esc(tm(t))}</span>`).join('');
+      + fut.map((t, i) => `<i class="hd fut ${i === 0 ? 'next' : ''}" style="left:${fx(t).toFixed(2)}%;--i:${past.length + i}"></i><span class="ht ${i === 0 ? 'next' : ''}" style="left:${fx(t).toFixed(2)}%">${esc(tm(t))}</span>`).join('')
+      + dTicks.map(x => `<i class="hdet ${x.k}" style="left:${fx(x.t).toFixed(2)}%" title="${esc(tm(x.t))}, your routine ${x.k === 'fut' ? 'still to come' : x.k === 'bad' ? 'failed' : 'ran'}"></i>`).join('');
     const nowPct = fx(now), flip = nowPct > 78;
-    const track = `<div class="h-day"><div class="h-dayh"><span>Today's scans</span><span>${nextT ? (/due/.test(inMin(tp.next_run)) ? 'next scan <b>due now</b>' : `next scan in <b>${esc(inMin(tp.next_run))}</b>`) : past.length ? 'no more scans today' : ''}</span></div>
+    const track = `<div class="h-day"><div class="h-dayh"><span>Today's scans</span><span>${nextSay}</span></div>
         <div class="h-track" role="img" aria-label="${past.length} scan${past.length === 1 ? '' : 's'} so far today${nextT ? ', next at ' + esc(tm(nextT)) : ''}">
           <div class="h-rail"><i style="width:${nowPct.toFixed(2)}%"></i></div>${dots}
           <div class="h-now" style="left:${nowPct.toFixed(2)}%"><i></i><span class="${flip ? 'flip' : ''}">now</span></div></div>
-        ${kinds.length ? `<div class="h-key">${kinds.map(k => `<span><i class="hd ${k}"></i>${word[k]}</span>`).join('')}${fut.length ? '<span><i class="hd fut"></i>still to come</span>' : ''}</div>` : ''}</div>`;
+        ${kinds.length ? `<div class="h-key">${kinds.map(k => `<span><i class="hd ${k}"></i>${word[k]}</span>`).join('')}${fut.length ? '<span><i class="hd fut"></i>still to come</span>' : ''}${dTicks.length ? `<span><i class="hdet"></i>your routine (:${String(dmin).padStart(2, '0')})</span>` : ''}</div>` : ''}</div>`;
 
     const mir = st.mirror, fresh = mir && mir.written_at ? `updated ${esc(hhmm(mir.written_at))}${mir.stale ? ', may be out of date' : ''}` : '';
     const hero = $('#ov-hero');
@@ -3766,7 +4004,7 @@ function renderOverview(force) {
       <p class="h-sub">${sub}</p>
       ${runHtml}${track}
       <div class="h-stats">${stats.join('')}</div></div>`;
-    if (eq != null) ovCount($('#ov-eq'), eq, v => '$' + fmt(v, 2)); }
+    if (eq != null && !PRIV) ovCount($('#ov-eq'), eq, v => '$' + fmt(v, 2)); }
   OV.counted = true;
 }
 // =====================================================================
@@ -3896,6 +4134,25 @@ function lnOrders() {
     <p class="dim">From Ataria's own trading log, matched to each decision by coin and time. A rejected order never
       existed on the exchange, so the pretend position above still followed it \u2014 that is the lab measuring the
       plan, not the trade.</p></div>`;
+}
+// Orders the AI decided to place that Ataria's own checks stopped before they reached Hyperliquid.
+// Folded at the foot of Your trades, and only there when there is at least one. Refetched every 10 minutes.
+let REJ_AT = 0;
+async function renderRej() {
+  const box = $('#h-rej'); if (!box) return;
+  if (!L.data || Date.now() - REJ_AT > 600000) {
+    const r = await callSkill('learning_data');
+    if (r && r.success && r.result) { L.data = r.result; REJ_AT = Date.now(); }
+  }
+  const O = (L.data || {}).orders;
+  if (!O || !O.rejected) { box.innerHTML = ''; return; }
+  const day = s => { try { return new Date(s).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); } catch (e) { return ''; } };
+  const rows = (O.why || []).map(w => `<li><b>${esc(w.coin)}</b>${w.at ? `, ${esc(day(w.at))}` : ''}: ${esc(w.why || 'no reason recorded')}</li>`).join('');
+  box.innerHTML = wlFold('rej', 'Orders the exchange never saw', `${O.rejected} of ${O.meant_to_enter} AI orders stopped by Ataria's own checks`,
+    `<div class="panel ln-rej">
+      ${rows ? `<ul class="ln-why">${rows}</ul>` : ''}
+      ${O.unrecorded ? `<p class="dim">Ataria's trading log was repaired on ${esc(day(O.fix))}. Before that it kept only orders its own checks stopped, so ${O.unrecorded} older decision${O.unrecorded === 1 ? ' has' : 's have'} no record either way.</p>` : ''}
+      <p class="dim">From Ataria's own trading log, matched to each AI decision by coin and time. A rejected order never reached Hyperliquid, so it is not in your trades above.</p></div>`);
 }
 const andJoin = a => a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 function renderLearn() {
@@ -4104,8 +4361,8 @@ function wcTicket(d) {
       ${row(10, 'SL Price', t.sl, { cls: 'crit' })}
     </div>
     ${t.size ? `<div class="wc-sz"><span class="wc-szl">Size to enter</span>
-      <button type="button" class="wc-szb" data-copy="${esc(t.size)}" onclick="wcCopy(this)"><b>${t.pct}%</b> <span class="wc-szn">${esc(t.size)}</span> <small>risks $${fmt(t.risk_usd, 2)}</small></button>
-      ${t.alt ? `<button type="button" class="wc-szb" data-copy="${esc(t.alt.size)}" onclick="wcCopy(this)"><b>${t.alt.pct}%</b> <span class="wc-szn">${esc(t.alt.size)}</span> <small>risks $${fmt(t.alt.risk_usd, 2)}</small></button>` : ''}
+      <button type="button" class="wc-szb" data-copy="${esc(t.size)}" onclick="wcCopy(this)"><b>${t.pct}%</b> <span class="wc-szn">${esc(t.size)}</span> <small>risks ${cash2(t.risk_usd)}</small></button>
+      ${t.alt ? `<button type="button" class="wc-szb" data-copy="${esc(t.alt.size)}" onclick="wcCopy(this)"><b>${t.alt.pct}%</b> <span class="wc-szn">${esc(t.alt.size)}</span> <small>risks ${cash2(t.alt.risk_usd)}</small></button>` : ''}
     </div>` : ''}
     <div class="wc-sz"><span class="wc-szl">Ask Ainara to place it</span>
       <button type="button" class="wc-szb" data-copy="${esc(wcOrderText(d)).replace(/\n/g, '&#10;')}" onclick="wcCopy(this)">at <b>${t.pct}%</b></button>
@@ -4139,11 +4396,11 @@ document.addEventListener('toggle', e => {
   try { const v = JSON.parse(localStorage.getItem('lab.folds') || '{}');
         v[d.dataset.fold] = d.open; localStorage.setItem('lab.folds', JSON.stringify(v)); } catch (err) {}
 }, true);
-const wUsd = v => v === null || v === undefined ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + '$' + Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const wUsd = v => v === null || v === undefined ? '–' : PRIV ? privPct(v, true) : (v > 0 ? '+' : v < 0 ? '−' : '') + '$' + Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const wCls = v => v > 0 ? 's-good' : v < 0 ? 's-crit' : '';
 const wlR = v => v === null || v === undefined ? '' : (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v), 1) + 'R';
 const wlPx = v => v === null || v === undefined ? '–' : +v >= 10000 ? fmt(Math.round(+v), 0) : +v >= 1000 ? fmt(+v, 1) : wcPx(v);
-const wl$ = v => v === null || v === undefined ? '–' : '$' + Math.abs(+v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const wl$ = v => v === null || v === undefined ? '–' : PRIV ? privPct(Math.abs(+v)) : '$' + Math.abs(+v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const wlLs = d => ((d.res || {}).ladder || {}).status;
 const wlOpen = d => wlLs(d) ? wlLs(d) === 'open' : d.status === 'open';
 const wlKey = d => `${d.t0}-${d.coin}-${d.dir}`;
@@ -4183,7 +4440,7 @@ function wlTrack(d, mode) {
   const p = v => Math.max(0, Math.min(100, (v + 1) / (1 + rr) * 100));
   const rp = Math.abs(d.entry - d.stop) || 1, toR = px => (long ? 1 : -1) * (px - d.entry) / rp;
   const has = v => v !== null && v !== undefined;
-  const span = r.fill_ms && has(r.mfe_r) && has(r.mae_r) ? `<i class="wl-span" style="left:${p(-r.mae_r)}%;right:${100 - p(r.mfe_r)}%"></i>` : '';
+  const wy = wlWay(d), span = r.fill_ms && wy ? `<i class="wl-span" style="left:${p(wy.w)}%;right:${100 - p(wy.b)}%"></i>` : '';
   const rungs = (R.ladder || []).map(l => `<i class="wl-rung${has(lad.level) && lad.level >= l.trigger - 1e-9 ? ' on' : ''}" style="left:${p(l.trigger * rr)}%"></i>`).join('');
   const ls = has(lad.level) && has(lad.stop) ? `<i class="wl-lstop" style="left:${p(toR(lad.stop))}%"></i>` : '';
   const at = mode === 'live' ? d.drift_r : (has(lad.r) && lad.status ? lad.r : r.r), pos = has(at) ? p(at) : null;
@@ -4194,6 +4451,32 @@ function wlTrack(d, mode) {
     <div class="wl-labs" style="--e:${p(0)}%"><span class="s-crit">Stop<b>${esc(wlPx(d.stop))}</b></span><span class="wl-le">Entry<b>${esc(wlPx(d.entry))}</b></span><span class="s-good">Target<b>${esc(wlPx(d.target))}</b></span></div>
   </div>`;
 }
+// Best and worst excursion, in R, between entry and the LADDER's exit (or now, if open).
+// res.mfe_r / mae_r belong to the fixed-stop version, which keeps running after an early or
+// raised-stop exit -- so on their own they can describe prices the ladder position never held
+// through. The stored path is candle-end stamped, hence one candle past the exit is included.
+function wlWay(d) {
+  const r = d.res || {}, lad = r.ladder || {}, p = d.path, end = lad.exit_ms || null;
+  if (p && p.t && Array.isArray(p.ts) && Array.isArray(p.hi) && Array.isArray(p.lo)) {
+    let b = null, w = null;
+    for (let i = 0; i < p.ts.length; i++) {
+      if (end && p.t + p.ts[i] * 60000 > end + 900000) break;
+      const h = p.hi[i], l = p.lo[i];
+      if (h !== null && h !== undefined) b = b === null ? h : Math.max(b, h);
+      if (l !== null && l !== undefined) w = w === null ? l : Math.min(w, l);
+    }
+    if (b !== null && w !== null) return { b, w, exact: true, end };
+  }
+  if (r.mfe_r === null || r.mfe_r === undefined) return null;
+  return { b: r.mfe_r, w: -Math.abs(r.mae_r || 0), exact: !end || end === r.exit_ms, end };
+}
+function wlWayTxt(d) {
+  const y = wlWay(d);
+  if (!y) return '';
+  const span = `best ${wlR(y.b)}, worst ${wlR(y.w)}`;
+  if (!y.exact) return `${span} while the fixed version ran`;
+  return `${span} ${y.end ? 'before it closed' : 'so far'}`;
+}
 // what each rule made of a position: a short label, the dollars and the R
 function wlRes(d, which) {
   const r = d.res || {}, u = d.usd || {}, lad = r.ladder || {};
@@ -4202,7 +4485,7 @@ function wlRes(d, which) {
     return { name: 'Fixed rule, no ladder', v, r: r.r, open: st === 'open', txt: st === 'tp' ? 'Target hit' : st === 'sl' ? 'Stop hit' : st === 'expired' ? 'Expired' : r.fill_ms ? 'Running' : 'Waiting to fill' };
   }
   const st = lad.status, v = st ? u.ladder : null;
-  return { name: 'With the ladder', v, r: lad.r, open: st === 'open', txt: !st ? 'Not worked out' : st === 'tp' ? 'Target hit' : st === 'sl' ? 'Stop hit' : st === 'ladder' ? 'Raised stop hit' : st === 'expired' ? 'Expired' : lad.level ? 'Running, stop raised' : 'Running' };
+  return { name: 'With the ladder', v, r: lad.r, open: st === 'open', txt: !st ? 'Not worked out' : st === 'tp' ? 'Target hit' : st === 'sl' ? (lad.early ? 'Closed early' : 'Stop hit') : st === 'ladder' ? 'Raised stop hit' : st === 'expired' ? 'Expired' : lad.level ? 'Running, stop raised' : 'Running' };
 }
 const wlChipRes = (x, quiet) => `<span class="wl-res${quiet ? ' quiet' : ''}"><small>${x.name}</small><b class="${wCls(x.v)}">${x.v === null || x.v === undefined ? '–' : wUsd(x.v)}</b><em>${esc(x.txt)}${x.r === null || x.r === undefined ? '' : ' · ' + wlR(x.r)}</em></span>`;
 // the order this position would have been, and what it came to
@@ -4210,7 +4493,7 @@ function wlDetail(d, noTrack) {
   const t = d.ticket, u = d.usd || {}, r = d.res || {}, lad = r.ladder || {}, long = d.dir === 'LONG';
   if (!t) return `<div class="wl-detail">${wlTrack(d, wlOpen(d) ? 'live' : 'done')}</div>`;
   const f = (l, v, sub, cls) => `<div><span>${l}</span><b class="${cls || ''}">${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
-  const ladTxt = !lad.status ? '' : lad.status === 'tp' ? 'reached the target' : lad.status === 'sl' ? 'stopped at the original stop'
+  const ladTxt = !lad.status ? '' : lad.status === 'tp' ? 'reached the target' : lad.status === 'sl' ? (lad.early ? 'closed early by the guardian, near the stop but before it' : 'stopped at the original stop')
     : lad.status === 'ladder' ? `stopped at the raised stop, ${esc(wcPx(lad.stop))}` : lad.status === 'expired' ? 'expired' : `still running${lad.level ? ', stop raised to ' + esc(wcPx(lad.stop)) : ''}`;
   const fx = wlRes(d, 'fixed'), lx = wlRes(d, 'ladder');
   return `<div class="wl-detail">
@@ -4227,7 +4510,7 @@ function wlDetail(d, noTrack) {
       <div><h4>What it came to</h4><div class="wl-g">
         ${f('With the ladder', lx.v === null || lx.v === undefined ? '–' : lx.open ? `${wUsd(lx.v)} so far` : wUsd(lx.v), `${ladTxt}${ladTxt ? ', ' : ''}after about ${wl$(u.fees || 0)} in fees`, wCls(lx.v))}
         ${f('Entered', wlWhen(r.fill_ms), r.fill_ms ? '' : 'not filled yet')}
-        ${f('Closed', wlOpen(d) ? 'Still open' : (lad.exit_ms || r.exit_ms) ? wlWhen(lad.exit_ms || r.exit_ms) : '–', has2(r.mfe_r) ? `best ${wlR(r.mfe_r)}, worst ${wlR(-Math.abs(r.mae_r || 0))} on the way` : '')}
+        ${f('Closed', wlOpen(d) ? 'Still open' : (lad.exit_ms || r.exit_ms) ? wlWhen(lad.exit_ms || r.exit_ms) : '–', wlWayTxt(d))}
       </div></div>
     </div>
     ${wlSaw(d)}
@@ -4266,12 +4549,41 @@ function wlRun(d) {
     <div id="wl-d-${esc(k)}" class="wl-dwrap${open ? '' : ' hidden'}">${wlDetail(d, true)}</div>
   </div>`;
 }
+// A folded section on Skipped coins that remembers whether it was left open, so the
+// two-minute refresh never closes it under you. Storage is a convenience: without it, folds start closed.
+function wlFoldOpen(key) { try { return JSON.parse(localStorage.getItem('wl-folds') || '[]').includes(key); } catch (e) { return false; } }
+function wlFold(key, title, sub, body) {
+  if (!body) return '';
+  return `<details class="wl-det wl-fold" data-wlf="${key}"${wlFoldOpen(key) ? ' open' : ''}><summary><span>${title}</span>${sub ? `<small>${sub}</small>` : ''}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></summary><div class="wl-fb">${body}</div></details>`;
+}
+document.addEventListener('toggle', e => {
+  const d = e.target; if (!d || !d.dataset || !d.dataset.wlf) return;
+  try { const s = new Set(JSON.parse(localStorage.getItem('wl-folds') || '[]')); d.open ? s.add(d.dataset.wlf) : s.delete(d.dataset.wlf);
+    localStorage.setItem('wl-folds', JSON.stringify([...s])); } catch (err) { /* not kept */ }
+}, true);
+// Can a running position still lose? Where its stop sits against the entry, in R: the ladder's stop when
+// the ladder manages it, otherwise the original one. Finished positions get nothing; their row says how they closed.
+function wlProt(d) {
+  if (!wlOpen(d)) return '';
+  const lad = (d.res || {}).ladder || {}, long = d.dir === 'LONG', risk = Math.abs((d.entry || 0) - (d.stop || 0));
+  if (!risk) return '';
+  const st = wlLs(d) && typeof lad.stop === 'number' ? lad.stop : d.stop;
+  const lock = (long ? 1 : -1) * (st - d.entry) / risk;
+  const r = (lock > 0 ? '+' : lock < 0 ? '−' : '') + Math.abs(lock).toFixed(2) + 'R';
+  const k = lock >= 0.05 ? 'safe' : lock > -0.05 ? 'even' : 'risk';
+  const [t, s, why] = k === 'safe' ? ['Protected', `locks ${r}`, 'The stop is past entry: if it is hit, this position still closes in profit.']
+    : k === 'even' ? ['Break-even', 'stop at entry', 'The stop sits at entry: if it is hit, this position closes about flat.']
+    : ['At risk', `stop ${r}`, 'The stop is still on the loss side of entry: if it is hit, this position loses.'];
+  return `<span class="wl-prot ${k}" title="${why}"><b>${t}</b><small>${s}</small></span>`;
+}
+// the two rules gave the same result (same dollars and R, both open or both closed): one chip is enough
+const wlSame = (a, b) => [a.v, b.v, a.r, b.r].every(x => x !== null && x !== undefined) && Math.abs(a.v - b.v) < 0.005 && Math.abs(a.r - b.r) < 0.005 && !!a.open === !!b.open;
 function wlDone(d) {
   const long = d.dir === 'LONG', k = wlKey(d), open = W.open.has(k), fx = wlRes(d, 'fixed'), lx = wlRes(d, 'ladder');
   return `<div class="wl-item"><button class="wl-row" data-k="${esc(k)}" aria-expanded="${open}" aria-controls="wl-d-${esc(k)}" onclick="wlToggle(this)">
       <span class="wl-id"><b>${esc(d.coin)}</b><span class="wl-chip ${long ? 'long' : 'short'}">${long ? 'Long' : 'Short'}</span></span>
-      <span class="wl-rmeta"><span>${esc(lnWhen(d.at))}${d.past ? ', past scan' : ''}</span><span>interest ${fmt(d.interest, 1)}${(d.blocked_by || []).length ? ' · ' + (d.blocked_by || []).map(esc).join(', ') : ''}</span></span>
-      ${wlChipRes(wlLs(d) ? lx : fx)}${wlLs(d) ? wlChipRes(fx, true) : '<span></span>'}
+      <span class="wl-mid"><span class="wl-rmeta"><span>${esc(lnWhen(d.at))}${d.past ? ', past scan' : ''}</span><span>interest ${fmt(d.interest, 1)}${(d.blocked_by || []).length ? ' · ' + (d.blocked_by || []).map(esc).join(', ') : ''}</span></span>${wlProt(d)}</span>
+      ${wlLs(d) && !wlSame(lx, fx) ? wlChipRes(lx) + wlChipRes(fx, true) : wlChipRes(wlLs(d) ? Object.assign({}, lx, { name: 'Ladder and fixed rule' }) : fx) + '<span></span>'}
       <svg class="wl-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>
     </button>
     <div id="wl-d-${esc(k)}" class="wl-dwrap${open ? '' : ' hidden'}">${wlDetail(d)}</div></div>`;
@@ -4295,7 +4607,7 @@ function wlChart(P, L) {
   const day = ms => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
   const fin = s => s.length ? wUsd(s[s.length - 1].n) : 'no result yet';
   return `<svg class="wl-chart" viewBox="0 0 ${Wd} ${H}" role="img" aria-label="Running total in dollars after fees since ${day(tA)}. With the guardian ladder: ${fin(l)}.">
-    ${grid}<line class="wl-zero" x1="${pl}" x2="${Wd - pr}" y1="${y(0)}" y2="${y(0)}"/><text class="wl-axis" text-anchor="end" x="${pl - 7}" y="${y(0) + 4}">$0</text>
+    ${grid}<line class="wl-zero" x1="${pl}" x2="${Wd - pr}" y1="${y(0)}" y2="${y(0)}"/><text class="wl-axis" text-anchor="end" x="${pl - 7}" y="${y(0) + 4}">${PRIV ? '0%' : '$0'}</text>
     ${line(c, 'fx')}${line(l, 'ld')}${end(c, eA, yA, 'fx')}${end(l, eB, yB, 'ld')}
     <text class="wl-axis" x="${pl}" y="${H - 6}">${day(tA)}</text><text class="wl-axis" text-anchor="end" x="${Wd - pr}" y="${H - 6}">now</text></svg>`;
 }
@@ -4398,24 +4710,28 @@ function wlSaw(d) {
   </div></div>`;
 }
 // ---- every position the lab has followed, as a table to sort, filter and download
-const WH = { note: '', score: 'all', dir: 'all', res: 'all', coin: '', sort: 't0', desc: true, shown: 25 };
+const WH = { note: '', score: 'all', dir: 'all', res: 'all', coin: '', mood: '', cbias: '', group: 'off', sort: 't0', desc: true, shown: 25 };
 const whDone = s => s === 'tp' || s === 'sl' || s === 'ladder' || s === 'expired';
 // a row's result as it would really have been traded: with the ladder, or the fixed rule for old rows without one
 const whR = h => h.ls ? (whDone(h.ls) ? h.lr : null) : (whDone(h.status) ? h.r : null);
 const whUsd = h => h.ls ? (whDone(h.ls) ? h.lusd : null) : (whDone(h.status) ? h.usd : null);
-const whEnd = h => { const s = h.ls || h.status; return s === 'tp' ? 'target' : s === 'sl' ? 'stop' : s === 'ladder' ? 'raised stop' : s === 'expired' ? 'expired' : 'running'; };
+const whEnd = h => { const s = h.ls || h.status; return s === 'tp' ? 'target' : s === 'sl' ? (h.ls === 'sl' && h.learly ? 'closed early' : 'stop') : s === 'ladder' ? 'raised stop' : s === 'expired' ? 'expired' : 'running'; };
 const whM = k => h => (h.m || {})[k];
+// the key columns show by default; "Show all measurements" adds what the screener measured (remembered per browser)
 const WH_COLS = [
-  { k: 'coin', label: 'Coin', get: h => h.coin, txt: true },
-  { k: 'dir', label: 'Side', get: h => h.dir === 'LONG' ? 'long' : 'short', txt: true },
-  { k: 't0', label: 'Scanned', get: h => h.t0, show: h => esc(lnWhen(h.at)), csv: h => h.at },
-  { k: 'interest', label: 'Interest', get: h => h.interest, dp: 1 },
-  { k: 'lr', label: 'Result (R)', get: whR, show: h => { const v = whR(h); return v === null || v === undefined ? '<span class="dim">running</span>' : `<b class="${wCls(v)}">${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}</b>`; }, dp: 2 },
-  { k: 'lusd', label: 'Result ($)', get: whUsd, show: h => { const v = whUsd(h); return v === null || v === undefined ? '–' : `<span class="${wCls(v)}">${wUsd(v)}</span>`; }, dp: 2 },
-  { k: 'end', label: 'Closed at', get: whEnd, txt: true },
-  { k: 'mfe', label: 'Best (R)', get: h => h.mfe, dp: 1, sign: true },
-  { k: 'mae', label: 'Worst (R)', get: h => h.mae === null || h.mae === undefined ? null : -Math.abs(h.mae), dp: 1, sign: true },
-  { k: 'blocked', label: 'Held back by', get: h => h.blocked, txt: true },
+  { k: 'coin', label: 'Coin', get: h => h.coin, txt: true, key: true },
+  { k: 'dir', label: 'Side', get: h => h.dir === 'LONG' ? 'long' : 'short', txt: true, key: true },
+  { k: 't0', label: 'Scanned', get: h => h.t0, show: h => esc(lnWhen(h.at)), csv: h => h.at, key: true },
+  { k: 'interest', label: 'Interest', get: h => h.interest, dp: 1, key: true },
+  { k: 'chg24', label: '24h %', get: whM('chg24'), dp: 1, sign: true, key: true },
+  { k: 'mood', label: 'Market', get: h => { const w = ovWord((h.mr || {}).bias); return w === '–' ? null : w; }, txt: true, key: true },
+  { k: 'bias', label: '4h bias', get: h => (h.m || {}).bias ? `${h.m.bias}${h.m.bias_conf !== undefined ? ' ' + Math.round(h.m.bias_conf) + '%' : ''}` : null, txt: true, key: true },
+  { k: 'lr', label: 'Result (R)', get: whR, show: h => { const v = whR(h); return v === null || v === undefined ? '<span class="dim">running</span>' : `<b class="${wCls(v)}">${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}</b>`; }, dp: 2, key: true },
+  { k: 'lusd', label: 'Result ($)', get: whUsd, show: h => { const v = whUsd(h); return v === null || v === undefined ? '–' : `<span class="${wCls(v)}">${wUsd(v)}</span>`; }, dp: 2, key: true },
+  { k: 'end', label: 'Closed at', get: whEnd, txt: true, key: true },
+  { k: 'mfe', label: 'Best (R)', get: h => h.mfe, dp: 1, sign: true, key: true },
+  { k: 'mae', label: 'Worst (R)', get: h => h.mae === null || h.mae === undefined ? null : -Math.abs(h.mae), dp: 1, sign: true, key: true },
+  { k: 'blocked', label: 'Held back by', get: h => h.blocked, txt: true, key: true },
   { k: 'rsi', label: 'RSI', get: whM('rsi'), dp: 0 },
   { k: 'adx', label: 'ADX', get: whM('adx'), dp: 0 },
   { k: 'chop', label: 'Chop', get: whM('chop'), dp: 0 },
@@ -4424,19 +4740,19 @@ const WH_COLS = [
   { k: 'aex_atr', label: 'Adverse move (ATR)', get: whM('aex_atr'), dp: 2 },
   { k: 'er', label: 'Efficiency', get: whM('er'), dp: 2 },
   { k: 'range_atr', label: 'Range/ATR', get: whM('range_atr'), dp: 1 },
-  { k: 'bias', label: '4h bias', get: h => (h.m || {}).bias ? `${h.m.bias}${h.m.bias_conf !== undefined ? ' ' + Math.round(h.m.bias_conf) + '%' : ''}` : null, txt: true },
   { k: 'macd', label: 'MACD', get: whM('macd'), txt: true },
   { k: 'vol_x', label: 'Volume ×', get: whM('vol_x'), dp: 1 },
   { k: 'atr_pct', label: 'ATR %', get: whM('atr_pct'), dp: 1 },
   { k: 'funding', label: 'Funding %', get: whM('funding'), dp: 4, sign: true },
   { k: 'oi_mcap', label: 'OI/MCap %', get: whM('oi_mcap'), dp: 1 },
-  { k: 'chg24', label: '24h %', get: whM('chg24'), dp: 1, sign: true },
   { k: 'regime', label: 'Regime', get: whM('regime'), txt: true },
   { k: 'tier', label: 'Tier', get: h => h.tier ? String(h.tier).replace(/_/g, ' ') : null, txt: true },
 ];
+let WH_ALL = false; try { WH_ALL = localStorage.getItem('wh-all') === '1'; } catch (e) { /* not kept */ }
+const whCols = () => WH_ALL ? WH_COLS : WH_COLS.filter(c => c.key);
 function whRows() {
   const H = (W.data && W.data.history) || [], min = (W.data.rule || {}).min_interest || 10;
-  return H.filter(h => (WH.score === 'all' || (h.interest || 0) >= min) && (WH.dir === 'all' || h.dir === WH.dir) && (!WH.coin || h.coin === WH.coin)
+  return H.filter(h => (WH.score === 'all' || (h.interest || 0) >= min) && (WH.dir === 'all' || h.dir === WH.dir) && (!WH.coin || h.coin === WH.coin) && (!WH.mood || ovWord((h.mr || {}).bias) === WH.mood) && (!WH.cbias || ((h.m || {}).bias || '') === WH.cbias)
     && (WH.res === 'all' || (WH.res === 'run' ? whR(h) === null || whR(h) === undefined : WH.res === 'win' ? whR(h) > 0 : whR(h) <= 0 && whR(h) !== null && whR(h) !== undefined)));
 }
 function whSorted() {
@@ -4451,6 +4767,26 @@ function whCell(c, h) {
   if (c.txt) return esc(String(v));
   return `${c.sign && v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(c.dp ?? 1)}`;
 }
+// one table row per position; with "By scan", positions come grouped under the scan they came from
+function whRow(h) { return `<tr>${whCols().map((c, i) => i === 0 ? `<th scope="row">${esc(h.coin)}</th>` : `<td class="${c.txt ? 't' : ''}">${whCell(c, h)}</td>`).join('')}</tr>`; }
+function whBody(rows) {
+  if (WH.group !== 'scan') return rows.slice(0, WH.shown).map(whRow).join('');
+  const g = new Map();
+  for (const h of rows) { if (!g.has(h.t0)) g.set(h.t0, []); g.get(h.t0).push(h); }
+  const B = new Map((((W.data || {}).batches || {}).batches || []).map(b => [b.t0, b]));
+  const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R';
+  let out = '', shown = 0;
+  for (const [t0, hs] of [...g.entries()].sort((a, b) => b[0] - a[0])) {
+    if (shown >= WH.shown) break;
+    const fin = hs.map(whR).filter(v => v !== null && v !== undefined), avg = fin.length ? fin.reduce((a, v) => a + v, 0) / fin.length : null;
+    const wins = fin.filter(v => v > 0).length, run = hs.length - fin.length, b = B.get(t0);
+    const together = b && b.peak ? `, ${b.peak} of ${b.n} above entry at once ${fmt(b.peak_h, 0)} h after the scan` : '';
+    out += `<tr class="wh-grp"><td class="t" colspan="${whCols().length}"><b>${esc(lnWhen(hs[0].at))}</b><span>${hs.length} position${hs.length === 1 ? '' : 's'}${run ? `, ${run} running` : ''}${avg !== null ? `, average <b class="${wCls(avg)}">${sg(avg)}</b>, ${wins} of ${fin.length} in profit` : ''}${together}</span></td></tr>`
+      + hs.map(whRow).join('');
+    shown += hs.length;
+  }
+  return out;
+}
 function wlHist() {
   const H = (W.data && W.data.history) || [];
   if (!H.length) return `<div class="wl-card wl-empty">The full table appears once the lab on the mini PC has been updated and has followed its first position.</div>`;
@@ -4463,15 +4799,19 @@ function wlHist() {
       ${seg('score', [['all', 'Any interest'], ['min', `Interest ${fmt(min, 0)}+`]])}
       ${seg('dir', [['all', 'Both sides'], ['LONG', 'Long'], ['SHORT', 'Short']])}
       ${seg('res', [['all', 'Any result'], ['win', 'Profit'], ['loss', 'Loss'], ['run', 'Running']])}
+      ${seg('group', [['off', 'Every row'], ['scan', 'By scan']])}
       <label class="wh-sel"><span>Coin</span><select id="wh-coin"><option value="">All coins</option>${coins.map(c => `<option${WH.coin === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+      <label class="wh-sel"><span>Market</span><select id="wh-mood"><option value="">Any mood</option>${['strongly bearish', 'bearish', 'neutral', 'bullish', 'strongly bullish'].map(w => { const n = H.filter(h => ovWord((h.mr || {}).bias) === w).length; return n ? `<option value="${w}"${WH.mood === w ? ' selected' : ''}>${w[0].toUpperCase() + w.slice(1)} (${n})</option>` : ''; }).join('')}</select></label>
+      <label class="wh-sel"><span>Coin's 4h trend</span><select id="wh-cbias"><option value="">Any trend</option>${['bearish', 'neutral', 'bullish'].map(w => { const n = H.filter(h => ((h.m || {}).bias || '') === w).length; return n ? `<option value="${w}"${WH.cbias === w ? ' selected' : ''}>${w[0].toUpperCase() + w.slice(1)} (${n})</option>` : ''; }).join('')}</select></label>
+      <button type="button" class="wl-more wh-dl" id="wh-cols" aria-pressed="${WH_ALL}">${WH_ALL ? 'Fewer columns' : 'Show all measurements'}</button>
       <button type="button" class="wl-more wh-dl" id="wh-dl"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v6.5M3 5.5 6 8.5l3-3M2 10.5h8"/></svg>Download CSV</button>
     </div>
     <p class="wh-note" id="wh-note" role="status">${esc(WH.note || '')}</p>
     <p class="wh-sum" aria-live="polite"><b>${rows.length}</b>${rows.length === H.length ? ' positions followed' : ` of ${H.length} followed positions match these filters`}${fin.length ? `. ${fin.length} finished: average <b class="${wCls(avg)}">${sg(avg)}</b>, total <b class="${wCls(sum)}">${sg(sum)}</b>, ${wins} in profit (${fmt(100 * wins / fin.length, 0)}%).` : '. None of these has finished yet.'}</p>
-    <div class="wh-scroll" tabindex="0" role="region" aria-label="Every followed position, scroll sideways for the screener's measurements"><table class="wh-t"><thead><tr>${WH_COLS.map(c => `<th scope="col" class="${c.txt ? 't' : ''}" aria-sort="${WH.sort === c.k ? (WH.desc ? 'descending' : 'ascending') : 'none'}"><button type="button" data-sort="${c.k}">${c.label}${WH.sort === c.k ? `<i>${WH.desc ? '↓' : '↑'}</i>` : ''}</button></th>`).join('')}</tr></thead>
-      <tbody>${rows.slice(0, WH.shown).map(h => `<tr>${WH_COLS.map((c, i) => i === 0 ? `<th scope="row">${esc(h.coin)}</th>` : `<td class="${c.txt ? 't' : ''}">${whCell(c, h)}</td>`).join('')}</tr>`).join('') || `<tr><td class="t" colspan="${WH_COLS.length}">No position matches these filters.</td></tr>`}</tbody></table></div>
+    <div class="wh-scroll" tabindex="0" role="region" aria-label="Every followed position, scroll sideways for the screener's measurements"><table class="wh-t"><thead><tr>${whCols().map(c => `<th scope="col" class="${c.txt ? 't' : ''}" aria-sort="${WH.sort === c.k ? (WH.desc ? 'descending' : 'ascending') : 'none'}"><button type="button" data-sort="${c.k}">${PRIV && c.k === 'lusd' ? 'Result (%)' : c.label}${WH.sort === c.k ? `<i>${WH.desc ? '↓' : '↑'}</i>` : ''}</button></th>`).join('')}</tr></thead>
+      <tbody>${whBody(rows) || `<tr><td class="t" colspan="${whCols().length}">No position matches these filters.</td></tr>`}</tbody></table></div>
     ${rows.length > WH.shown ? `<button type="button" class="wl-more solo" id="wh-more">Show ${Math.min(50, rows.length - WH.shown)} more</button>` : ''}
-    <p class="wl-small">Results are with the guardian ladder, in R (1R is the amount risked) and in dollars at today's balance. Tap a column heading to sort. The download holds the rows the filters show, with every measurement and both rules' results. Pretend positions from a fixed rule: a record of what happened, not advice.</p></div>`;
+    <p class="wl-small">Results are with the guardian ladder, in R (1R is the amount risked) and in dollars at today's balance. Tap a column heading to sort. "Show all measurements" adds what the screener measured (RSI, ADX, chop and the rest). The download holds the rows the filters show, with every measurement and both rules' results. Pretend positions from a fixed rule: a record of what happened, not advice.</p></div>`;
 }
 // Inside Ainara's own panel a page can't hand a file to the browser, so the skill writes it to Downloads and says where.
 async function whExport() {
@@ -4509,8 +4849,10 @@ function whWire() {
     if (b.dataset.wh) { WH[b.dataset.wh] = b.dataset.v; WH.shown = 25; whPaint(); }
     else if (b.dataset.sort) { if (WH.sort === b.dataset.sort) WH.desc = !WH.desc; else { WH.sort = b.dataset.sort; WH.desc = true; } whPaint(); const nb = el.querySelector(`[data-sort="${WH.sort}"]`); if (nb) nb.focus({ preventScroll: true }); }
     else if (b.id === 'wh-more') { WH.shown += 50; whPaint(); }
+    else if (b.id === 'wh-cols') { WH_ALL = !WH_ALL; try { localStorage.setItem('wh-all', WH_ALL ? '1' : '0'); } catch (err) { /* not kept */ }
+      if (!WH_ALL && !(WH_COLS.find(c => c.k === WH.sort) || {}).key) { WH.sort = 't0'; WH.desc = true; } whPaint(); const nb = el.querySelector('#wh-cols'); if (nb) nb.focus({ preventScroll: true }); }
     else if (b.id === 'wh-dl') whExport(); });
-  el.addEventListener('change', e => { if (e.target.id === 'wh-coin') { WH.coin = e.target.value; WH.shown = 25; whPaint(); } });
+  el.addEventListener('change', e => { const id = e.target.id; if (id === 'wh-coin') WH.coin = e.target.value; else if (id === 'wh-mood') WH.mood = e.target.value; else if (id === 'wh-cbias') WH.cbias = e.target.value; else return; WH.shown = 25; whPaint(); });
 }
 async function wdReal() {
   const el = $('#wd-real'); if (!el) return;
@@ -4873,61 +5215,34 @@ function renderWatch() {
   <section class="hero wl-hero${intro ? ' intro' : ''}" aria-label="What the skipped coins would have made">
     <div class="h-in">
       <div class="h-meta"><span>Watchlist: coins the AI skipped</span><span>${D.since ? 'since ' + esc(lnWhen(D.since)) : ''}</span></div>
-      <h1 class="h-say">${any ? `A ${usd(R.equity)} account would be ${M.net >= 0 ? 'up' : 'down'} <span class="${wCls(M.net)}">${wUsd(Math.abs(M.net)).replace(/^[+−]/, '')}</span>.` : 'Nothing has finished yet.'}</h1>
-      <p class="h-sub">${any ? `Every coin the screener rated <b>${fmt(R.min_interest, 0)} or higher for interest</b> that the AI passed on, entered by hand with <b>${fmt(R.risk_pct, 1)}%</b> of today's balance at risk each time${useL ? ' and <b>the guardian ladder</b> moving the stop' : ''}. Pretend positions, real prices, fees taken off.`
-        : `Every coin the screener rates <b>${fmt(R.min_interest, 0)} or higher for interest</b> that the AI passes on is followed as if you had entered it by hand. Results appear here as positions finish.`}</p>
-      ${any ? `<div class="wl-main">
-        <div class="wl-side ld"><span class="wl-tag"><i></i>${useL ? 'With the guardian ladder' : 'Fixed stop and target'}</span>
-          <b class="wl-net ${wCls(M.net)}">${wUsd(M.net)}</b>
-          <small>${pctTxt(M)}${MO.decided ? `, ${MO.wins} of ${MO.decided} finished in profit` : ''}</small>
-          ${useL && LD.n ? `<small>${LD.stopped_in_profit || 0} closed in profit by a raised stop, ${LD.stopped_at_start || 0} hit the original stop</small>` : ''}
-          ${M.n_running ? `<small>${M.n_running} still running at ${wUsd(M.running)}, not counted</small>` : ''}</div>
-
-      </div>
-      ${wlChart([], useL ? UL.curve : UP.curve)}` : ''}
-      ${verdict}
-      <div class="h-stats">
-        ${stat('Finished in profit', MO.decided ? fmt(100 * MO.wins / MO.decided, 0) + '%' : '–', `${MO.wins || 0} of ${MO.decided || 0} decided`)}
-        ${stat('Open now', String(openN), `most at once: ${X.max_open || 0}`)}
-        ${stat('Best and worst', has2(M.best) ? `<span class="s-good">${wUsd(M.best).replace(/\.\d\d$/, '')}</span> <span class="s-crit">${wUsd(M.worst).replace(/\.\d\d$/, '')}</span>` : '–', 'single positions')}
-        ${stat('Estimated fees', n ? wl$(M.fees) : '–', `${fmt(R.fee_pct, 3)}% each way, already taken off`)}
-      </div>
+      <h1 class="h-say">${any ? `${PRIV ? 'The account would be' : `A ${usd(R.equity)} account would be`} ${M.net >= 0 ? 'up' : 'down'} <span class="${wCls(M.net)}">${wUsd(Math.abs(M.net)).replace(/^[+−]/, '')}</span>.` : 'Nothing has finished yet.'}</h1>
+      ${any ? `<p class="wl-hl">${[pctTxt(M).replace(/^([+−]?[\d.,]+%)/, '<b>$1</b>'), MO.decided ? `<b>${MO.decided}</b> finished, <b>${MO.wins}</b> in profit (${fmt(100 * MO.wins / MO.decided, 0)}%)` : '', M.n_running ? `${M.n_running} running at <span class="${wCls(M.running)}">${wUsd(M.running)}</span>, not counted` : ''].filter(Boolean).join(' · ')}</p>
+      ${wlChart([], useL ? UL.curve : UP.curve)}
+      <p class="wl-hl2">${[`Open now <b>${openN}</b> (most ${X.max_open || 0})`, has2(M.best) ? `best <span class="s-good">${wUsd(M.best).replace(/\.\d\d$/, '')}</span>, worst <span class="s-crit">${wUsd(M.worst).replace(/\.\d\d$/, '')}</span>` : '', n ? `fees ${wl$(M.fees)}` : '', useL && LD.n ? `${LD.stopped_in_profit || 0} closed by a raised stop, ${LD.stopped_at_start || 0} at the original stop` : ''].filter(Boolean).join(' · ')}</p>`
+        : `<p class="h-sub">Every coin the screener rates <b>${fmt(R.min_interest, 0)} or higher for interest</b> that the AI passes on is followed as if you had entered it by hand. Results appear here as positions finish.</p>`}
+      ${n < need ? verdict : ''}
     </div>
   </section>
   ${D.recalc && D.recalc.done < D.recalc.total ? `<p class="wl-small wl-recalc" role="status">Recalculating every position with the new rules (no 72-hour close, your guardian's rules on every position, ladder variants): ${D.recalc.done} of ${D.recalc.total} done. Figures settle when it finishes.</p>` : ''}
-  ${(D.tuning || []).length ? `<p class="wl-small wl-goto">What this means for your settings is under <button type="button" class="wl-link" data-goto="sugg">Tune, Suggested settings</button>.</p>` : ''}
-  <h2>Running now</h2>${running.length ? `<p class="wl-small">Stop on the left, target on the right; amber marks the ladder.</p><div class="wl-grid wide">${running.map(wlRun).join('')}</div>` : `<div class="wl-card wl-empty">No pretend position is open right now.</div>`}
+  ${(D.tuning || []).length ? `<p class="wl-small wl-goto">What this means for your settings is under <button type="button" class="wl-link" data-goto="sugg">Tune</button>.</p>` : ''}
+  <h2>Running now</h2>${running.length ? `<div class="wl-card wl-list wl-runs">${running.map(wlDone).join('')}</div>` : `<div class="wl-card wl-empty">No pretend position is open right now.</div>`}
+  <h2>Every position, with the data</h2>
+  <div id="wl-hist">${wlHist()}</div>
 
-
-  <details class="wl-det" id="wl-det"${W.det ? ' open' : ''}><summary><span>Details</span><small>results, trade graph, batches, patterns and every position</small><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></summary>
-  ${n > 0 && n < 10 ? `<p class="wl-small">Only ${n} finished so far. Under 10 is a log, not a lesson: one position can flip these numbers.</p>` : ''}
-  ${X.max_open > 1 ? `<div class="wc-warn wl-warn">At its busiest, ${X.max_open} positions were open at once. Taking them all by hand would have put about ${fmt(X.max_open_risk_pct, 0)}% of the account at risk together (${fmt(R.risk_pct, 1)}% each). The totals above don't cap that, so entering every one is a bigger risk than the AI takes.</div>` : ''}
-
-  ${wlTape(done)}
-
-  ${blRows.length || bandRows.length ? `<h2>What the results say</h2><div class="wl-two">
+  ${wlFold('finished', 'Finished', `${done.length} position${done.length === 1 ? '' : 's'}`, done.length ? `<div class="wl-card wl-list">${done.slice(0, W.shown).map(wlDone).join('')}
+    ${done.length > W.shown ? `<button id="wc-more" class="wl-more solo">Show ${Math.min(12, done.length - W.shown)} more</button>` : ''}</div>` : '<div class="wl-card wl-empty">Nothing has finished yet.</div>')}
+  ${wlFold('results', 'What the results say', 'what held coins back, and whether interest matters', `${n > 0 && n < 10 ? `<p class="wl-small">Only ${n} finished so far. Under 10 is a log, not a lesson: one position can flip these numbers.</p>` : ''}
+  ${X.max_open > 1 ? `<div class="wc-warn wl-warn">At its busiest, ${X.max_open} positions were open at once. Taking them all by hand would have put about ${fmt(X.max_open_risk_pct, 0)}% of the account at risk together (${fmt(R.risk_pct, 1)}% each). The totals above don't cap that, so entering every one is a bigger risk than the AI takes.</div>` : ''}` + (blRows.length || bandRows.length ? `<div class="wl-two">
     ${blRows.length ? `<div class="wl-card"><div class="wl-ch"><h3>What was stopping them</h3><span>dollars these coins made${useL ? ' with the ladder' : ''}, after fees</span></div>${wlBars(blRows)}
       <p class="wl-small">A profit means the check kept you out of money; a loss means it saved you. A coin held back by two checks counts under both.</p></div>` : ''}
     ${bandRows.length ? `<div class="wl-card"><div class="wl-ch"><h3>Does the interest level matter?</h3><span>by screener interest${useL ? ', with the ladder' : ''}</span></div>${wlBars(bandRows)}
       <p class="wl-small">If livelier coins earn more, the ${fmt(R.min_interest, 0)} cutoff is about right or could go higher. Small samples swing a lot. Interest is the screener's liveliness measure, not the AI's conviction score — two different numbers that both happen to run to about 13.</p></div>` : ''}
-  </div>` : ''}
-  ${wlGraph()}
-  ${wlBatches()}
-  ${wlPatterns(D.patterns)}
-  <div class="wl-facts">
-    <div class="wl-card"><h3>The AI's real trades</h3><p id="wd-real">Loading…</p></div>
-  </div>
-
-  <h2>Finished</h2>
-  ${done.length ? `<div class="wl-card wl-list">${done.slice(0, W.shown).map(wlDone).join('')}
-    ${done.length > W.shown ? `<button id="wc-more" class="wl-more solo">Show ${Math.min(12, done.length - W.shown)} more</button>` : ''}</div>` : '<div class="wl-card wl-empty">Nothing has finished yet.</div>'}
-
-  <h2>Every position, with the data</h2>
-  <div id="wl-hist">${wlHist()}</div>
-
-  </details>
+  </div>` : ''))}
+  ${wlFold('graph', 'Trade graph', 'price, stop, target and ladder for one position', wlTape(done) + wlGraph())}
+  ${wlFold('patterns', 'What the winners had in common', 'measurements that separate winners from losers', wlPatterns(D.patterns))}
 
   <details class="wl-card wl-how"><summary>How this works<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></summary>
+    <p>The headline is what ${PRIV ? 'your' : `a ${usd(R.equity)}`} account would have made entering every coin the screener rated <b>${fmt(R.min_interest, 0)} or higher for interest</b> that the AI passed on, by hand, with <b>${fmt(R.risk_pct, 1)}%</b> of today's balance at risk each time${useL ? ' and the guardian ladder moving the stop' : ''}. Pretend positions, real prices, fees taken off.</p>
     <p>The lab opens a <b>pretend position</b> for each coin the screener rates ${fmt(R.min_interest, 0)} or higher for interest that the AI isn't planning a trade for, then follows real prices to see what would have happened. Nothing here places an order.</p>
     <p>The rule never changes: entry at the next 15-minute open after the scan, stop ${fmt(R.atr_mult, 1)}× the 4-hour ATR away, target ${fmt(R.rr, 0)}× that distance. One position per coin and direction at a time. It measures this rule on these coins, not the AI.</p>
     <p>The main numbers use the guardian ladder, since that is how a real position would be managed. It uses the same entries and moves the stop up at your guardian levels${lad.length ? `, from ${Math.round(lad[0].trigger * 100)}% to ${Math.round(lad[lad.length - 1].trigger * 100)}% of the way to the target` : ''}. It looks at each 15-minute close, like the guardian's checks, so it can't react to a spike inside a candle, and it can finish a position the fixed rule is still holding. The fixed rule, where the stop never moves, is kept as a comparison so you can see whether the ladder is helping.</p>
@@ -4987,6 +5302,7 @@ function showPane(t) {
   $('#tab-watch').classList.toggle('hidden', t !== 'watch');
   $('#tab-sugg').classList.toggle('hidden', t !== 'sugg');
   $('#tab-guide').classList.toggle('hidden', t !== 'guide');
+  if (t === 'history') renderRej();
   if (t === 'learn') { $('#loading').classList.add('hidden'); $('#error').classList.add('hidden'); loadLearn(); }
   else if (t === 'sugg') { $('#loading').classList.add('hidden'); $('#error').classList.add('hidden'); loadSugg(); }
   else if (t === 'watch') { $('#loading').classList.add('hidden'); $('#error').classList.add('hidden'); loadWatch(); }
@@ -4997,12 +5313,15 @@ function showPane(t) {
   if (t === 'history' && S.lab) { loadHistory(); if (SYS.data) requestAnimationFrame(() => { renderEquity(); renderHeat(); }); }
 }
 // three tabs: Now (is it running and safe), Results (how am I doing), Tune (what should I change); each a set of panes
-const TOPS = { now: [['overview', 'Now']], results: [['history', 'Your trades'], ['watch', 'Skipped coins'], ['learn', 'AI decisions']],
-  tune: [['sugg', 'Suggested settings'], ['lab', 'Risk lab'], ['check', 'Settings']], guide: [['guide', 'How it works']] };
+const TOPS = { now: [['overview', 'Now']], results: [['history', 'Your trades'], ['watch', 'Skipped coins']],
+  tune: [['sugg', 'Tune']], guide: [['guide', 'How it works']] };
 const PANE_TOP = { overview: 'now', history: 'results', watch: 'results', learn: 'results', sugg: 'tune', lab: 'tune', check: 'tune', guide: 'guide' };
 S.sub = { results: 'history', tune: 'sugg' };
 try { const v = JSON.parse(localStorage.getItem('lab-sub') || 'null'); if (v && v.results && v.tune) S.sub = v; } catch (e) { /* keep the defaults */ }
+if (S.sub.results === 'learn') S.sub.results = 'history';   // AI decisions was retired; its rejected orders now sit on Your trades
 function showTab(x) {
+  if (x === 'lab' || x === 'check') x = 'sugg';   // Tune is one page now
+  if (x === 'learn') x = 'history';
   const top = TOPS[x] ? x : (PANE_TOP[x] || 'now');
   const one = TOPS[x] && TOPS[x].length === 1;
   const p = TOPS[x] ? (one ? TOPS[x][0][0] : S.sub[x]) : x;
@@ -5030,7 +5349,7 @@ function tuneCounter(setting, to) {
     if (cur === undefined || tgt === undefined || !(tgt < cur)) return '';
     const best = row.rows.reduce((a, c) => (!a || c.sum > a.sum ? c : a), null);
     const tail = best && Number(best.v) > Number(row.current) ? `, and ${fmt(best.v)} did best at ${wgR(best.sum)}` : '';
-    return ` The replay in Suggested settings points the other way: ${fmt(row.current)} totalled ${wgR(cur)} against ${wgR(tgt)} at ${fmt(to)}${tail}. They are not measuring the same thing \u2014 this row is what one bad day could cost, that chart is what made money \u2014 so it is a choice about which risk to carry rather than a correction.`;
+    return ` Your own results point the other way: ${fmt(row.current)} totalled ${wgR(cur)} against ${wgR(tgt)} at ${fmt(to)}${tail}. They are not measuring the same thing \u2014 this row is what one bad day could cost, that chart is what made money \u2014 so it is a choice about which risk to carry rather than a correction.`;
   } catch (e) { return ''; }
 }
 // Risk lab and Settings checks that need action, gathered into Suggested settings (current wizard values, not slider trials)
@@ -5161,6 +5480,99 @@ function suggGates() {
     <p class="tn-say">${verdict}</p>${deepGate()}
     <p class="wl-small tn-foot">Taken from each scan: the reason the screener printed where it gave one, otherwise the section it filed the coin under, marked above. Moves here are counted in <b>ATR</b> \u2014 one ATR is how far this coin typically travels in four hours, so \u22120.10 ATR is a tenth of a normal swing, and using it instead of a percentage lets a calm coin and a wild one be compared. A move in the called direction does not mean the trade would have won \u2014 the stop could still have been hit first.${G.state === 'thin' ? ` Only ${G.scans} scans so far, so treat the split as a first look.` : ''} A coin blocked in several scans is counted each time. Coins already in a position are left out.</p></div>`);
 }
+// ---- Tune, one page: your settings now, what your own results back, what to change, and every setting to search.
+// Folds remember being open across the two-minute refresh (for this visit only).
+const TU = { open: new Set() };
+document.addEventListener('toggle', e => { const d = e.target; if (!d || !d.dataset || !d.dataset.tu) return; d.open ? TU.open.add(d.dataset.tu) : TU.open.delete(d.dataset.tu); }, true);
+const tuVal = (x, v) => v === null || v === undefined ? '–' : x.key === 'ladder' ? (v === 'fixed' ? 'fixed stop' : 'your ladder') : `${fmt(v, Number.isInteger(+v) ? 0 : 1)}${x.unit || ''}`;
+const tuFirst = s => { const t = String(s || '').trim(), m = t.match(/^.*?[.!?](?=\s|$)/); return m ? m[0] : t; };
+// a kept setting's line: the running total at your value, rather than "Keep it." five times over
+const tuKeepSay = x => { const v = ((x.curve || {}).v || {})[String(x.current)], end = v && v.length ? v[v.length - 1] : null;
+  return `Nothing beat it${end === null ? '' : `, ${wgR(end)} at yours`}${/one to watch/i.test(x.say || '') ? '. One to watch' : ''}.`; };
+const tuChev = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>';
+// the risk model and the plan checks as rows: worked out from the settings, not from results
+function tuChecks() {
+  const rows = []; if (!S.lab) return rows;
+  const ok = S.base && Object.keys(S.base).length;
+  try { if (ok) for (const r of recommend(S.base).recs) rows.push({ st: ['Change', 'warn'], name: r.setting, say: `${fmt(r.from, 4)} → ${fmt(r.to, 4)}. ${r.why}` + tuneCounter(r.setting, r.to), where: `${r.where} › ${r.key}` }); } catch (e) { /* needs every setting's range */ }
+  try { if (ok) { const seen = new Set(rows.map(r => r.name));
+    for (const f of evaluate(S.base).findings.filter(x => x.sev === 'critical' || x.sev === 'warning'))
+      if (!seen.has(f.title)) rows.push({ st: f.sev === 'critical' ? ['Problem', 'crit'] : ['Check', 'warn'], name: f.title, say: f.detail, where: '' }); } } catch (e) { /* settings not loaded */ }
+  for (const c of ((S.lab.plan || {}).checks || []).filter(c => !c.ok)) rows.push({ st: ['Check', 'warn'], name: 'Trading plan', say: c.text, where: '' });
+  return rows;
+}
+function tuDash(T, C) {
+  const L = S.lab || {}, P = k => (L.params || []).find(p => p.key === k), V = n => (((L.plan || {}).variables) || []).find(v => v.name === n);
+  const t = k => T.find(x => x.key === k), num = v => v === null || v === undefined || v === '' ? '–' : String(fmt(+v, Number.isInteger(+v) ? 0 : 1)).replace(/^-/, '\u2212');
+  const flag = (row, re) => { const c = re ? C.find(c => re.test(c.name)) : null;
+    if (row && row.state === 'test') return ['Worth testing', 'sugg'];
+    if (c) return ['See note', 'warn'];
+    if (row && row.state === 'keep') return ['Keep', 'good'];
+    if (row && (row.state === 'early' || row.state === 'mixed')) return ['Measuring', ''];
+    return null; };
+  const ro = V('risk_pct_outstanding'), rg = V('risk_pct_good'), cap = P('risk_limits.max_position_risk_pct'), mp = P('risk_limits.max_positions');
+  const sc = V('score_threshold'), sm = V('score_max'), lev = P('risk_limits.max_leverage'), cb = P('circuit_breaker_pct'), rr = P('scoring.min_rr_feasibility');
+  const tg = t('target_r'), dg = t('deep_gate'), ld = t('ladder');
+  const prox = ((L.other_settings || []).find(o => o.key === 'guardian_proximity_traverse_pct') || {}).value;
+  const two = ro && rg && +rg.value !== +ro.value;
+  const tiles = [
+    ['Risk per trade', ro ? `${num(ro.value)}%${two ? ` / ${num(rg.value)}%` : ''}` : cap ? `${num(cap.value)}%` : '–', `${two ? 'outstanding / good, ' : ''}${cap ? `wizard cap ${num(cap.value)}%` : ''}`, flag(null, /risk per trade/i)],
+    ['Max open positions', mp ? num(mp.value) : '–', 'AI and routine together', flag(t('max_positions'), /^max open positions/i)],
+    ['AI score to enter', sc ? `${num(sc.value)}${sm ? ` of ${num(sm.value)}` : ''}` : '–', 'from your trading plan', null],
+    ['Target', tg && has2(tg.current) ? `${num(tg.current)}R` : '–', rr ? `minimum reward:risk ${num(rr.value)}` : '', flag(tg)],
+    ['Stop-hostility gate', dg && has2(dg.current) ? `${num(dg.current)}%` : '–', 'deep gate margin', flag(dg)],
+    ['Guardian ladder', ld ? (ld.current === 'fixed' ? 'Fixed stop' : 'Your ladder') : '–', has2(prox) ? `early close at ${Math.round(prox * 100)}% of the way to the stop` : '', flag(ld)],
+    ['Max leverage', lev ? `${num(lev.value)}×` : '–', 'per position', flag(null, /leverage/i)],
+    ['Circuit breaker', cb ? `${num(cb.value)}%` : '–', 'pauses new trades after a bad day', flag(null, /circuit breaker/i)],
+  ];
+  return `<section class="tu-sec" aria-labelledby="tu-h-now"><h2 class="tu-h" id="tu-h-now">Your settings now</h2>
+    <div class="tu-dash">${tiles.map(([l, v, s, f]) => `<div class="tu-tile"><span class="tu-l">${l}</span><b class="tu-v">${v}</b>${s ? `<small>${esc(s)}</small>` : ''}${f ? `<span class="tu-f ${f[1]}">${f[0]}</span>` : ''}</div>`).join('')}</div></section>`;
+}
+// one tested setting: a line that opens to the full verdict and the running total at each value
+function tuItem(x, open) {
+  const [lab, cls] = x.key === 'indicators' && x.state === 'early' ? ['Watching', ''] : (TN_ST[x.state] || ['', '']);
+  const id = 'tn-' + x.key, isOpen = open ? !TU.open.has('x' + id) : TU.open.has(id);
+  const now = x.key === 'indicators' || !has2(x.current) ? `<span class="tu-f ${cls}">${lab}</span>` : `<span class="tu-now">${esc(tuVal(x, x.current))}</span>`;
+  const prog = ['early', 'mixed'].includes(x.state) && x.need ? `<div class="tn-prog" role="img" aria-label="${x.have || 0} of ${x.need} finished positions needed"><i style="width:${Math.max(0, Math.min(100, Math.round(100 * (x.have || 0) / x.need)))}%"></i><span>${x.have || 0} of ${x.need}</span></div>` : '';
+  return `<details class="tu-it" data-tu="${open ? 'x' : ''}${id}"${isOpen ? ' open' : ''}><summary><span class="tu-n">${esc(x.name)}</span>${now}<span class="tu-say">${esc(x.state === 'keep' ? tuKeepSay(x) : tuFirst(x.say))}</span>${tuChev}</summary>
+    <div class="tu-b"><p class="tn-say">${tnRich(x.say)}</p>${prog}${tnChart(x)}
+      ${x.split ? `<p class="tn-split"><b>Alone or with others:</b> ${tnRich(x.split.say)}</p>` : ''}
+      <p class="tn-where">${x.where ? esc(x.where) + '. ' : ''}${esc(x.note || '')}</p></div></details>`;
+}
+function tuKeep(T) {
+  const K = T.filter(x => x.state === 'keep');
+  if (!K.length) return '';
+  const V = (W.data || {}).tune_versions, n = V ? (V.n_old || 0) + (V.n_new || 0) : 0;
+  const vn = V && V.version && n && V.n_new < V.n_old
+    ? `<p class="tu-note">Only ${V.n_new} of the ${n} finished positions come from Ataria ${esc(V.version)}, installed ${esc(new Date(V.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}. These verdicts mostly describe the earlier version until more finish.</p>` : '';
+  return `<section class="tu-sec" aria-labelledby="tu-h-keep"><div class="tu-hh"><h2 class="tu-h" id="tu-h-keep">Tested: keep</h2><span>${K.length} backed by your results</span></div>
+    <p class="tu-lede">Every finished pretend position replayed at other values: nothing beat yours on both the older and the newer positions. Open one for the running total at each value.</p>${vn}
+    <div class="tu-list">${K.map(x => tuItem(x)).join('')}</div></section>`;
+}
+function tuChange(T, C) {
+  const X = T.filter(x => x.state === 'test'), M = T.filter(x => x.state === 'early' || x.state === 'mixed');
+  const body = X.length ? `<div class="tu-list">${X.map(x => tuItem(x, true)).join('')}</div>`
+    : `<p class="tu-none">None. No tested setting did better than yours on both the older and the newer positions.</p>`;
+  const chk = C.length ? `<h3 class="tu-h3">From the risk check</h3><p class="tu-lede">Worked out from your settings rather than from results, so it can disagree with them.</p>
+    <div class="tu-list">${C.map(c => { const id = 'chk-' + c.name; return `<details class="tu-it" data-tu="${esc(id)}"${TU.open.has(id) ? ' open' : ''}><summary><span class="tu-n">${esc(c.name)}</span><span class="tu-f ${c.st[1]}">${c.st[0]}</span><span class="tu-say">${esc(tuFirst(c.say))}</span>${tuChev}</summary>
+      <div class="tu-b"><p class="tn-say">${tnRich(c.say)}</p>${c.where ? `<p class="tn-where">${esc(c.where)}</p>` : ''}</div></details>`; }).join('')}</div>` : '';
+  const meas = M.length ? `<h3 class="tu-h3">Still measuring</h3><div class="tu-list">${M.map(x => tuItem(x)).join('')}</div>` : '';
+  return `<section class="tu-sec" aria-labelledby="tu-h-chg"><div class="tu-hh"><h2 class="tu-h" id="tu-h-chg">Recommended changes</h2><span>${X.length ? `${X.length} from your results` : 'none from your results'}</span></div>${body}${chk}${meas}</section>`;
+}
+function tuAll() {
+  const other = (S.lab || {}).other_settings || [];
+  if (!other.length) return '';
+  return `<section class="tu-sec" aria-labelledby="tu-h-all"><div class="tu-hh"><h2 class="tu-h" id="tu-h-all">All settings</h2><span>${other.length}</span></div>
+    <div class="os-bar"><input id="os-q" type="search" placeholder="Search by name or what it does…" aria-label="Search every setting" autocomplete="off" spellcheck="false">
+      <label class="os-only"><input type="checkbox" id="os-mine"> only what's mine</label><span class="os-n" id="os-n"></span></div>
+    <div id="os-list"></div>
+    <p class="tu-foot">Ataria's documented settings, your config, your trading plan and your guardian in one list. Anything whose name looks like a credential is listed without its value. Change them in the Setup Wizard or your plan; the lab never does.</p>
+    ${setsHistory(S.lab)}${suggGates()}</section>`;
+}
+function tuPage(D) {
+  const T = D.tuning || [], C = tuChecks();
+  return tuDash(T, C) + tuKeep(T) + tuChange(T, C) + tuAll();
+}
 async function loadSugg(force = false) {
   const el = $('#sugg-body');
   if (!W.data || force) {
@@ -5170,9 +5582,8 @@ async function loadSugg(force = false) {
     else if (!W.data) { el.innerHTML = `<div class="panel empty">${esc(r.error || 'Suggestions are unavailable right now.')}</div>`; return; }
   }
   const D = W.data;
-  el.innerHTML = suggBand() + `<p class="tn-intro">The lab replays every finished pretend position under different values of your Ataria settings, and checks your risk and plan settings. It only suggests a change when your own data backs it on both older and newer positions; nothing changes until you edit it yourself.</p>`
-    + (D.recalc && D.recalc.done < D.recalc.total ? `<p class="wl-small wl-recalc" role="status">Recalculating every position with the new rules: ${D.recalc.done} of ${D.recalc.total} done. Figures settle when it finishes.</p>` : '')
-    + (wlTuning() || '<div class="panel empty">No suggestions yet: they appear once pretend positions have finished.</div>') + suggChecks() + suggGates();
+  el.innerHTML = (D.recalc && D.recalc.done < D.recalc.total ? `<p class="wl-small wl-recalc" role="status">Recalculating every position with the new rules: ${D.recalc.done} of ${D.recalc.total} done. Figures settle when it finishes.</p>` : '')
+    + tuPage(D);
   el.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => showTab(b.dataset.goto));
   el.querySelectorAll('[data-scroll]').forEach(b => b.onclick = () => {
     const t = el.querySelector(b.dataset.scroll);
@@ -5182,6 +5593,7 @@ async function loadSugg(force = false) {
   });
   const nb = $('#tn-nums'); if (nb) nb.onclick = () => { W.tnNums = !W.tnNums; loadSugg(); };
   tnWire(el);
+  osWire();
 }
 for (const b of document.querySelectorAll('[role=tab]')) b.onclick = () => { showTab(b.dataset.tab); if (innerWidth <= 640) scrollTo(0, 0); };
 // phone: notice a newly installed lab.html and load it, so there is no need to add ?v= by hand
@@ -5216,6 +5628,52 @@ function boot(data) {
 window.addEventListener('message', e => { if (e.source !== window.parent) return; const d = e.data; if (!d || typeof d !== 'object') return;
   if (!booted) return boot(d);
   const v = d.view || d.result?.view; if (v && S.lab) showTab(v === 'history' ? 'history' : v === 'check' ? 'check' : v === 'learn' ? 'learn' : v === 'watch' ? 'watch' : 'lab'); });
+// ---- Flight deck: the R tape. Every open position, live and in the lab, placed between its stop (−1R) and its
+// target, with the guardian ladder's rungs as ticks. Drawn on every page in the Flight deck theme only.
+const RT = { drawn: false, asked: false };
+function rtRows() {
+  const out = [], lv = (SYS.data || {}).live || {};
+  for (const p of lv.positions || []) {
+    const s = p.side === 'SHORT' ? -1 : 1, e = p.entry, init = p.initial_stop, risk = e && init ? Math.abs(e - init) : 0;
+    if (!risk) continue;
+    const now = has2(p.r_mult) ? p.r_mult : (p.mark ? (p.mark - e) * s / risk : null);
+    if (!has2(now)) continue;
+    out.push({ coin: p.coin, side: p.side, real: true, now, lock: p.stop ? (p.stop - e) * s / risk : -1, tgt: p.target ? (p.target - e) * s / risk : null });
+  }
+  for (const d of ((W.data || {}).items || []).filter(d => wlOpen(d) && !d.fresh)) {
+    const lad = (d.res || {}).ladder || {}, s = d.dir === 'SHORT' ? -1 : 1, risk = Math.abs((d.entry || 0) - (d.stop || 0));
+    const now = wlLs(d) ? lad.r : (d.res || {}).r;
+    if (!risk || !has2(now)) continue;
+    const st = wlLs(d) && typeof lad.stop === 'number' ? lad.stop : d.stop;
+    out.push({ coin: d.coin, side: d.dir, real: false, now, lock: (st - d.entry) * s / risk, tgt: d.target ? (d.target - d.entry) * s / risk : null });
+  }
+  return out.sort((a, b) => (b.real - a.real) || (b.now - a.now));
+}
+function rtape() {
+  const el = document.getElementById('rtape'); if (!el) return;
+  if (document.documentElement.getAttribute('data-theme') !== 'deck') { el.innerHTML = ''; RT.drawn = false; return; }
+  if (!W.data && !RT.asked && typeof prefetchWatch === 'function') { RT.asked = true; prefetchWatch().then(rtape, () => {}); }
+  const rows = rtRows(), real = rows.filter(r => r.real).length, lab = rows.length - real;
+  const top = Math.max(2, ...rows.map(r => r.tgt || 2), ...rows.map(r => r.now)), lo = Math.min(-1.25, ...rows.map(r => r.now - .1)), hi = top + .25;
+  const x = r => `${(Math.max(lo, Math.min(hi, r)) - lo) / (hi - lo) * 100}%`;
+  const trig = ((((W.data || {}).rule || {}).ladder) || []).map(l => l.trigger).filter(v => v > 0 && v < 1);
+  const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R';
+  const marks = [-1, 0, 1, 2].filter(v => v >= lo && v <= hi).map(v => `<span class="${v === 0 ? 'z' : ''}${v === -1 || v === 2 ? ' e' : ''}" style="left:${x(v)}">${v === 0 ? '0' : (v > 0 ? '+' : '−') + Math.abs(v) + 'R'}</span>`).join('');
+  const first = !RT.drawn, start = x(0);
+  const row = r => { const safe = r.lock >= 0.05, a = Math.min(r.lock, r.now), b = Math.max(r.lock, r.now);
+    return `<div class="rt-grid rt-row"><div class="rt-id"><b>${esc(r.coin)}</b><small>${r.side === 'SHORT' ? 'short' : 'long'}</small>${r.real ? '' : '<em>lab</em>'}</div>
+      <div class="rt-tr" aria-label="${esc(r.coin)} at ${sg(r.now)}, stop at ${sg(r.lock)}">
+        <i class="rt-tick stop" style="left:${x(-1)}"></i><i class="rt-tick z" style="left:${x(0)}"></i>${trig.map(t => `<i class="rt-tick rung" style="left:${x(t * (r.tgt || 2))}"></i>`).join('')}<i class="rt-tick tgt" style="left:${x(r.tgt || 2)}"></i>
+        <i class="rt-span${safe ? ' safe' : ''}" data-l="${x(a)}" data-w="${(b - a) / (hi - lo) * 100}%" style="left:${first ? start : x(a)};width:${first ? '0%' : (b - a) / (hi - lo) * 100 + '%'}"></i>
+        <i class="rt-lock${safe ? '' : ' risk'}" data-l="${x(r.lock)}" style="left:${first ? start : x(r.lock)}"></i>
+        <i class="rt-dot${r.real ? '' : ' lab'}" data-l="${x(r.now)}" style="left:${first ? start : x(r.now)}"></i></div>
+      <div class="rt-val"><b class="${wCls(r.now)}">${sg(r.now)}</b><small>${safe ? `locks ${sg(r.lock)}` : r.lock > -0.05 ? 'stop at entry' : `stop ${sg(r.lock)}`}</small></div></div>`; };
+  el.innerHTML = `<div class="rt-head"><span>Open positions on the R scale</span><span>${rows.length ? `<b>${real}</b> live · <b>${lab}</b> in the lab` : ''}</span></div>`
+    + (rows.length ? `<div class="rt-grid"><span></span><div class="rt-scale">${marks}</div><span></span></div>${rows.map(row).join('')}`
+      : `<p class="rt-empty">Nothing open. Positions appear here as they open, live and in the lab.</p>`);
+  if (first && rows.length) { RT.drawn = true; requestAnimationFrame(() => requestAnimationFrame(() => el.querySelectorAll('[data-l]').forEach(i => { i.style.left = i.dataset.l; if (i.dataset.w) i.style.width = i.dataset.w; }))); }
+}
+setInterval(rtape, 5000); setTimeout(rtape, 1500);
 startSys();
 scheduleAuto();
 // Look for a waiting ticket shortly after the page settles, then every five minutes while the tab is
