@@ -329,6 +329,36 @@ way; it only mentions the missing `ainara-scheduler.service` when no scheduler i
 To stop one, remove its line with `crontab -e` and stop the running copy (`pkill -f lab_snapshot.py`,
 `pkill -f "http.server 8766"`, `pkill -f trade_notify.py` or `pkill -f scripts/scheduler.py`).
 
+### runit or OpenRC instead of cron
+
+The long-running three (scheduler, notifier, web page) can also be supervised services. Thanks to Rubén for these.
+
+**runit**: one folder per service under `~/.config/runit/sv/`, each with an executable `run` file, then start
+`runsvdir ~/.config/runit/sv` from your session. The scheduler:
+
+```
+#!/bin/sh
+cd "$HOME/ainara" || exit 1
+exec "$HOME/ainara/venv/bin/python" -u scripts/scheduler.py --quiet
+```
+
+The same pattern covers the other two: `exec "$HOME/ainara/venv/bin/python" "$HOME/trading-notify/trade_notify.py"` for
+the notifier, and `exec "$HOME/ainara/venv/bin/python" -m http.server 8766 --bind 0.0.0.0 --directory "$HOME/lab-share/www"`
+for the web page.
+
+**OpenRC** user service (`~/.config/openrc/init.d/ainara-scheduler`, executable; needs OpenRC's user services):
+
+```
+#!/sbin/openrc-run
+command="$HOME/ainara/venv/bin/python"
+command_args="-u scripts/scheduler.py --quiet"
+directory="$HOME/ainara"
+supervisor=supervise-daemon
+```
+
+The scheduler runs from `~/ainara`, as the systemd unit does (`WorkingDirectory=%h/ainara`), so start it from there.
+Keep the 2-minute snapshot as the cron line above either way: it is a short job, not a service.
+
 ---
 
 ## The lab's data (created automatically)

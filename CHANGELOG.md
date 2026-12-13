@@ -10,7 +10,8 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 
 **The Linux README has a "without systemd" section.** The lab itself never needed systemd: it is a skill inside Ainara.
 Only the optional extras — the lab-share snapshot and web server, the phone notifier and the scheduler — were set up as
-systemd units. The new section gives the same four as cron lines, for distros using OpenRC, runit or s6.
+systemd units. The new section gives the same four as cron lines, for distros using OpenRC, runit or s6. It also has runit and
+OpenRC versions of the long-running services, from Rubén.
 
 **Corrected: a scheduler started without systemd no longer draws a warning.** The status lights find the scheduler by its
 running process, but the lab still said `ainara-scheduler.service` was not installed, and that it would not start after a
