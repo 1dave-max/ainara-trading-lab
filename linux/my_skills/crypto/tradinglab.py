@@ -6293,7 +6293,19 @@ LAB_GUIDE: Dict[str, Dict[str, Any]] = {
         "= on the watch list now. Only a coin actionable in the latest scan pulses; scores of 10+ glow but stay still. The "
         "line above it says what is stopping trades across the coins, the bars on the right show each coin's recent scores, "
         "and 'show all' lists more coins. Hover a square for its checks.")},
-    "watch_list": {"title": "Watch list (workbook)", "aliases": ["pretend position", "pretend positions", "skipped coins", "skipped", "watch", "watching", "workbook", "curator", "watchlist", "on watch"], "text": (
+    "skipped_split": {"title": "Skipped coins: longs, shorts and both together", "aliases": ["pretend position", "pretend positions", "skipped coins", "skipped", "longs and shorts", "long rule", "short rule", "both together", "fixed 2r", "pump guard", "why shorts", "shorts fixed"], "text": (
+        "The top of Results > Skipped coins shows the coins the AI passed on in two parts, each under its own rule, because "
+        "the evidence says longs and shorts need different ones. LONGS: interest 10 or more, managed by the guardian ladder. "
+        "SHORTS: any interest, but skipping coins up more than 20% in the last 24 hours, judged on a fixed 2R target with "
+        "the ladder drawn on the same chart for comparison. Why: across 39 finished pretend shorts (all in a risk-off "
+        "market, mid-November to mid-December 2026) a fixed 2R target made +33R against +13R with the ladder, whose first "
+        "rung closed 8 of the 24 winners at about break-even; and every short at interest 11+ was on a coin that had just "
+        "pumped 13 to 94% in a day (interest rewards a big 24-hour move), which came to 0R while the rest made +33R. BOTH "
+        "TOGETHER adds the two and says how many were open at once at most -- usually far more than an account's position "
+        "limit, so it is a ceiling, not a forecast. Every figure comes from the rows in Every position, with the data, so "
+        "each can be checked there with the filters. It is still one kind of market: the lab keeps following shorts in "
+        "every market, so the comparison updates when the market turns.")},
+    "watch_list": {"title": "Watch list (workbook)", "aliases": ["watch", "watching", "workbook", "curator", "watchlist", "on watch"], "text": (
         "The workbook is the AI's watch list, kept by the workbook curator step each scan: it adds up to a few moderate coins "
         "per run, keeps pending limit orders and held trades, and removes stale WATCH entries after the plan's set number "
         "of days. Capacity (e.g. 10) is the plan's workbook_capacity; 'watching 3/10' means 3 of 10 slots used. Watching is "

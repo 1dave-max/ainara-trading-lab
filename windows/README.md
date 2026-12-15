@@ -17,7 +17,7 @@ steps) ask before acting. Not financial advice.
 |---|---|
 | **Now** | Is everything running and safe? One sentence on what Ataria is doing, today's scans (AI scans, plus your own routine if you run one), the account, guardian, auto-trading and last scan, live trades with what each stop has locked in, market mood and the coins on the radar. |
 | **Results › Your trades** | Your real closed trades, tagged by who placed them (AI, Routine or Manual), filtered by period, side and who placed them: net P&L with account value, cumulative P&L, recent trades, watch history, coin heat map, and orders Ataria's own checks rejected before they reached the exchange. |
-| **Results › Skipped coins** | Pretend positions for every coin the screener analysed but the AI didn't trade, managed with your guardian ladder exactly as Ataria would: headline result, running now (Protected / Break-even / At risk), order tickets, and the table of every position with the screener's measurements, filters for market mood and the coin's own 4-hour trend, grouping by scan and CSV download. The trade graph, results by what held coins back and what the winners had in common are folded underneath. |
+| **Results › Skipped coins** | Pretend positions for every coin the screener analysed but the AI didn't trade, managed with your guardian ladder exactly as Ataria would: longs and shorts each under its own rule (longs 10+ with the ladder; shorts at any interest, skipping 24h pumps, on a fixed 2R target) and both together, running now (Protected / Break-even / At risk), order tickets, and the table of every position with the screener's measurements, filters for market mood and the coin's own 4-hour trend, grouping by scan and CSV download. The trade graph, results by what held coins back and what the winners had in common are folded underneath. |
 | **Tune** | One page: your settings now, the tested settings your results back, recommended changes (with the risk check's notes and what is still measuring), and every setting in one searchable list with your change history. |
 | **How it works** | The rules in plain words, with an animation of the guardian ladder. |
 
@@ -27,6 +27,13 @@ Beside the tabs: **refresh**, **theme** (dark, light and **Flight deck**, which 
 A plain-words guide to every tab is in **`LAB_GUIDE.md`**, next to this file.
 
 ---
+
+## What's new (15 Dec 2026)
+
+- **Skipped coins splits longs and shorts.** Each side has its own result, chart and rule: longs at interest 10+ with the
+  guardian ladder; shorts at any interest, skipping coins up more than 20% in 24 hours, on a fixed 2R target with the ladder
+  drawn alongside. A line underneath adds the two. Why: across 39 finished pretend shorts, a fixed 2R target made +33R against
+  +13R with the ladder, and the 11+ shorts were all fades of fresh pumps (0R). Details in `LAB_GUIDE.md` and the changelog.
 
 ## What's new (13 Dec 2026)
 

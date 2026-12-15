@@ -36,8 +36,10 @@ watched, nearer the middle when closer to a trade; tap one to see what is holdin
 
 ![Your trades: net result, win rate, cumulative P&L and recent trades](./docs/your-trades.png)
 
-**Results › Skipped coins.** Every coin the screener rated 10 or more for interest that the AI passed on is followed as a pretend
-position, on real prices with fees, managed by your guardian's ladder.
+**Results › Skipped coins.** Every coin the AI passed on is followed as a pretend position, on real prices with fees. Longs and
+shorts are shown separately, each under the rule the evidence points to: longs at interest 10+ with your guardian's ladder;
+shorts at any interest, skipping coins that just pumped, on a fixed 2R target with the ladder drawn alongside. Then both
+together.
 
 ![Skipped coins: what those coins would have made](./docs/skipped-coins.png)
 

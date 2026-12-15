@@ -6,6 +6,39 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 
 ---
 
+## 15 December 2026 — Skipped coins splits longs and shorts
+
+**Longs and shorts are now shown separately, each under its own rule.** The single headline added every skipped coin rated
+10 or more for interest, long or short, managed by the guardian ladder. Looking at the two sides apart showed they need
+different rules, so the top of Results › Skipped coins now has:
+
+- **Longs:** interest 10 or more, managed by the guardian ladder (the old rule, for longs only).
+- **Shorts:** any interest, skipping coins up more than 20% in the last 24 hours, judged on a **fixed 2R target**, with the
+  ladder drawn on the same chart for comparison.
+- **Both together:** the two added up, with how many were open at once at most.
+
+The rule is written under each heading, and every figure is built from the rows in *Every position, with the data*, so it
+can be checked there with the filters.
+
+**Why shorts changed.** Across 39 finished pretend shorts, all taken in a risk-off market between mid-November and
+mid-December:
+
+- Held to a fixed 2R target they made **+33R**; managed by the ladder, **+13R**. The ladder's first rung closed 8 of the 24
+  winners at about break-even. It did better than a fixed target in both the older and the newer half of the period.
+- Every short at interest 11 or more was on a coin that had just pumped 13 to 94% in 24 hours. Interest is 30% the 24-hour
+  move, so on a short a high score usually means fading a fresh pump. Those 6 came to **0R**; the other 33 made **+33R**.
+
+Several finer filters were tried on the same shorts (score bands, a "dead zone", stop-hostility and chop combinations) and
+left out: each was found in groups of one to eight trades and none was tested on positions it hadn't seen. The two rules
+kept each have a reason behind them as well as a number.
+
+It is still one kind of market. The lab keeps following shorts in every market, so the comparison updates as it turns.
+
+**Ainara's guide** has a new topic for the split; asking her about "skipped coins" now finds it rather than the AI's
+workbook watch list.
+
+---
+
 ## 13 December 2026, evening — Linux without systemd
 
 **The Linux README has a "without systemd" section.** The lab itself never needed systemd: it is a skill inside Ainara.

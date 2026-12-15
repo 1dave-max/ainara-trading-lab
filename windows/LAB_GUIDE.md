@@ -73,8 +73,12 @@ Your real closed trades on Hyperliquid.
 What the coins the AI analysed but did not trade would have made, each followed as a **pretend position** managed by the guardian
 ladder exactly as Ataria would (see "How pretend positions work").
 
-- **Headline:** what an account of today's size would be up or down from every skipped coin scoring 10 or more for interest,
-  with a chart, how many finished in profit, and what is still running.
+- **Longs and shorts, each under its own rule.** Longs: interest 10 or more, managed by the guardian ladder. Shorts: any
+  interest, skipping coins up more than 20% in the last 24 hours, judged on a fixed 2R target with the ladder drawn on the
+  same chart for comparison. Each shows what an account of today's size would be up or down, how many finished in profit,
+  and what is still running; the rule is written under each heading.
+- **Both together:** the two added up, with how many were open at once at most. That is usually far more than an account's
+  position limit, so read it as a ceiling, not a forecast.
 - **Order tickets** (when the latest scan left one): the coin as it would go into Hyperliquid's order panel, at two sizes, with a
   button that asks Ainara to check it against current price action first.
 - **Running now:** one line per open pretend position, marked **Protected** (the stop is past entry), **Break-even** or
@@ -155,6 +159,18 @@ There is no separate scan: the lab rides on Ataria's own scheduled scan, every 4
 6. The position runs until it hits its stop or target, with a 14-day safety limit.
 
 The headline and settings use coins scoring 10 or more; the pattern search uses every followed coin, for more data.
+
+### Why longs and shorts follow different rules
+
+Across 39 finished pretend shorts (all taken in a risk-off market, mid-November to mid-December 2026):
+
+- Held to a fixed 2R target they made **+33R**; managed by the guardian ladder, **+13R**. The ladder's first rung closed 8 of
+  the 24 winners at about break-even. Longs keep the ladder.
+- Every short at interest 11 or more was on a coin that had just pumped 13 to 94% in 24 hours, because interest rewards a big
+  24-hour move. Those came to **0R**; the other shorts made **+33R**. A high interest score on a short usually means fading a
+  fresh pump.
+
+It is one kind of market so far. The lab keeps following shorts in every market, so the comparison updates as it turns.
 
 ### Rules that keep the numbers honest
 
