@@ -1214,6 +1214,7 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
   .ltx-state { display:inline-flex; align-items:center; gap:5px; font:600 12.5px var(--disp); padding:3px 10px 3px 7px; border-radius:999px; margin-right:2px; }
   .ltx-state svg { width:14px; height:14px; fill:color-mix(in oklab, currentColor 22%, transparent); stroke:currentColor; stroke-width:1.8; stroke-linejoin:round; } .ltx-state .tick { fill:none; stroke-linecap:round; }
   .ltx-state.ok { color:var(--st-good); background:color-mix(in oklab, var(--st-good) 14%, transparent); } .ltx-state.risk { color:var(--amber); background:color-mix(in oklab, var(--amber) 14%, transparent); }
+  .ltx-state.fix { color:var(--cyan); background:color-mix(in oklab, var(--cyan) 14%, transparent); }
   .ltx-state.soon { color:var(--amber); background:color-mix(in oklab, var(--amber) 14%, transparent); } .ltx-state.bad { color:var(--st-crit); background:color-mix(in oklab, var(--st-crit) 16%, transparent); }
   .ltx-say { font:600 clamp(26px, 4vw, 42px)/1.06 var(--disp); letter-spacing:-.012em; margin:14px 0 0; color:var(--text); text-wrap:balance; }
   .ltx-say span { color:var(--tone); font-variant-numeric:tabular-nums; }
@@ -2855,11 +2856,13 @@ function renderLive() {
       if (due) sub += `It reached the ${Math.round(due.trigger * 100)}% step, so the stop moves to <b>${esc(pxf(due.sl_px))}</b> at the next guardian check${gNext ? ` (${esc(hhmm(gNext))})` : ''}.`;
       else if (next) sub += `At <b>${esc(pxf(next.trigger_px))}</b>, ${Math.round(next.trigger * 100)}% of the way, the stop moves to <b>${esc(pxf(next.sl_px))}</b>${nDone === 0 && (next.sl_px - p.entry) * sign >= 0 ? ', just past your entry' : ''}.`;
       else if (nSteps) sub += 'Every safety step is reached, so most of the move is locked in.';
+      else if (p.fixed) sub += 'Fixed rule: the guardian leaves this short alone, so its stop and target stay where the routine placed them until one is hit.';
       else sub += 'No target order was found, so the safety steps can\'t be shown.';
     }
     const prot = !!p.stop && (p.protected || (stopPnl != null && stopPnl >= 0));
     const [stateC, stateW, stateT] = !p.stop ? ['bad', 'No stop', 'There is no stop order on this trade.']
       : prot ? ['ok', 'Protected', 'The stop is at or past your entry, so this trade can no longer lose.']
+      : p.fixed ? ['fix', 'Fixed rule', 'Placed by the routine on its fixed rule. The guardian leaves it alone: the stop stays where it was placed until price reaches the stop or the target.']
       : due ? ['soon', 'Protected at the next check', 'The first step is reached. The guardian moves the stop past your entry at its next check.']
       : ['risk', 'At risk', 'The stop is still on the losing side of your entry. It moves past entry when price reaches the first step.'];
     const meta = [p.r_mult != null ? `${p.r_mult >= 0 ? '+' : '−'}${fmt(Math.abs(p.r_mult), 2)}R` : '', p.pct != null ? `${p.pct >= 0 ? '+' : '−'}${fmt(Math.abs(p.pct), 1)}%` : '', p.lev ? `${esc(String(p.lev))}x` : ''].filter(Boolean);
@@ -2874,7 +2877,7 @@ function renderLive() {
         <div class="${stopPnl != null && stopPnl >= 0 ? 'good' : 'bad'}"><span>${stopPnl != null && stopPnl >= 0 ? 'Stop locks in' : 'If stopped'}</span>${stopPnl != null ? `<b>${esc(ltMoney(stopPnl))}</b><small>${esc(rOf(stopPnl))}${rOf(stopPnl) ? ', ' : ''}${fmt(toStop, 1)}% away</small>` : '<b>no stop</b><small>nothing protects this trade</small>'}</div>
         <div class="good"><span>At target</span>${tpPnl != null ? `<b>${esc(ltMoney(tpPnl))}</b><small>${esc(rOf(tpPnl))}${rOf(tpPnl) ? ', ' : ''}${fmt(toTp, 1)}% away</small>` : '<b>–</b><small>no target order</small>'}</div>
         <div class="dim"><span>Liquidation</span><b>${esc(pxf(p.liq))}</b><small>${toLiq != null ? fmt(toLiq, 0) + '% away' : ''}</small></div>
-        <div class="grd${due ? ' due' : ''}"><span>Guardian</span><b>${due ? 'Moving the stop' : nSteps ? `${nDone} of ${nSteps} steps` : 'No steps'}</b>
+        <div class="grd${due ? ' due' : ''}"><span>Guardian</span><b>${due ? 'Moving the stop' : nSteps ? `${nDone} of ${nSteps} steps` : p.fixed ? 'Leaves it alone' : 'No steps'}</b>
           ${toNext != null && !due ? `<div class="ltx-gbar" title="${fmt(toNext, 0)}% of the way to the next step"><i style="width:${Math.max(3, toNext)}%"></i></div>` : ''}
           <small>${gLast ? `checked ${esc(hhmm(gLast))}` : ''}${gNext ? `${gLast ? ', ' : ''}next ${esc(hhmm(gNext))}` : ''}</small></div>
       </div>
@@ -5692,7 +5695,7 @@ function rtRows() {
     if (!risk) continue;
     const now = has2(p.r_mult) ? p.r_mult : (p.mark ? (p.mark - e) * s / risk : null);
     if (!has2(now)) continue;
-    out.push({ coin: p.coin, side: p.side, real: true, now, lock: p.stop ? (p.stop - e) * s / risk : -1, tgt: p.target ? (p.target - e) * s / risk : null });
+    out.push({ coin: p.coin, side: p.side, real: true, fixed: !!p.fixed, now, lock: p.stop ? (p.stop - e) * s / risk : -1, tgt: p.target ? (p.target - e) * s / risk : null });
   }
   for (const d of ((W.data || {}).items || []).filter(d => wlOpen(d) && !d.fresh)) {
     const lad = (d.res || {}).ladder || {}, s = d.dir === 'SHORT' ? -1 : 1, risk = Math.abs((d.entry || 0) - (d.stop || 0));
@@ -5715,9 +5718,9 @@ function rtape() {
   const marks = [-1, 0, 1, 2].filter(v => v >= lo && v <= hi).map(v => `<span class="${v === 0 ? 'z' : ''}${v === -1 || v === 2 ? ' e' : ''}" style="left:${x(v)}">${v === 0 ? '0' : (v > 0 ? '+' : '−') + Math.abs(v) + 'R'}</span>`).join('');
   const first = !RT.drawn, start = x(0);
   const row = r => { const safe = r.lock >= 0.05, a = Math.min(r.lock, r.now), b = Math.max(r.lock, r.now);
-    return `<div class="rt-grid rt-row"><div class="rt-id"><b>${esc(r.coin)}</b><small>${r.side === 'SHORT' ? 'short' : 'long'}</small>${r.real ? '' : '<em>lab</em>'}</div>
+    return `<div class="rt-grid rt-row"><div class="rt-id"><b>${esc(r.coin)}</b><small>${r.side === 'SHORT' ? 'short' : 'long'}</small>${r.real ? (r.fixed ? '<em>fixed</em>' : '') : '<em>lab</em>'}</div>
       <div class="rt-tr" aria-label="${esc(r.coin)} at ${sg(r.now)}, stop at ${sg(r.lock)}">
-        <i class="rt-tick stop" style="left:${x(-1)}"></i><i class="rt-tick z" style="left:${x(0)}"></i>${trig.map(t => `<i class="rt-tick rung" style="left:${x(t * (r.tgt || 2))}"></i>`).join('')}<i class="rt-tick tgt" style="left:${x(r.tgt || 2)}"></i>
+        <i class="rt-tick stop" style="left:${x(-1)}"></i><i class="rt-tick z" style="left:${x(0)}"></i>${r.fixed ? '' : trig.map(t => `<i class="rt-tick rung" style="left:${x(t * (r.tgt || 2))}"></i>`).join('')}<i class="rt-tick tgt" style="left:${x(r.tgt || 2)}"></i>
         <i class="rt-span${safe ? ' safe' : ''}" data-l="${x(a)}" data-w="${(b - a) / (hi - lo) * 100}%" style="left:${first ? start : x(a)};width:${first ? '0%' : (b - a) / (hi - lo) * 100 + '%'}"></i>
         <i class="rt-lock${safe ? '' : ' risk'}" data-l="${x(r.lock)}" style="left:${first ? start : x(r.lock)}"></i>
         <i class="rt-dot${r.real ? '' : ' lab'}" data-l="${x(r.now)}" style="left:${first ? start : x(r.now)}"></i></div>

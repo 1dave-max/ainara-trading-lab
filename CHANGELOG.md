@@ -6,6 +6,23 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 
 ---
 
+## 15 December 2026, later — fixed-rule shorts on the live cards
+
+**A short the routine placed on its fixed rule now shows as one.** Some routines leave their shorts to the original stop and
+a 2R target, and tell the guardian to leave them alone. The lab used to draw the guardian's ladder on every live position,
+so such a short showed rungs and a "next step" that would never come, and an amber "moves at the next check" that would
+never move. Now, for a short listed in the routine's book (`~/.local/state/ainara/trading_lab/routine_fixed_shorts.json`):
+
+- the live trades card has a **Fixed rule** badge in place of "At risk", no rungs on its track, a line saying its stop and
+  target stay where the routine placed them, and **Leaves it alone** under Guardian;
+- the Flight deck R tape tags it **fixed** and draws no rung ticks;
+- a viewer machine takes the mark from the trading machine's snapshot, since only that machine has the book.
+
+Every other position looks as before, and without the book nothing changes. The lab only reads the book; the routine writes
+it. Ainara's guide explains the badge under live trades.
+
+---
+
 ## 15 December 2026 — Skipped coins splits longs and shorts
 
 **Longs and shorts are now shown separately, each under its own rule.** The single headline added every skipped coin rated

@@ -30,6 +30,9 @@ A plain-words guide to every tab is in **`LAB_GUIDE.md`**, next to this file.
 
 ## What's new (15 Dec 2026)
 
+- **Fixed-rule shorts on the live cards.** A short your routine placed on a fixed stop and 2R target (listed in
+  `routine_fixed_shorts.json`) is marked *Fixed rule*, with no guardian rungs, on the live trades card and the Flight deck
+  R tape. Every other position looks as before.
 - **Skipped coins splits longs and shorts.** Each side has its own result, chart and rule: longs at interest 10+ with the
   guardian ladder; shorts at any interest, skipping coins up more than 20% in 24 hours, on a fixed 2R target with the ladder
   drawn alongside. A line underneath adds the two. Why: across 39 finished pretend shorts, a fixed 2R target made +33R against

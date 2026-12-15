@@ -42,7 +42,7 @@ Now is the daily check: everything needed to answer "is Ataria working right now
   past the hour. If you run your own rule-based routine (for example at twenty past), its runs show as small ticks.
 - **Status lights:** the account, the guardian (last check and next), auto-trading (on or off) and the last scan (when, and how
   many coins passed).
-- **Live trades:** each open position with its entry, stop, target and what the stop now locks in.
+- **Live trades:** each open position with its entry, stop, target and what the stop now locks in. A short the routine placed on its fixed rule is marked *Fixed rule* and shows no guardian rungs, since the guardian leaves it alone.
 - **Market mood:** the bigger trend from BTC, ETH and the market as a whole, as a gauge and a 7-day line, with what each scan did,
   how strong the move is, and how choppy the market is.
 - **Coins on the radar:** the latest scan's coins, nearer the middle when closer to a trade. Tap one to see exactly what is

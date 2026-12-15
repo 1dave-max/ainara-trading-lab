@@ -5226,6 +5226,23 @@ def _pos_state_path() -> Path:
     return Path(get_data_dir()) / OUTPUT_SUBDIR / "position_state.json"
 
 
+ROUTINE_FIXED_BOOK = Path("~/.local/state/ainara/trading_lab/routine_fixed_shorts.json").expanduser()
+
+
+def routine_fixed_shorts() -> set:
+    """Coins whose open short the routine placed on its fixed rule (original stop, 2R target). The guardian
+    leaves those alone, so the lab shows no ladder on them. Read from the small book the routine keeps
+    (mytradingaccount.py, ENTRY_FIXED_BOOK); a missing or unreadable book means none, as it does for the guardian."""
+    try:
+        book = json.loads(ROUTINE_FIXED_BOOK.read_text()) or {}
+        now = datetime.now().timestamp()
+        return {str(c).lower() for c, e in book.items()
+                if str((e or {}).get("side", "short")).lower() == "short"
+                and now - float((e or {}).get("planned") or 0) <= 30 * 86400}
+    except Exception:  # noqa: BLE001
+        return set()
+
+
 def live_trades(addr: Optional[str], max_age: float = 12.0) -> Dict[str, Any]:
     if not addr:
         return {"ok": False, "error": "no wallet address"}
@@ -5279,8 +5296,10 @@ def live_trades(addr: Optional[str], max_age: float = 12.0) -> Dict[str, Any]:
         except Exception:
             pass
     ladder = guardian_ladder()
+    fixed = routine_fixed_shorts() if positions else set()
     for p in positions:
         coin, sign = p["coin"], (1 if p["szi"] > 0 else -1)
+        p["fixed"] = sign < 0 and str(coin).lower() in fixed   # the routine's fixed short: the guardian leaves it alone
         t = trig.get(coin, {})
         stops, tps = t.get("stop", []), t.get("tp", [])
         p["stop"] = (max(stops) if sign > 0 else min(stops)) if stops else None
@@ -5330,6 +5349,8 @@ def live_trades(addr: Optional[str], max_age: float = 12.0) -> Dict[str, Any]:
                 l["pending"] = bool(l["reached"] and p["stop"] and (l["sl_px"] - p["stop"]) * sign > 1e-12)
         else:
             p["progress"], p["ladder"] = None, []
+        if p["fixed"]:
+            p["ladder"] = []  # no rungs: the stop and target stay where the routine placed them
     for e in entries:
         t = trig.get(e["coin"], {})
         sign = 1 if e["side"] == "LONG" else -1
@@ -6110,6 +6131,8 @@ def system_status() -> Dict[str, Any]:
     live = st.get("live") or {}
     for p in live.get("positions") or []:
         rp = rlive.get(p.get("coin"))
+        if rp and rp.get("fixed") and p.get("side") == "SHORT":  # only the trading machine has the routine's book
+            p["fixed"], p["ladder"] = True, []
         if rp and p.get("r_mult") is None and rp.get("risk_usd"):
             p["initial_stop"], p["risk_usd"] = rp.get("initial_stop"), rp["risk_usd"]
             p["r_mult"] = p["upnl"] / rp["risk_usd"] if rp["risk_usd"] else None
@@ -6325,7 +6348,10 @@ LAB_GUIDE: Dict[str, Dict[str, Any]] = {
         "Shown only while trading. Each position sits on a track from its stop to its target with the live price, the "
         "guardian's ladder rungs (reached ones filled), P&L in $, in R and in %, distances to stop/target/liquidation and "
         "time in trade. R (R multiple) = profit divided by the money at risk at entry: +1R means you made what you risked. "
-        "Pending entry orders show how far price is from the entry. It refreshes every 15 s while a trade is open.")},
+        "Pending entry orders show how far price is from the entry. It refreshes every 15 s while a trade is open. "
+        "A short the routine placed on its fixed rule is marked 'Fixed rule' (and 'fixed' on the Flight deck R tape) and "
+        "shows no rungs: the guardian leaves it alone, so its stop and 2R target stay where the routine placed them until "
+        "one is hit.")},
     "circuit_breaker": {"title": "Circuit breaker", "aliases": ["breaker", "circuit", "tripped", "daily loss"], "text": (
         "If the account loses more than the set percentage (e.g. -5%) within the window (24 h), the circuit breaker trips: "
         "no new trades until it recovers or the window passes. It does not close open positions; their stops still protect "
