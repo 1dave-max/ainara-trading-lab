@@ -4726,10 +4726,13 @@ function wlSaw(d) {
   </div></div>`;
 }
 // ---- every position the lab has followed, as a table to sort, filter and download
-const WH = { note: '', score: 'all', dir: 'all', res: 'all', coin: '', mood: '', cbias: '', group: 'off', sort: 't0', desc: true, shown: 25 };
+const WH = { note: '', score: 'all', rule: 'all', dir: 'all', res: 'all', coin: '', mood: '', cbias: '', group: 'off', sort: 't0', desc: true, shown: 25 };
 const whDone = s => s === 'tp' || s === 'sl' || s === 'ladder' || s === 'expired';
 // a row's result as it would really have been traded: with the ladder, or the fixed rule for old rows without one
 const whR = h => h.ls ? (whDone(h.ls) ? h.lr : null) : (whDone(h.status) ? h.r : null);
+// the fixed 2R result, and the result under each side's rule (longs: ladder; shorts: fixed 2R) when that filter is on
+const whF = h => whDone(h.status) ? h.r : null;
+const whRule = h => WH.rule === 'rule' && h.dir === 'SHORT' ? whF(h) : whR(h);
 const whUsd = h => h.ls ? (whDone(h.ls) ? h.lusd : null) : (whDone(h.status) ? h.usd : null);
 const whEnd = h => { const s = h.ls || h.status; return s === 'tp' ? 'target' : s === 'sl' ? (h.ls === 'sl' && h.learly ? 'closed early' : 'stop') : s === 'ladder' ? 'raised stop' : s === 'expired' ? 'expired' : 'running'; };
 const whM = k => h => (h.m || {})[k];
@@ -4743,6 +4746,7 @@ const WH_COLS = [
   { k: 'mood', label: 'Market', get: h => { const w = ovWord((h.mr || {}).bias); return w === '–' ? null : w; }, txt: true, key: true },
   { k: 'bias', label: '4h bias', get: h => (h.m || {}).bias ? `${h.m.bias}${h.m.bias_conf !== undefined ? ' ' + Math.round(h.m.bias_conf) + '%' : ''}` : null, txt: true, key: true },
   { k: 'lr', label: 'Result (R)', get: whR, show: h => { const v = whR(h); return v === null || v === undefined ? '<span class="dim">running</span>' : `<b class="${wCls(v)}">${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}</b>`; }, dp: 2, key: true },
+  { k: 'fr', label: 'Fixed 2R (R)', get: whF, show: h => { const v = whF(h); return v === null || v === undefined ? '<span class="dim">running</span>' : `<span class="${wCls(v)}">${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}</span>`; }, dp: 2, key: true },
   { k: 'lusd', label: 'Result ($)', get: whUsd, show: h => { const v = whUsd(h); return v === null || v === undefined ? '–' : `<span class="${wCls(v)}">${wUsd(v)}</span>`; }, dp: 2, key: true },
   { k: 'end', label: 'Closed at', get: whEnd, txt: true, key: true },
   { k: 'mfe', label: 'Best (R)', get: h => h.mfe, dp: 1, sign: true, key: true },
@@ -4768,8 +4772,8 @@ let WH_ALL = false; try { WH_ALL = localStorage.getItem('wh-all') === '1'; } cat
 const whCols = () => WH_ALL ? WH_COLS : WH_COLS.filter(c => c.key);
 function whRows() {
   const H = (W.data && W.data.history) || [], min = (W.data.rule || {}).min_interest || 10;
-  return H.filter(h => (WH.score === 'all' || (h.interest || 0) >= min) && (WH.dir === 'all' || h.dir === WH.dir) && (!WH.coin || h.coin === WH.coin) && (!WH.mood || ovWord((h.mr || {}).bias) === WH.mood) && (!WH.cbias || ((h.m || {}).bias || '') === WH.cbias)
-    && (WH.res === 'all' || (WH.res === 'run' ? whR(h) === null || whR(h) === undefined : WH.res === 'win' ? whR(h) > 0 : whR(h) <= 0 && whR(h) !== null && whR(h) !== undefined)));
+  return H.filter(h => (WH.rule === 'all' || wlSideRows([h], h.dir, min).length > 0) && (WH.score === 'all' || (h.interest || 0) >= min) && (WH.dir === 'all' || h.dir === WH.dir) && (!WH.coin || h.coin === WH.coin) && (!WH.mood || ovWord((h.mr || {}).bias) === WH.mood) && (!WH.cbias || ((h.m || {}).bias || '') === WH.cbias)
+    && (WH.res === 'all' || (WH.res === 'run' ? whRule(h) === null || whRule(h) === undefined : WH.res === 'win' ? whRule(h) > 0 : whRule(h) <= 0 && whRule(h) !== null && whRule(h) !== undefined)));
 }
 function whSorted() {
   const col = WH_COLS.find(c => c.k === WH.sort) || WH_COLS[2], rows = whRows(), miss = v => v === null || v === undefined || v === '';
@@ -4794,7 +4798,7 @@ function whBody(rows) {
   let out = '', shown = 0;
   for (const [t0, hs] of [...g.entries()].sort((a, b) => b[0] - a[0])) {
     if (shown >= WH.shown) break;
-    const fin = hs.map(whR).filter(v => v !== null && v !== undefined), avg = fin.length ? fin.reduce((a, v) => a + v, 0) / fin.length : null;
+    const fin = hs.map(whRule).filter(v => v !== null && v !== undefined), avg = fin.length ? fin.reduce((a, v) => a + v, 0) / fin.length : null;
     const wins = fin.filter(v => v > 0).length, run = hs.length - fin.length, b = B.get(t0);
     const together = b && b.peak ? `, ${b.peak} of ${b.n} above entry at once ${fmt(b.peak_h, 0)} h after the scan` : '';
     out += `<tr class="wh-grp"><td class="t" colspan="${whCols().length}"><b>${esc(lnWhen(hs[0].at))}</b><span>${hs.length} position${hs.length === 1 ? '' : 's'}${run ? `, ${run} running` : ''}${avg !== null ? `, average <b class="${wCls(avg)}">${sg(avg)}</b>, ${wins} of ${fin.length} in profit` : ''}${together}</span></td></tr>`
@@ -4806,12 +4810,13 @@ function whBody(rows) {
 function wlHist() {
   const H = (W.data && W.data.history) || [];
   if (!H.length) return `<div class="wl-card wl-empty">The full table appears once the lab on the mini PC has been updated and has followed its first position.</div>`;
-  const rows = whSorted(), fin = rows.map(whR).filter(v => v !== null && v !== undefined), sum = fin.reduce((a, b) => a + b, 0), wins = fin.filter(v => v > 0).length;
+  const rows = whSorted(), fin = rows.map(whRule).filter(v => v !== null && v !== undefined), sum = fin.reduce((a, b) => a + b, 0), wins = fin.filter(v => v > 0).length;
   const coins = [...new Set(H.map(h => h.coin))].sort(), min = (W.data.rule || {}).min_interest || 10;
   const seg = (key, opts) => `<div class="wh-seg" role="group">${opts.map(([v, l]) => `<button type="button" data-wh="${key}" data-v="${v}" aria-pressed="${WH[key] === v}">${l}</button>`).join('')}</div>`;
   const avg = fin.length ? sum / fin.length : null, sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R';
   return `<div class="wl-card wh">
     <div class="wh-bar">
+      ${seg('rule', [['all', 'Every position'], ['rule', "Each side's rule"]])}
       ${seg('score', [['all', 'Any interest'], ['min', `Interest ${fmt(min, 0)}+`]])}
       ${seg('dir', [['all', 'Both sides'], ['LONG', 'Long'], ['SHORT', 'Short']])}
       ${seg('res', [['all', 'Any result'], ['win', 'Profit'], ['loss', 'Loss'], ['run', 'Running']])}
@@ -4823,11 +4828,11 @@ function wlHist() {
       <button type="button" class="wl-more wh-dl" id="wh-dl"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v6.5M3 5.5 6 8.5l3-3M2 10.5h8"/></svg>Download CSV</button>
     </div>
     <p class="wh-note" id="wh-note" role="status">${esc(WH.note || '')}</p>
-    <p class="wh-sum" aria-live="polite"><b>${rows.length}</b>${rows.length === H.length ? ' positions followed' : ` of ${H.length} followed positions match these filters`}${fin.length ? `. ${fin.length} finished: average <b class="${wCls(avg)}">${sg(avg)}</b>, total <b class="${wCls(sum)}">${sg(sum)}</b>, ${wins} in profit (${fmt(100 * wins / fin.length, 0)}%).` : '. None of these has finished yet.'}</p>
+    <p class="wh-sum" aria-live="polite"><b>${rows.length}</b>${rows.length === H.length ? ' positions followed' : ` of ${H.length} followed positions match these filters`}${fin.length ? `. ${fin.length} finished: average <b class="${wCls(avg)}">${sg(avg)}</b>, total <b class="${wCls(sum)}">${sg(sum)}</b>, ${wins} in profit (${fmt(100 * wins / fin.length, 0)}%)${WH.rule === 'rule' ? ', longs with the ladder and shorts on fixed 2R' : ''}.` : '. None of these has finished yet.'}</p>
     <div class="wh-scroll" tabindex="0" role="region" aria-label="Every followed position, scroll sideways for the screener's measurements"><table class="wh-t"><thead><tr>${whCols().map(c => `<th scope="col" class="${c.txt ? 't' : ''}" aria-sort="${WH.sort === c.k ? (WH.desc ? 'descending' : 'ascending') : 'none'}"><button type="button" data-sort="${c.k}">${PRIV && c.k === 'lusd' ? 'Result (%)' : c.label}${WH.sort === c.k ? `<i>${WH.desc ? '↓' : '↑'}</i>` : ''}</button></th>`).join('')}</tr></thead>
       <tbody>${whBody(rows) || `<tr><td class="t" colspan="${whCols().length}">No position matches these filters.</td></tr>`}</tbody></table></div>
     ${rows.length > WH.shown ? `<button type="button" class="wl-more solo" id="wh-more">Show ${Math.min(50, rows.length - WH.shown)} more</button>` : ''}
-    <p class="wl-small">Results are with the guardian ladder, in R (1R is the amount risked) and in dollars at today's balance. Tap a column heading to sort. "Show all measurements" adds what the screener measured (RSI, ADX, chop and the rest). The download holds the rows the filters show, with every measurement and both rules' results. Pretend positions from a fixed rule: a record of what happened, not advice.</p></div>`;
+    <p class="wl-small">Result is with the guardian ladder, in R (1R is the amount risked) and in dollars at today's balance; Fixed 2R is the same position left to its original stop or a 2R target. "Each side's rule" keeps what the charts above count: longs at interest ${fmt(min, 0)}+, shorts that hadn't just pumped more than ${WL_SHORT_PUMP}%, and totals the shorts on fixed 2R. Tap a column heading to sort. "Show all measurements" adds what the screener measured (RSI, ADX, chop and the rest). The download holds the rows the filters show, with every measurement and both rules' results. Pretend positions from a fixed rule: a record of what happened, not advice.</p></div>`;
 }
 // Inside Ainara's own panel a page can't hand a file to the browser, so the skill writes it to Downloads and says where.
 async function whExport() {

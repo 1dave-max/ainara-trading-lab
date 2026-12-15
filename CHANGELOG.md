@@ -6,6 +6,16 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 
 ---
 
+## 15 December 2026, night — the positions table can count each side's rule
+
+**Every position, with the data** (Results › Skipped coins) gains a **Fixed 2R (R)** column next to Result, and a filter,
+**Every position / Each side's rule**. With *Each side's rule* on, the table keeps what the Longs and Shorts charts count
+(longs at the lab's interest line, shorts that hadn't just pumped) and totals the shorts on fixed 2R, so the table and the
+charts agree. Before, the table showed every short on the ladder, which made shorts look much weaker there than in the
+chart above it. Display only.
+
+---
+
 ## 15 December 2026, evening — what the circuit breaker really does
 
 **Corrected: a tripped circuit breaker also closes trades.** The lab said it only stops new trades. Ataria's guardian
