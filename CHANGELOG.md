@@ -11,7 +11,7 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 **Corrected: a tripped circuit breaker also closes trades.** The lab said it only stops new trades. Ataria's guardian
 also closes, at market, every open trade whose stop isn't yet at or past entry. That includes a routine short on a
 fixed stop, which never moves past entry. The risk warnings, the setting's description on Tune, Ainara's guide and
-the skill notes now say so, and suggest setting the breaker wider than a normal bad day so it works as a safety net
+the skill notes and the breaker tile on Tune now say so, and suggest setting the breaker wider than a normal bad day so it works as a safety net
 rather than cutting trades before their own stops. Text only: nothing about trading or the numbers changed.
 
 ---

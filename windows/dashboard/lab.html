@@ -5580,7 +5580,7 @@ function tuDash(T, C) {
     ['Stop-hostility gate', dg && has2(dg.current) ? `${num(dg.current)}%` : '–', 'deep gate margin', flag(dg)],
     ['Guardian ladder', ld ? (ld.current === 'fixed' ? 'Fixed stop' : 'Your ladder') : '–', has2(prox) ? `early close at ${Math.round(prox * 100)}% of the way to the stop` : '', flag(ld)],
     ['Max leverage', lev ? `${num(lev.value)}×` : '–', 'per position', flag(null, /leverage/i)],
-    ['Circuit breaker', cb ? `${num(cb.value)}%` : '–', 'pauses new trades after a bad day', flag(null, /circuit breaker/i)],
+    ['Circuit breaker', cb ? `${num(cb.value)}%` : '–', 'stops new trades; closes trades not past entry', flag(null, /circuit breaker/i)],
   ];
   return `<section class="tu-sec" aria-labelledby="tu-h-now"><h2 class="tu-h" id="tu-h-now">Your settings now</h2>
     <div class="tu-dash">${tiles.map(([l, v, s, f]) => `<div class="tu-tile"><span class="tu-l">${l}</span><b class="tu-v">${v}</b>${s ? `<small>${esc(s)}</small>` : ''}${f ? `<span class="tu-f ${f[1]}">${f[0]}</span>` : ''}</div>`).join('')}</div></section>`;
