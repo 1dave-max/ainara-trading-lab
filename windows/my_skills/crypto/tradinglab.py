@@ -689,7 +689,7 @@ WIZARD_PARAMS: List[Dict[str, Any]] = [
     {"id": "cb", "prefix": TRADINGACCOUNT, "key": "circuit_breaker_pct", "where": WIZ_ACCOUNT,
      "group": "How much at once", "title": "Circuit breaker", "unit": "% in window",
      "lo": -8, "hi": -3, "min": -30, "max": -1, "step": 0.5,
-     "meaning": "If total P&L in the window (default 24h) falls below this, trading pauses. It stops NEW trades -- it doesn't close open ones.",
+     "meaning": "If total P&L in the window (default 24h) falls below this, trading pauses: no new trades, and the guardian closes every open trade whose stop isn't yet past entry. Set it wider than a normal bad day, or it cuts trades before their own stops.",
      "raise": "(closer to 0) Pauses after smaller losing days; may miss rebounds.",
      "lower": "(more negative) Keeps trading through deeper losing days."},
     {"id": "rr_feas", "prefix": SCREENER, "key": "scoring.min_rr_feasibility", "where": WIZ_SCREENER,
@@ -793,11 +793,11 @@ def analyze_wizard(V: Dict[str, float], live: Dict[str, Any]) -> Dict[str, Any]:
     if cluster > 4 * cb:
         add("critical", "Risk", "One bad market day could cost a large share of the account",
             f"About {_fmt(cluster, 0)}% of the account. Up to {n_eff} positions can be open at ~{_fmt(r_eff, 1)}% risk each. Crypto coins usually fall together, so they can all "
-            f"stop out at once. That's over four times your {_fmt(-cb)}% circuit breaker -- and the breaker only blocks NEW trades. "
+            f"stop out at once. That's over four times your {_fmt(-cb)}% circuit breaker -- and by the time it trips the losses are already in; it then closes every trade whose stop isn't past entry. "
             "Lower max open positions or max risk per trade.", "halt")
     elif cluster > 2 * cb:
         add("warning", "Risk", "A bad market day could cost a lot before anything stops it",
-            f"About {_fmt(cluster, 0)}%: {n_eff} positions x ~{_fmt(r_eff, 1)}% if they all stop out together. The {_fmt(-cb)}% breaker only blocks new trades.", "halt")
+            f"About {_fmt(cluster, 0)}%: {n_eff} positions x ~{_fmt(r_eff, 1)}% if they all stop out together. The {_fmt(-cb)}% breaker would trip partway through, and close every trade whose stop isn't past entry.", "halt")
     elif cluster > cb:
         add("info", "Risk", "A cluster of stop-outs will trip the circuit breaker",
             f"{n_eff} x ~{_fmt(r_eff, 1)}% = {_fmt(cluster, 1)}%, beyond the {_fmt(-cb)}% breaker -- trading pauses after a correlated wipe-out. That's the safety net working.", "halt")
@@ -6353,9 +6353,11 @@ LAB_GUIDE: Dict[str, Dict[str, Any]] = {
         "shows no rungs: the guardian leaves it alone, so its stop and 2R target stay where the routine placed them until "
         "one is hit.")},
     "circuit_breaker": {"title": "Circuit breaker", "aliases": ["breaker", "circuit", "tripped", "daily loss"], "text": (
-        "If the account loses more than the set percentage (e.g. -5%) within the window (24 h), the circuit breaker trips: "
-        "no new trades until it recovers or the window passes. It does not close open positions; their stops still protect "
-        "them.")},
+        "If the account loses more than the set percentage (e.g. -5%) within the window (24 h), the circuit breaker "
+        "trips: no new trades until the loss ages out of the window, and the guardian closes at market every open trade whose stop isn't yet at or past entry. Trades already protected past entry keep running. A routine short on the fixed rule "
+        "never is (its stop stays where it was placed), so a trip closes it. Set it wider than a "
+        "normal bad day (all your open trades stopping out together), so it acts as a safety net rather than cutting "
+        "trades before their own stops.")},
     "scan_failed": {"title": "When a scan fails", "aliases": ["failed", "fail", "error", "crash", "why line", "red line"], "text": (
         "A failed scan shows a red 'why:' line under last scan, worked out by the lab from the scan's report and from "
         "orakle.log/bureau.log around that time, with the raw error underneath. Missing coin data (e.g. a coin with no 24h "

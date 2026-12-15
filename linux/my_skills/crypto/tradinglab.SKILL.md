@@ -22,7 +22,7 @@ Key model: Ataria's AI picks each trade's size up to the max risk cap, so the la
 the worst case allowed. Risk per trade is limited by the margin cap on tight stops; the
 number of positions open at once is the smaller of the position limit and what fits in
 margin; "worst day" = all of them stopping out together, compared with the circuit breaker
-(which only blocks new trades).
+(which, once tripped, stops new trades and closes every trade whose stop isn't past entry).
 
 Read-only: never places, edits or cancels orders and never writes the config. Wizard
 settings are changed by the user in the Setup Wizard. Hyperliquid is read through the
