@@ -6,6 +6,19 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 
 ---
 
+## 16 December 2026 — what happened to each order, and how each trade ended
+
+- **Now › Today's scans:** a 20-past tick turns amber when your routine placed an order, and its tooltip names it.
+- **Now › last decision:** after "reached the exchange" the lab now says what happened next: filled and open, still
+  waiting to fill (and at what price), or cancelled or closed by the guardian, with its rule and reason.
+- **Results › Your trades:** each trade says how it ended: stop, raised stop, target, liquidated, closed at market, or
+  "guardian: <rule>" with the guardian's reason on hover.
+
+The lab reads the guardian's actions from the plan reports of the last three days, and asks Hyperliquid which order
+closed each trade. Display only.
+
+---
+
 ## 15 December 2026, night — the positions table can count each side's rule
 
 **Every position, with the data** (Results › Skipped coins) gains a **Fixed 2R (R)** column next to Result, and a filter,

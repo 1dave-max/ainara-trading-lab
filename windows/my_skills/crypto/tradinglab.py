@@ -543,6 +543,7 @@ def build_trades(fills: List[Dict[str, Any]], funding: List[Dict[str, Any]],
         flipped = abs(p0) > eps and abs(p1) > eps and (p0 > 0) != (p1 > 0)
         if abs(p1) <= eps or flipped:
             tr["close"] = t
+            tr["close_oid"], tr["exit_px"] = f.get("oid"), px   # which order closed it (stop, target or a plain close)
             trades.append(tr)
             cur.pop(coin, None)
             if flipped:
@@ -634,8 +635,20 @@ def fetch_trade_history(address: Optional[str], days: Optional[int] = None) -> D
             pass
         built = build_trades(fills, funding, equity_hist)
         trades = built["trades"]
+        try:   # how each trade ended: the order type of its closing fill
+            kinds: Dict[Any, str] = {}
+            for h in _hl_post({"type": "historicalOrders", "user": address}, timeout=8.0) or []:
+                o = (h or {}).get("order") or {}
+                if o.get("oid") is not None:
+                    kinds[o["oid"]] = str(o.get("orderType") or "").lower()
+            for t in trades:
+                ot = kinds.get(t.get("close_oid"), "")
+                t["close_type"] = ("liquidated" if t.get("liquidated") else "stop" if "stop" in ot
+                                   else "target" if "take profit" in ot else "market" if ot else None)
+        except Exception:  # noqa: BLE001  the label is a nicety; never let it break the history
+            pass
         keep = ("coin", "side", "open", "close", "net", "pnl", "fees", "funding", "outcome",
-                "net_pct_equity", "hours", "peak_notional", "partial", "entry_px")
+                "net_pct_equity", "hours", "peak_notional", "partial", "entry_px", "close_type")
         return {
             "ok": True, "address": _mask_addr(address), "fetched": now, "fills": len(fills),
             "skipped_spot_fills": built["skipped_spot_fills"],
@@ -5695,6 +5708,107 @@ def gate_breakdown(runs: List[Dict[str, Any]], limit: int = 90) -> Dict[str, Any
             "last_actionable": last_act, "rows": rows}
 
 
+_GUARD_LABEL = {
+    "INVALIDATION_BREACH": "watch-list invalidation", "ORDER_INVALIDATION": "watch-list invalidation",
+    "ORDER_EXPIRY": "order expired", "STALE_ORDER": "stale order", "MAX_PENDING_ORDERS": "too many waiting orders",
+    "ABSOLUTE_TIME_LIMIT": "7-day limit", "SL_PROXIMITY": "early close near the stop",
+    "STORM_SCENARIO": "circuit breaker", "DERIVATIVES_ANOMALY": "funding alarm",
+    "MACRO_BLACK_SWAN": "market crash rule", "MACRO_TOTAL_BLACK_SWAN": "market crash rule",
+    "ORPHAN_POSITION": "position with no plan", "ORDER_RECONCILE": "order clean-up",
+}
+_GUARD_ACT_RE = re.compile(r'"action":\s*"(close_position|cancel_order)"')
+_GA_CACHE: Dict[str, List[Dict[str, Any]]] = {}
+_RR_CACHE: Dict[str, Dict[str, Any]] = {}
+
+
+def _report_time(name: str) -> Optional[datetime]:
+    m = _REPORT_RE.match(name)
+    if not m:
+        return None
+    try:
+        return datetime.strptime(m.group("ts"), "%Y%m%d_%H%M").astimezone()
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def guardian_actions(reports: Path, hours: float = 72.0) -> List[Dict[str, Any]]:
+    """Positions the guardian closed and orders it cancelled, with its rule and reason, from every
+    plan report of the last few days (each report is read once; finished reports never change)."""
+    out: List[Dict[str, Any]] = []
+    cutoff = datetime.now().astimezone() - timedelta(hours=hours)
+    try:
+        files = [f for f in reports.iterdir() if f.name.endswith(".md")]
+    except Exception:  # noqa: BLE001
+        return out
+    for f in files:
+        at = _report_time(f.name)
+        if at is None or at < cutoff:
+            continue
+        if f.name not in _GA_CACHE:
+            acts: List[Dict[str, Any]] = []
+            try:
+                txt = f.read_text(errors="replace")
+            except Exception:  # noqa: BLE001
+                txt = ""
+            hits = list(_GUARD_ACT_RE.finditer(txt)) if ("close_position" in txt or "cancel_order" in txt) else []
+            for i, h in enumerate(hits):
+                seg = txt[h.end(): min(hits[i + 1].start() if i + 1 < len(hits) else len(txt), h.end() + 6000)]
+                coin = re.search(r'"coin":\s*"([^"]+)"', seg)
+                if not coin:
+                    continue
+                rule = re.search(r'"rule":\s*"([^"]+)"', seg)
+                why = re.search(r'"reason":\s*"([^"]*)"', seg)
+                r = rule.group(1) if rule else ""
+                acts.append({"at": at.isoformat(), "ms": int(at.timestamp() * 1000), "coin": coin.group(1).lower(),
+                             "action": h.group(1), "rule": r, "label": _GUARD_LABEL.get(r, r.replace("_", " ").lower() or "guardian"),
+                             "reason": (why.group(1) if why else "")[:200]})
+            _GA_CACHE[f.name] = acts
+        out.extend(_GA_CACHE[f.name])
+    seen, uniq = set(), []
+    for a in sorted(out, key=lambda a: a["ms"]):
+        k = (a["ms"], a["coin"], a["action"], a["rule"])
+        if k not in seen:
+            seen.add(k)
+            uniq.append(a)
+    return uniq
+
+
+def routine_runs(reports: Path, hours: float = 30.0) -> List[Dict[str, Any]]:
+    """What each run of a deterministic (rules) plan planned and placed, for the timeline."""
+    out: List[Dict[str, Any]] = []
+    cutoff = datetime.now().astimezone() - timedelta(hours=hours)
+    try:
+        files = [f for f in reports.iterdir() if "deterministic" in f.name and f.name.endswith(".md")]
+    except Exception:  # noqa: BLE001
+        return out
+    for f in files:
+        at = _report_time(f.name)
+        if at is None or at < cutoff:
+            continue
+        if f.name not in _RR_CACHE:
+            try:
+                txt = f.read_text(errors="replace")
+            except Exception:  # noqa: BLE001
+                txt = ""
+            orders = []
+            for n in range(1, 10):
+                i = txt.find('"order_%d": {' % n)
+                if i < 0:
+                    continue
+                seg = txt[i: i + 2500]
+                coin = re.search(r'"coin_id":\s*"([^"]+)"', seg)
+                side = re.search(r'"action":\s*"(buy|sell)"', seg)
+                if not (coin and side):
+                    continue
+                j = txt.find("Step: `place_order_%d`" % n)
+                body = txt[j: j + 3000] if j >= 0 else ""
+                placed = j >= 0 and '"amount"' in body and '"error"' not in body[:800]
+                orders.append({"coin": coin.group(1).lower(), "side": side.group(1), "placed": placed})
+            _RR_CACHE[f.name] = {"at": at.isoformat(), "orders": orders}
+        out.append(_RR_CACHE[f.name])
+    return sorted(out, key=lambda r: r["at"])
+
+
 def trading_summary(reports: Path, plan: Optional[str]) -> Optional[Dict[str, Any]]:
     if not plan:
         return None
@@ -5719,8 +5833,16 @@ def trading_summary(reports: Path, plan: Optional[str]) -> Optional[Dict[str, An
         # and the status bar was answering the first while looking like it answered the second.
         tlog = _trade_log(200)
         items = []
+        try:
+            ga = guardian_actions(reports)
+            t_dec = datetime.fromisoformat(str(dec_run.get("started"))).timestamp() * 1000
+        except Exception:  # noqa: BLE001
+            ga, t_dec = [], None
         for it in dec_run["decisions"]:
             d = dict(it)
+            # what the guardian did to it afterwards (an order cancelled, a position closed), if anything
+            d["guard"] = next((a for a in ga if t_dec is not None and a["coin"] == str(it.get("coin") or "").lower()
+                               and a["ms"] >= t_dec - 60_000), None)
             d["order"] = _order_outcome({"entered": it.get("entered"), "coin": it.get("coin"),
                                          "decided_at": dec_run.get("started")}, tlog)
             items.append(d)
@@ -5745,7 +5867,17 @@ def trading_summary(reports: Path, plan: Optional[str]) -> Optional[Dict[str, An
             "closest_from": src.get("started") if src else None,
             "history": watch_history(runs), "heat": heat_map(runs), "journal": journal,
             "gates": _gates_safe(runs), "deep_gate": _deep_summary(), "r_unit": _r_unit(),
-            "pulse": pulse_history(runs), "recent_runs": recent_runs(runs)}
+            "pulse": pulse_history(runs), "recent_runs": recent_runs(runs),
+            "guard_actions": _safe_list(lambda: guardian_actions(reports)),
+            "routine_runs": _safe_list(lambda: routine_runs(reports))}
+
+
+def _safe_list(fn) -> List[Dict[str, Any]]:
+    try:
+        return fn()
+    except Exception as e:  # noqa: BLE001  never let a log reader break the status bar
+        logger.warning("trading lab: %s", e)
+        return []
 
 
 def _deep_summary() -> Optional[Dict[str, Any]]:
