@@ -3946,123 +3946,207 @@ def _paper_paths(rows: List[Dict[str, Any]], out: List[Dict[str, Any]], pat: Opt
     return res
 
 
-ROUTINE_CALLS = 4             # exchange calls per update spent following your routine's own orders
-ROUTINE_FOLLOW_D = 30         # its orders from this many days back are picked up
-_RO_CACHE: Dict[str, List[Dict[str, Any]]] = {}
+R20_CALLS = 6                 # exchange calls per update spent on your 20-past routine's section
+R20_DAYS = 30                 # its reports from this many days back are worked through
+R20_SECTIONS = ("moderate", "exposure", "needs_review")   # the screener sections the routine reads
+R20_SKIP_KEEP = 400           # "looked at, not followed" entries kept for the section's summary
+# skip reasons that mean the coin passed the rules but wasn't placed (the account, not the rule, stopped it)
+_R20_QUALIFIED = ("already open", "no free slot", "no atr", "notional", "no equity", "stop or target", "planned")
 
 
 def _chg24_at(cs: List[Dict[str, float]], t0: int) -> Optional[float]:
     """The coin's 24-hour change when the routine ran, from 15-minute candles: the last closed candle before t0 against
-    the one 24 hours earlier. The lab's short rule skips coins up more than 20% on this measure."""
+    the one 24 hours earlier. The routine's short rule skips coins up more than 20% on this measure."""
     now = next((x["c"] for x in reversed(cs) if x["t"] <= t0 - 900_000), None)
     then = next((x["c"] for x in reversed(cs) if x["t"] <= t0 - 86_400_000 - 900_000), None)
     return round((now / then - 1) * 100, 1) if now and then else None
 
 
-def _routine_orders(days: float = ROUTINE_FOLLOW_D) -> List[Dict[str, Any]]:
-    """The orders your rules routine (a deterministic plan, the 20-past one) actually placed, read from its reports:
-    coin, side, when, the interest and section its own scan gave, and its own stop and target."""
-    out: List[Dict[str, Any]] = []
-    cutoff = datetime.now().astimezone() - timedelta(days=days)
+def _r20_side(why: str, card_dir: Optional[str], wb_dir: Optional[str]) -> Optional[str]:
+    """Which side the routine had for a coin it skipped. Its reason often says (a long-only interest line, a short rule,
+    'already open'); otherwise the coin card's direction, then the watch list's, as the routine itself takes them."""
+    w = (why or "").lower()
+    m = re.match(r"already open (long|short)( \(one position per coin\))?", w)
+    if m:
+        side = m.group(1).upper()
+        return ("LONG" if side == "SHORT" else "SHORT") if m.group(2) else side
+    if w.startswith("short "):
+        return "SHORT"
+    m = re.match(r"interest [-0-9.]+ < ([0-9.]+)", w)
+    if m and float(m.group(1)) > 0:      # only longs have an interest line above zero
+        return "LONG"
+    for d in (card_dir, wb_dir):
+        sd = _paper_side(d)
+        if sd:
+            return sd
+    return None
+
+
+def _r20_report(path: Path, wb_before: Dict[str, str]) -> Optional[Dict[str, Any]]:
+    """One run of your 20-past routine: every coin it looked at, with what it did and why, the scan it made, and the
+    orders it placed (with their own stop and target)."""
+    at = _report_dt(path.name)
+    if at is None:
+        return None
+    txt = path.read_text(errors="replace")
     try:
-        files = sorted(f for f in _reports_dir().iterdir() if "deterministic" in f.name and f.name.endswith(".md"))
+        run = parse_trading_report(path)
     except Exception:  # noqa: BLE001
-        return out
-    now = datetime.now().timestamp()
+        run = {}
+    cands = {str(c.get("coin") or "").lower(): c for c in run.get("candidates") or [] if c.get("tier") in R20_SECTIONS}
+    rows: List[Dict[str, Any]] = []
+    seen: Set[str] = set()
+    for n in range(1, 10):
+        i = txt.find('"order_%d": {' % n)
+        if i < 0:
+            continue
+        seg = txt[i: i + 2500]
+
+        def g(rx: str) -> Optional[str]:
+            m = re.search(rx, seg)
+            return m.group(1) if m else None
+        coin, act = g(r'"coin_id":\s*"([^"]+)"'), g(r'"action":\s*"(buy|sell)"')
+        if not (coin and act) or coin.lower() in seen:
+            continue
+        j = txt.find("Step: `place_order_%d`" % n)
+        body = txt[j: j + 3000] if j >= 0 else ""
+        k = body.find("Step: `", 8)
+        body = body[:k] if k > 0 else body
+        placed = j >= 0 and '"amount"' in body and '"error"' not in body[:800]
+        num = lambda key: _num_or(g(r'"%s":\s*([-0-9.eE]+)' % key))  # noqa: E731
+        seen.add(coin.lower())
+        rows.append({"coin": coin.upper(), "dir": "LONG" if act == "buy" else "SHORT", "interest": num("interest"),
+                     "section": g(r'"section":\s*"([^"]+)"'), "qual": "traded" if placed else "qualified",
+                     "why": "placed live" if placed else "planned, not placed", "px": num("price_at_plan"),
+                     "stop": num("stop_loss_price"), "target": num("take_profit_price")})
+    i = txt.find('"skipped": [')
+    sk = txt[i: txt.find("]", i) + 1] if i >= 0 else ""
+    for coin, why in re.findall(r'"coin":\s*"([^"]+)",\s*"why":\s*"([^"]*)"', sk):
+        c = coin.lower()
+        if c in seen:
+            continue
+        seen.add(c)
+        card = cands.get(c) or {}
+        q = "qualified" if any(why.lower().startswith(x) for x in _R20_QUALIFIED) else "no"
+        rows.append({"coin": c.upper(), "dir": _r20_side(why, card.get("dir"), wb_before.get(c)),
+                     "interest": card.get("interest"), "section": card.get("tier"), "qual": q, "why": why})
+    return {"at": at.isoformat(), "t0": int(at.timestamp() * 1000), "env": run.get("environment"),
+            "mr": _paper_run_metrics(run) if run else {}, "cands": cands, "rows": rows}
+
+
+def _r20_follow(st: Dict[str, Any], runs_t: List[Tuple[int, Dict[str, Any]]], now_ms: int, budget: int) -> Tuple[int, int]:
+    """Your 20-past routine, followed like the 5-past test: every coin each run looked at that had a side and an interest
+    score becomes a pretend position from the next 15-minute open (one per coin and side at a time, as the test does),
+    whether the routine traded it or not. Orders it placed always get their own row, with its own stop and target;
+    the rest use the lab's rule (1.5 x 4-hour ATR, 2R). Shorts are judged on the fixed rule and longs on the ladder, as
+    live. Kept in st["r20"], apart from the 5-past test, so none of the test's figures change. Returns (calls, changes)."""
+    r20: Dict[str, Any] = st.setdefault("r20", {})
+    skips: List[Dict[str, Any]] = st.setdefault("r20_skip", [])
+    done_reports: Dict[str, int] = st.setdefault("r20_seen", {})
+    calls = changed = 0
+    for k, v in (st.pop("routine", None) or {}).items():     # orders followed by the first version of this view
+        r20.setdefault(k, dict(v, src="r20", qual="traded", why="placed live"))
+        changed += 1
+    skip_keys = {(s.get("coin"), s.get("at"), s.get("why")) for s in skips}
+
+    def busy(coin: str, side: str, t0: int) -> bool:
+        for i in r20.values():
+            if i.get("coin") != coin or i.get("dir") != side or (i.get("t0") or 0) >= t0:
+                continue
+            if i.get("status") not in _PAPER_DONE:
+                return True
+            if ((i.get("res") or {}).get("exit_ms") or 0) > t0:
+                return True
+        return False
+
+    cutoff = datetime.now().astimezone() - timedelta(days=R20_DAYS)
+    try:
+        files = sorted((f for f in _reports_dir().iterdir() if "deterministic" in f.name and f.name.endswith(".md")),
+                       key=lambda f: f.name.rsplit("-", 2)[-2])
+    except Exception:  # noqa: BLE001
+        files = []
+    out_of_budget = False
     for f in files:
+        if f.name in done_reports:
+            continue
         at = _report_dt(f.name)
         if at is None or at < cutoff:
             continue
-        if f.name in _RO_CACHE:
-            out.extend(_RO_CACHE[f.name])
-            continue
         try:
-            txt = f.read_text(errors="replace")
-            settled = now - f.stat().st_mtime > 600     # a report still being written is read again next time
-        except Exception:  # noqa: BLE001
+            if datetime.now().timestamp() - f.stat().st_mtime < 600:      # still being written
+                break
+            r0 = next((r for t, r in reversed(runs_t) if t <= int(at.timestamp() * 1000)), None) or {}
+            wb = {str(w.get("coin") or "").lower(): str(w.get("direction") or "") for w in r0.get("workbook") or []}
+            rep = _r20_report(f, wb)
+        except Exception as ex:  # noqa: BLE001
+            logger.warning("trading lab: could not read %s: %s", f.name, ex)
+            done_reports[f.name] = 1
             continue
-        got: List[Dict[str, Any]] = []
-        for n in range(1, 10):
-            i = txt.find('"order_%d": {' % n)
-            if i < 0:
+        if not rep:
+            done_reports[f.name] = 1
+            continue
+        t0 = rep["t0"]
+        for row in sorted(rep["rows"], key=lambda r: r["qual"] != "traded"):      # placed orders first
+            side, coin = row.get("dir"), row["coin"]
+            key = f"{coin}|{side}|{t0}"
+            if key in r20:
                 continue
-            seg = txt[i: i + 2500]
-
-            def g(rx: str) -> Optional[str]:
-                m = re.search(rx, seg)
-                return m.group(1) if m else None
-            coin, act = g(r'"coin_id":\s*"([^"]+)"'), g(r'"action":\s*"(buy|sell)"')
-            if not (coin and act):
+            traded = row["qual"] == "traded"
+            why_not = (None if traded else "no direction" if not side
+                       else "no interest score" if not isinstance(row.get("interest"), (int, float))
+                       else "already followed" if busy(coin, side, t0) else None)
+            if why_not:
+                sk = (coin, rep["at"], row["why"])
+                if sk not in skip_keys:
+                    skips.append({"coin": coin, "dir": side, "at": rep["at"], "t0": t0, "why": row["why"],
+                                  "qual": row["qual"], "not_followed": why_not})
+                    skip_keys.add(sk)
+                    changed += 1
                 continue
-            j = txt.find("Step: `place_order_%d`" % n)
-            body = txt[j: j + 3000] if j >= 0 else ""
-            k = body.find("Step: `", 8)
-            body = body[:k] if k > 0 else body       # this step's answer only
-            if not (j >= 0 and '"amount"' in body and '"error"' not in body[:800]):
-                continue     # planned but not placed
-            num = lambda k: _num_or(g(r'"%s":\s*([-0-9.eE]+)' % k))  # noqa: E731
-            got.append({"coin": coin.upper(), "dir": "LONG" if act == "buy" else "SHORT", "at": at.isoformat(),
-                        "t0": int(at.timestamp() * 1000), "interest": num("interest"), "section": g(r'"section":\s*"([^"]+)"'),
-                        "px": num("price_at_plan"), "stop": num("stop_loss_price"), "target": num("take_profit_price"),
-                        "exit_rule": g(r'"exit_rule":\s*"([^"]+)"')})
-        if settled:
-            _RO_CACHE[f.name] = got
-        out.extend(got)
-    return out
-
-
-def _routine_follow(st: Dict[str, Any], runs_t: List[Tuple[int, Dict[str, Any]]], now_ms: int, budget: int) -> Tuple[int, int]:
-    """Follow every order your routine placed as its own pretend position, whatever the 5-past scan said about the
-    coin, so each live trade has a lab result beside it. Entry at the next 15-minute open after the routine ran,
-    like every lab position, with the routine's own stop and target distances. Kept in st["routine"], apart from the
-    scan positions, so none of the scan figures, charts or suggestions change. Returns (exchange calls, changes)."""
-    rt: Dict[str, Any] = st.setdefault("routine", {})
-    calls = changed = 0
-    for o in _routine_orders():
-        key = f"{o['coin']}|{o['dir']}|{o['t0']}"
-        if key in rt:
-            continue
-        if calls >= budget:
-            return calls, changed
-        t0 = o["t0"]
-        cs_all = _candles(o["coin"], t0 - 86_400_000 - 1_800_000, min(now_ms, t0 + int(PAPER_HORIZON_H * 3_600_000)))
-        calls += 1
-        chg24 = _chg24_at(cs_all or [], t0)
-        cs = [x for x in cs_all or [] if x["t"] >= t0 - 900_000]     # the position itself starts at the routine's run
-        first = next((x for x in cs if x["t"] > t0), None)
-        if not first:
-            continue
-        sign = 1 if o["dir"] == "LONG" else -1
-        px = o.get("px")
-        d_sl = abs(px - o["stop"]) if px and o.get("stop") else None
-        d_tp = abs(o["target"] - px) if px and o.get("target") else None
-        if not d_sl:
-            atr = _atr4h(o["coin"], t0)
+            if calls + 2 > budget:
+                out_of_budget = True
+                break
+            cs_all = _candles(coin, t0 - 86_400_000 - 1_800_000, min(now_ms, t0 + int(PAPER_HORIZON_H * 3_600_000)))
             calls += 1
-            if not atr:
+            cs = [x for x in cs_all or [] if x["t"] >= t0 - 900_000]
+            first = next((x for x in cs if x["t"] > t0), None)
+            if not first:
                 continue
-            d_sl = atr * PAPER_ATR_MULT
-        d_tp = d_tp or d_sl * PAPER_RR
-        # what the 5-past scan just before measured about the coin and the market (empty when it didn't list the coin)
-        r0 = next((r for t, r in reversed(runs_t) if t <= t0), None) or {}
-        c0 = next((c for c in r0.get("candidates") or [] if str(c.get("coin") or "").upper() == o["coin"]), None) or {}
-        entry = first["o"]
-        fixed = "fixed" in str(o.get("exit_rule") or "")
-        it = {"coin": o["coin"], "dir": o["dir"], "interest": o.get("interest"), "at": o["at"], "t0": t0, "entry": entry,
-              "stop": entry - sign * d_sl, "target": entry + sign * d_tp, "atr": d_sl / PAPER_ATR_MULT,
-              "blocked_by": ["traded live"], "tier": o.get("section"), "env": r0.get("environment"), "past": False,
-              "m": c0.get("m") or {}, "mr": _paper_run_metrics(r0) if r0 else {}, "dir_from": "your routine",
-              "src": "routine", "fixed": fixed}
-        if chg24 is not None:     # what the routine's own pump check saw, not the 5-past scan's figure
-            it["m"] = dict(it["m"], chg24=chg24)
-            it["chg24_at_run"] = chg24
-        res = _paper_eval(it, cs, now_ms, True)
-        tr = res.pop("_tr", None)
-        it.update(status=res["status"], res=res, checked_at=now_ms, rv=PAPER_RULES_V)
-        _paper_set_path(it, cs, tr)
-        rt[key] = it
+            px = row.get("px")
+            d_sl = abs(px - row["stop"]) if traded and px and row.get("stop") else None
+            d_tp = abs(row["target"] - px) if traded and px and row.get("target") else None
+            if not d_sl:
+                atr = _atr4h(coin, t0)
+                calls += 1
+                if not atr:
+                    continue
+                d_sl = atr * PAPER_ATR_MULT
+            d_tp = d_tp or d_sl * PAPER_RR
+            sign = 1 if side == "LONG" else -1
+            card = rep["cands"].get(coin.lower()) or {}
+            entry = first["o"]
+            it = {"coin": coin, "dir": side, "interest": row.get("interest"), "at": rep["at"], "t0": t0, "entry": entry,
+                  "stop": entry - sign * d_sl, "target": entry + sign * d_tp, "atr": d_sl / PAPER_ATR_MULT,
+                  "blocked_by": [row["why"]], "tier": row.get("section"), "env": rep.get("env"), "past": False,
+                  "m": dict(card.get("m") or {}), "mr": rep.get("mr") or {}, "dir_from": card.get("dir_from") or "your routine",
+                  "src": "r20", "qual": row["qual"], "why": row["why"], "fixed": side == "SHORT"}
+            chg = _chg24_at(cs_all or [], t0)
+            if chg is not None:      # what the routine's own pump check measures, not the 5-past scan's figure
+                it["m"]["chg24"] = chg
+                it["chg24_at_run"] = chg
+            res = _paper_eval(it, cs, now_ms, True)
+            tr = res.pop("_tr", None)
+            it.update(status=res["status"], res=res, checked_at=now_ms, rv=PAPER_RULES_V)
+            _paper_set_path(it, cs, tr)
+            r20[key] = it
+            changed += 1
+        if out_of_budget:
+            break
+        done_reports[f.name] = 1
         changed += 1
-    for it in rt.values():     # positions picked up before the 24-hour check existed
+    if len(skips) > R20_SKIP_KEEP:
+        del skips[:-R20_SKIP_KEEP]
+    for it in r20.values():     # positions picked up before the 24-hour check existed
         if "chg24_at_run" in it or calls >= budget:
             continue
         pre = _candles(it["coin"], it["t0"] - 86_400_000 - 1_800_000, it["t0"])
@@ -4072,7 +4156,7 @@ def _routine_follow(st: Dict[str, Any], runs_t: List[Tuple[int, Dict[str, Any]]]
         if v is not None:
             it["m"] = dict(it.get("m") or {}, chg24=v)
         changed += 1
-    for it in sorted(rt.values(), key=lambda i: i.get("checked_at") or 0):     # bring the open ones up to date
+    for it in sorted(r20.values(), key=lambda i: i.get("checked_at") or 0):     # bring the open ones up to date
         if calls >= budget:
             break
         lad_done = ((it.get("res") or {}).get("ladder") or {}).get("status") in _LADDER_DONE
@@ -4084,7 +4168,11 @@ def _routine_follow(st: Dict[str, Any], runs_t: List[Tuple[int, Dict[str, Any]]]
         calls += 1
         if cs is None:
             continue
-        res = _paper_eval(it, cs, now_ms, True)
+        try:
+            res = _paper_eval(it, cs, now_ms, True)
+        except Exception:  # noqa: BLE001  one odd position must not stop the rest
+            it["checked_at"] = now_ms
+            continue
         tr = res.pop("_tr", None)
         it.update(status=res["status"], res=res, checked_at=now_ms, rv=PAPER_RULES_V)
         _paper_set_path(it, cs, tr)
@@ -4212,13 +4300,13 @@ def paper_update(max_calls: int = 12) -> Dict[str, Any]:
         it.update(status=res["status"], res=res, checked_at=now_ms, rv=PAPER_RULES_V)
         _paper_set_path(it, cs, tr)
         changed += 1
-    # 1b. your routine's own orders, followed apart from the scan positions
+    # 1b. your 20-past routine: every coin it looked at, followed apart from the 5-past test
     try:
-        rc, rch = _routine_follow(st, runs_t, now_ms, min(ROUTINE_CALLS, max(1, max_calls - calls)))
+        rc, rch = _r20_follow(st, runs_t, now_ms, min(R20_CALLS, max(2, max_calls - calls)))
         calls += rc
         changed += rch
     except Exception as ex:  # noqa: BLE001
-        logger.warning("trading lab: following the routine's orders failed: %s", ex)
+        logger.warning("trading lab: following the 20-past routine failed: %s", ex)
     # 2. new scans
     if not st.get("track_all"):      # once: walk the recent scans again for the coins under the old score cut-off
         st["track_all"] = 1
@@ -5154,17 +5242,21 @@ def paper_data(limit: int = 60) -> Dict[str, Any]:
     except Exception as ex:  # noqa: BLE001
         logger.warning("trading lab: history table failed: %s", ex)
         history = []
-    try:     # the orders your routine placed, each as its own pretend position (a fixed-rule short shows no ladder, as live)
-        routine_history = _paper_history(list((st.get("routine") or {}).values()), equity, risk_pct, meta)
-        fx = {f"{i.get('coin')}|{i.get('dir')}|{i.get('t0')}" for i in (st.get("routine") or {}).values() if i.get("fixed")}
-        for h in routine_history:
-            if f"{h.get('coin')}|{h.get('dir')}|{h.get('t0')}" in fx:
+    try:     # your 20-past routine: every coin it looked at, as live (shorts on the fixed rule, longs on the ladder)
+        r20_items = list((st.get("r20") or {}).values())
+        r20_history = _paper_history(r20_items, equity, risk_pct, meta)
+        extra = {f"{i.get('coin')}|{i.get('dir')}|{i.get('t0')}": i for i in r20_items}
+        for h in r20_history:
+            it = extra.get(f"{h.get('coin')}|{h.get('dir')}|{h.get('t0')}") or {}
+            h.update(qual=it.get("qual"), why=it.get("why"))
+            if it.get("fixed"):
                 for k in ("ls", "lr", "lusd", "lexit", "lstop", "llevel", "learly"):
                     h.pop(k, None)
                 h["fixed"] = True
+        r20_skips = list(st.get("r20_skip") or [])[-R20_SKIP_KEEP:]
     except Exception as ex:  # noqa: BLE001
-        logger.warning("trading lab: routine table failed: %s", ex)
-        routine_history = []
+        logger.warning("trading lab: 20-past table failed: %s", ex)
+        r20_history, r20_skips = [], []
     try:
         batches = _paper_batches([i for i in items.values()], patterns)
         bidx = batches.pop("_idx", {})
@@ -5187,7 +5279,7 @@ def paper_data(limit: int = 60) -> Dict[str, Any]:
     except Exception as ex:  # noqa: BLE001
         logger.warning("trading lab: trade graph data failed: %s", ex)
         paths = {}
-    return {"items": out[:limit], "total": len(out), "dash": dash, "patterns": patterns, "history": history, "routine_history": routine_history, "paths": paths, "batches": batches, "tuning": tuning, "tune_versions": tune_meta.get("versions"),
+    return {"items": out[:limit], "total": len(out), "dash": dash, "patterns": patterns, "history": history, "r20_history": r20_history, "r20_skips": r20_skips, "paths": paths, "batches": batches, "tuning": tuning, "tune_versions": tune_meta.get("versions"),
             "recalc": {"done": sum(1 for i in items.values() if i.get("rv") == PAPER_RULES_V), "total": len(items)},
             "fresh": _freshness(items),
             "tally": {**tally, "closed": done, "win_rate": round(100 * tally["tp"] / done, 1) if done else None,
@@ -7154,7 +7246,7 @@ def watchlist_export(data: Dict[str, Any], filt: Optional[str]) -> Dict[str, Any
         f = json.loads(filt) if filt else {}
     except Exception:  # noqa: BLE001
         f = {}
-    H = list(data.get("routine_history" if f.get("src") == "routine" else "history") or [])
+    H = list(data.get("r20_history" if f.get("src") == "r20" else "history") or [])
     if not H:
         return {"saved": False, "error": "There are no positions to export yet."}
     min_i = (data.get("rule") or {}).get("min_interest") or PAPER_MIN_INTEREST

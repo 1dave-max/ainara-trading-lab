@@ -6,6 +6,20 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 
 ---
 
+## 17 December 2026, later — your 20-past routine gets its own section
+
+- **Results › Skipped coins › Your 20-past routine (live)**, a new section under the test table. Every coin your rules
+  routine looked at in each run, from its own scan, is followed like the 5-past test (next 15-minute open, one position per
+  coin and side at a time), whether it was traded or not. Each row is marked **Traded** (placed live, with the routine's own
+  stop and target), **Qualified, not placed** (passed every rule but the account stopped it: already open, no free slot,
+  or the order failed) or **Didn't qualify** (a rule turned it away), with the reason. Results use each side's live rule:
+  shorts on the fixed stop and 2R target, longs on the guardian ladder. The summary totals each group and runs the pump-rule
+  check on the traded shorts; coins with no direction or score are listed underneath.
+- The **Every position** table goes back to the 5-past test only (the Your routine switch from this morning moves into the
+  new section). The orders already followed carry over.
+
+---
+
 ## 17 December 2026 — the lab follows your routine's own orders
 
 - **Results › Skipped coins › Every position, with the data:** a new **Your routine** switch lists every order your rules

@@ -1567,6 +1567,15 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
   .wh-seg button { all:unset; box-sizing:border-box; cursor:pointer; padding:7px 12px; min-height:36px; font:600 12.5px var(--disp); color:var(--text-dim); display:inline-flex; align-items:center; } .wh-seg button + button { border-left:1px solid var(--rule-hi); }
   .wh-seg button[aria-pressed="true"] { background:color-mix(in oklab, var(--cyan) 22%, transparent); color:var(--text); } .wh-seg button:focus-visible, .wh-t th button:focus-visible, .wh-sel select:focus-visible, .wh-scroll:focus-visible { outline:2px solid var(--cyan); outline-offset:-2px; }
   .wh-sel { display:inline-flex; align-items:center; gap:8px; font-size:12.5px; color:var(--text-dim); } .wh-sel select { font:600 12.5px var(--disp); color:var(--text); background:var(--pane-2); border:1px solid var(--rule-hi); border-radius:11px; padding:7px 10px; min-height:36px; }
+  .r2-k { display:inline-block; padding:2px 8px; border-radius:999px; font:600 11.5px var(--disp); white-space:nowrap; border:1px solid currentColor; }
+  .r2-tr { color:var(--amber); background:color-mix(in oklab, var(--amber) 14%, transparent); }
+  .r2-ql { color:var(--cyan); background:color-mix(in oklab, var(--cyan) 12%, transparent); }
+  .r2-no { color:var(--text-dim); }
+  .wh-t tr.r2-row-tr th { box-shadow:inset 3px 0 0 var(--amber); }
+  .wh-t thead th.r2h { padding:10px 12px; font:600 12px var(--disp); color:var(--text-dim); }
+  .r2-why { color:var(--text-dim); max-width:260px; white-space:normal; }
+  .r2-parts { list-style:none; margin:8px 0 0; padding:0; display:grid; gap:6px; } .r2-parts li { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+  .r2-nf { margin:12px 0 0; font-size:12.5px; color:var(--text-dim); line-height:1.5; }
   .wh-dl { margin:0 0 0 auto; } .wh-dl svg { transition:none; }
   .wh-note { margin:10px 0 -6px; font-size:13px; color:var(--st-good); min-height:0; } .wh-note:empty { display:none; }
   .wh-sum { margin:14px 0 12px; font-size:13.5px; line-height:1.5; color:var(--text-dim); } .wh-sum b { color:var(--text); font-weight:600; font-variant-numeric:tabular-nums; } .wh-sum b.s-good { color:var(--st-good); } .wh-sum b.s-crit { color:var(--st-crit); }
@@ -4748,7 +4757,7 @@ function wlSaw(d) {
 // ---- every position the lab has followed, as a table to sort, filter and download
 const WH = { src: 'scan', note: '', score: 'all', rule: 'all', dir: 'all', res: 'all', coin: '', mood: '', cbias: '', group: 'off', sort: 't0', desc: true, shown: 25 };
 // the table's rows: the scan positions, or the orders your routine placed (each followed as its own pretend position)
-const whSrc = () => ((W.data || {})[WH.src === 'routine' ? 'routine_history' : 'history']) || [];
+const whSrc = () => ((W.data || {}).history) || [];
 const whDone = s => s === 'tp' || s === 'sl' || s === 'ladder' || s === 'expired';
 // a row's result as it would really have been traded: with the ladder, or the fixed rule for old rows without one
 const whR = h => h.ls ? (whDone(h.ls) ? h.lr : null) : (whDone(h.status) ? h.r : null);
@@ -4836,6 +4845,63 @@ function whPump(H) {
   if (!bad.length) return ` <b class="${wCls(1)}">Pump rule: all ${S.length} short${S.length === 1 ? ' was' : 's were'} up less than ${WL_SHORT_PUMP}% in the 24 hours before the routine placed ${S.length === 1 ? 'it' : 'them'}, as the lab's rule needs.</b>`;
   return ` <b class="${wCls(-1)}">Pump rule: ${bad.length} of ${S.length} shorts ${bad.length === 1 ? 'was' : 'were'} up more than ${WL_SHORT_PUMP}% in the 24 hours before the routine placed ${bad.length === 1 ? 'it' : 'them'} (${bad.map(h => `${esc(h.coin)} +${h.m.chg24.toFixed(1)}%`).join(', ')}), which the lab's rule would have skipped.</b>`;
 }
+// Your 20-past routine (live): every coin each run looked at, from its own scan, followed like the 5-past test.
+// Result is each side's live rule: shorts on the fixed stop and 2R target, longs on the guardian ladder.
+const R2 = { side: 'all', q: 'all', res: 'all', shown: 25, note: '' };
+const r2R = h => h.dir === 'SHORT' ? whF(h) : whR(h);
+const R2_Q = { traded: ['Traded', 'r2-tr'], qualified: ['Qualified, not placed', 'r2-ql'], no: ["Didn't qualify", 'r2-no'] };
+const r2Badge = q => { const x = R2_Q[q] || R2_Q.no; return `<span class="r2-k ${x[1]}">${x[0]}</span>`; };
+function r2Rows() {
+  const H = (W.data && W.data.r20_history) || [];
+  return H.filter(h => (R2.side === 'all' || h.dir === R2.side) && (R2.q === 'all' || h.qual === R2.q)
+    && (R2.res === 'all' || (R2.res === 'run' ? !has2(r2R(h)) : R2.res === 'win' ? r2R(h) > 0 : has2(r2R(h)) && r2R(h) <= 0)))
+    .sort((a, b) => (b.t0 || 0) - (a.t0 || 0));
+}
+function r20Html() {
+  const H = (W.data && W.data.r20_history) || [], SK = (W.data && W.data.r20_skips) || [];
+  if (!H.length && !SK.length) return `<div class="wl-card wl-empty">Your 20-past routine's runs show here once the lab has read its reports (a few minutes after the update). Nothing appears if you don't run one.</div>`;
+  const seg = (key, opts) => `<div class="wh-seg" role="group">${opts.map(([v, l]) => `<button type="button" data-r2="${key}" data-v="${v}" aria-pressed="${R2[key] === v}">${l}</button>`).join('')}</div>`;
+  const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R';
+  const part = q => { const hs = H.filter(h => h.qual === q), f = hs.map(r2R).filter(has2), sum = f.reduce((a, v) => a + v, 0), w = f.filter(v => v > 0).length;
+    return hs.length ? `<li>${r2Badge(q)}<span><b>${hs.length}</b>${f.length ? `: ${f.length} finished, <b class="${wCls(sum)}">${sg(sum)}</b>, ${w} in profit (${fmt(100 * w / f.length, 0)}%)` : ', none finished yet'}</span></li>` : ''; };
+  const rows = r2Rows(), shown = rows.slice(0, R2.shown);
+  const nf = new Map();
+  for (const x of SK) { if (x.not_followed === 'already followed') continue; const k = x.why || x.not_followed; if (!nf.has(k)) nf.set(k, new Set()); nf.get(k).add(x.coin); }
+  const nfTxt = [...nf.entries()].map(([why, cs]) => `${[...cs].slice(0, 6).map(esc).join(', ')}${cs.size > 6 ? ` and ${cs.size - 6} more` : ''} (${esc(why)})`).join('; ');
+  const cell = v => has2(v) ? `<b class="${wCls(v)}">${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}</b>` : '<span class="dim">running</span>';
+  const num = (v, dp, sign) => has2(v) ? `${sign && v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(dp)}` : '<span class="dim">–</span>';
+  return `<div class="wl-card wh">
+    <div class="wh-bar">
+      ${seg('q', [['all', 'Every coin'], ['traded', 'Traded'], ['qualified', 'Qualified'], ['no', "Didn't qualify"]])}
+      ${seg('side', [['all', 'Both sides'], ['LONG', 'Long'], ['SHORT', 'Short']])}
+      ${seg('res', [['all', 'Any result'], ['win', 'Profit'], ['loss', 'Loss'], ['run', 'Running']])}
+      <button type="button" class="wl-more wh-dl" id="r2-dl"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v6.5M3 5.5 6 8.5l3-3M2 10.5h8"/></svg>Download CSV</button>
+    </div>
+    <p class="wh-note" id="r2-note" role="status">${esc(R2.note || '')}</p>
+    <div class="wh-sum"><b>${H.length}</b> coins followed from your routine's own scans at 20 past, each judged on its side's live rule (shorts: fixed 2R; longs: the ladder).
+      <ul class="r2-parts">${part('traded')}${part('qualified')}${part('no')}</ul>${whPump(H.filter(h => h.qual === 'traded'))}</div>
+    <div class="wh-scroll" tabindex="0" role="region" aria-label="Every coin your 20-past routine looked at"><table class="wh-t"><thead><tr>${['Coin', 'Side', 'Run', 'Interest', '24h %', 'Traded', 'Why', 'Result (R)', 'Closed at', 'Best (R)', 'Worst (R)'].map((l, i) => `<th scope="col" class="r2h${[0, 1, 5, 6, 8].includes(i) ? ' t' : ''}">${l}</th>`).join('')}</tr></thead>
+      <tbody>${shown.map(h => `<tr class="${h.qual === 'traded' ? 'r2-row-tr' : ''}"><th scope="row">${esc(h.coin)}</th><td class="t">${h.dir === 'LONG' ? 'long' : 'short'}</td><td>${esc(lnWhen(h.at))}</td>
+        <td>${num(h.interest, 1)}</td><td>${num((h.m || {}).chg24, 1, true)}</td><td class="t">${r2Badge(h.qual)}</td><td class="t r2-why">${esc(h.why || '')}</td>
+        <td>${cell(r2R(h))}</td><td class="t">${esc(whEnd(h))}</td><td>${num(h.mfe, 1, true)}</td><td>${has2(h.mae) ? num(-Math.abs(h.mae), 1, true) : '<span class="dim">–</span>'}</td></tr>`).join('')
+        || `<tr><td class="t" colspan="11">No coin matches these filters.</td></tr>`}</tbody></table></div>
+    ${rows.length > R2.shown ? `<button type="button" class="wl-more solo" id="r2-more">Show ${Math.min(50, rows.length - R2.shown)} more</button>` : ''}
+    ${nfTxt ? `<p class="r2-nf">Also looked at but not followed, with no direction or no interest score: ${nfTxt}.</p>` : ''}
+    <p class="wl-small">Every coin your 20-past routine looked at, from its own scan, entered at the next 15-minute open like the 5-past test above, one position per coin and side at a time. <b>Traded</b>: placed live (with the routine's own stop and target). <b>Qualified, not placed</b>: passed every rule but the account stopped it (already open, no free slot, or the order failed). <b>Didn't qualify</b>: a rule turned it away (a long under interest 11, a short that had pumped more than 20%, or outside a risk-off market). The 5-past table above stays the test; this is your live routine. Pretend positions, real prices: a record, not advice.</p></div>`;
+}
+function r2Paint() { const el = $('#r20'); if (!el) return; const sc = el.querySelector('.wh-scroll'), x = sc ? sc.scrollLeft : 0; el.innerHTML = r20Html(); const s2 = el.querySelector('.wh-scroll'); if (s2) s2.scrollLeft = x; }
+function r2Wire() {
+  const el = $('#r20'); if (!el || el._r2) return; el._r2 = true;
+  el.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.r2) { R2[b.dataset.r2] = b.dataset.v; R2.shown = 25; R2.note = ''; r2Paint(); const nb = el.querySelector(`[data-r2="${b.dataset.r2}"][data-v="${b.dataset.v}"]`); if (nb) nb.focus({ preventScroll: true }); }
+    else if (b.id === 'r2-more') { R2.shown += 50; r2Paint(); }
+    else if (b.id === 'r2-dl') {
+      if (SNAP) return whCsv(r2Rows(), '20past');
+      const r = await callSkill('watchlist_export', { topic: JSON.stringify({ src: 'r20', dir: R2.side, res: R2.res }) });
+      const x = r && (r.result || r);
+      R2.note = x && x.saved ? `Saved ${x.rows} rows to your Downloads folder as ${x.file}.` : "Couldn't save the file. Restart Ainara so it loads the updated lab, then try again.";
+      r2Paint(); } });
+}
 function wlHist() {
   if (!((W.data && W.data.history) || []).length) return `<div class="wl-card wl-empty">The full table appears once the lab on the mini PC has been updated and has followed its first position.</div>`;
   const H = whSrc(), RT = WH.src === 'routine', what = RT ? ' orders your routine placed' : ' positions followed';
@@ -4845,7 +4911,6 @@ function wlHist() {
   const avg = fin.length ? sum / fin.length : null, sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R';
   return `<div class="wl-card wh">
     <div class="wh-bar">
-      ${seg('src', [['scan', 'Scan positions'], ['routine', 'Your routine']])}
       ${seg('rule', [['all', 'Every position'], ['rule', "Each side's rule"]])}
       ${seg('score', [['all', 'Any interest'], ['min', `Interest ${fmt(min, 0)}+`]])}
       ${seg('dir', [['all', 'Both sides'], ['LONG', 'Long'], ['SHORT', 'Short']])}
@@ -5320,6 +5385,8 @@ function renderWatch() {
   <h2>Running now</h2>${running.length ? `<div class="wl-card wl-list wl-runs">${running.map(wlDone).join('')}</div>` : `<div class="wl-card wl-empty">No pretend position is open right now.</div>`}
   <h2>Every position, with the data</h2>
   <div id="wl-hist">${wlHist()}</div>
+  <h2>Your 20-past routine (live)</h2>
+  <div id="r20">${r20Html()}</div>
 
   ${wlFold('finished', 'Finished', `${done.length} position${done.length === 1 ? '' : 's'}`, done.length ? `<div class="wl-card wl-list">${done.slice(0, W.shown).map(wlDone).join('')}
     ${done.length > W.shown ? `<button id="wc-more" class="wl-more solo">Show ${Math.min(12, done.length - W.shown)} more</button>` : ''}</div>` : '<div class="wl-card wl-empty">Nothing has finished yet.</div>')}
@@ -5346,6 +5413,7 @@ function renderWatch() {
       return bits.length ? `<p>Your guardian also ${bits.join(', and ')}, so the ladder simulation does the same for positions still running. Positions that finished before this rule existed keep their result.</p>` : ''; })()}
 </details>`;
   whWire();
+  r2Wire();
   wgWire();
   wbWire();
   const dd = $('#wl-det'); if (dd) dd.ontoggle = () => { W.det = dd.open; };
