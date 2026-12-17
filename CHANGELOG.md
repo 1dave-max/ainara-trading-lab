@@ -6,6 +6,16 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 
 ---
 
+## 17 December 2026, afternoon — a stale position no longer blocks a new one
+
+**Fix:** the test keeps one pretend position per coin and side, but it judged "still open" from its last price check,
+and positions with a low interest score are checked last, so that check can be hours old. On 17 Dec the 10 Dec HYPE short
+had hit its stop at 01:45, the lab still had it as open, and the 04:05 scan's HYPE short was skipped. Now a blocking
+position is brought up to date from prices before the lab decides, and the last three days of scans are looked at again
+once, so anything missed this way is added (marked as from a past scan).
+
+---
+
 ## 17 December 2026, afternoon — hover a dot to see the position
 
 Every dot on the Longs and Shorts charts (Skipped coins and Your 20-past routine) now shows what finished there when you

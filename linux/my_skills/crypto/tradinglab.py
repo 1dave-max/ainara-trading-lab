@@ -3252,6 +3252,7 @@ PAPER_HORIZON_H = 336.0      # 14 days: a safety limit only. Real positions run 
                              # one that has hit neither after this long is "expired" (closed where it stood)
 PAPER_RULES_V = 3            # how positions are judged: 3 = the 72 h close actually removed (2 set the horizon but shadow_eval still closed at 72 h)
 PAPER_ALT_STARTS = (0.30, 0.40, 0.50)   # ladder variants tested side by side: break-even at this share of the way to the target
+PAPER_REWIND_D = 3            # once, after the stale-position fix: scans this many days back are looked at again
 PAPER_BACKFILL_D = 14        # on first run, also work through the scans of the last N days (flagged as from past scans)
 PAPER_FEE_PCT = 0.045        # assumed cost of each side (entry and exit) as a percent of the position's value, a taker rate
 PAPER_LATE_MIN = 60          # the "entered late" comparison: the same plan entered this many minutes after the scan
@@ -4323,14 +4324,33 @@ def paper_update(max_calls: int = 12) -> Dict[str, Any]:
         st["track_all"] = 1
         st["seen"] = 0
         changed += 1
+    if st.get("busy_v") != 1:     # once: look again at the last few days, now that a stale open position can't block a scan
+        st["busy_v"] = 1
+        st["seen"] = min(int(st.get("seen") or 0), now_ms - PAPER_REWIND_D * 86_400_000)
+        changed += 1
     seen = int(st.get("seen") or 0)
     floor = now_ms - PAPER_BACKFILL_D * 86_400_000
 
     def busy(coin: str, side: str, t0: int) -> bool:
-        """One position per coin and direction at a time, judged at the time of the scan (it matters when working back through old scans)."""
+        """One position per coin and direction at a time, judged at the time of the scan (it matters when working back through old scans).
+        An open position that hasn't been checked against prices since the scan is brought up to date first: low-interest
+        positions are refreshed last and can lag by hours, and a stale 'open' would wrongly block the new one (HYPE, 17 Dec)."""
+        nonlocal calls, changed
         for i in items.values():
             if i.get("coin") != coin or i.get("dir") != side or (i.get("t0") or 0) > t0:
                 continue
+            if i.get("status") not in _PAPER_DONE and (i.get("checked_at") or 0) < t0 + 15 * 60_000 and calls < max_calls:
+                cs = _candles(i["coin"], i["t0"] - 900_000, min(now_ms, i["t0"] + int(PAPER_HORIZON_H * 3_600_000)))
+                calls += 1
+                if cs is not None:
+                    try:
+                        res = _paper_eval(i, cs, now_ms, True)
+                        tr = res.pop("_tr", None)
+                        i.update(status=res["status"], res=res, checked_at=now_ms, rv=PAPER_RULES_V)
+                        _paper_set_path(i, cs, tr)
+                        changed += 1
+                    except Exception:  # noqa: BLE001
+                        pass
             if i.get("status") not in _PAPER_DONE:
                 return True
             end = (i.get("res") or {}).get("exit_ms") or ((i.get("t0") or 0) + int(PAPER_HORIZON_H * 3_600_000))
