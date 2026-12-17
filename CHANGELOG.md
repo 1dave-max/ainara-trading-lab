@@ -8,6 +8,11 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 
 ## 17 December 2026, later — your 20-past routine gets its own section
 
+- **Charts for the routine:** the section opens with Longs and Shorts charts like the test's above it. The main line is
+  what the routine traded live (longs on the ladder, shorts on the fixed 2R rule), the dashed line every coin it looked at,
+  so you can see whether its filters help. Sized like the test so the two compare like for like; match live orders on R,
+  since they are smaller while the notional cap applies.
+
 - **Results › Skipped coins › Your 20-past routine (live)**, a new section under the test table. Every coin your rules
   routine looked at in each run, from its own scan, is followed like the 5-past test (next 15-minute open, one position per
   coin and side at a time), whether it was traded or not. Each row is marked **Traded** (placed live, with the routine's own

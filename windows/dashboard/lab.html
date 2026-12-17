@@ -1567,6 +1567,7 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
   .wh-seg button { all:unset; box-sizing:border-box; cursor:pointer; padding:7px 12px; min-height:36px; font:600 12.5px var(--disp); color:var(--text-dim); display:inline-flex; align-items:center; } .wh-seg button + button { border-left:1px solid var(--rule-hi); }
   .wh-seg button[aria-pressed="true"] { background:color-mix(in oklab, var(--cyan) 22%, transparent); color:var(--text); } .wh-seg button:focus-visible, .wh-t th button:focus-visible, .wh-sel select:focus-visible, .wh-scroll:focus-visible { outline:2px solid var(--cyan); outline-offset:-2px; }
   .wh-sel { display:inline-flex; align-items:center; gap:8px; font-size:12.5px; color:var(--text-dim); } .wh-sel select { font:600 12.5px var(--disp); color:var(--text); background:var(--pane-2); border:1px solid var(--rule-hi); border-radius:11px; padding:7px 10px; min-height:36px; }
+  .r2-hero { margin-bottom:18px; }
   .r2-k { display:inline-block; padding:2px 8px; border-radius:999px; font:600 11.5px var(--disp); white-space:nowrap; border:1px solid currentColor; }
   .r2-tr { color:var(--amber); background:color-mix(in oklab, var(--amber) 14%, transparent); }
   .r2-ql { color:var(--cyan); background:color-mix(in oklab, var(--cyan) 12%, transparent); }
@@ -5343,6 +5344,40 @@ function wlSplit(D) {
       · longs with the ladder ${wUsd(L.net)}, shorts with a fixed target ${wUsd(S.net)} · up to ${peak} open at once</span></div>` : '';
   return { html: longs + shorts + both, n };
 }
+// ---- Your 20-past routine, live: the same two charts as the 5-past test above, from the routine's own rows. The main line
+// is what it traded (longs on the ladder, shorts on the fixed 2R rule, as live); the dashed line is every coin it looked
+// at, so you can see whether its filters help. Sized like the test (today's balance, the lab's risk each), so the two
+// sections compare like for like; live orders are smaller while the notional cap applies, so R is the figure to match.
+function r2Split(D) {
+  const Hh = D.r20_history || [];
+  if (!Hh.length) return '';
+  const R = D.rule || {}, sR = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R';
+  const pct = v => !PRIV && R.equity && has2(v) ? ` <small>${v >= 0 ? '+' : '−'}${fmt(Math.abs(v / R.equity * 100), 1)}% of the account</small>` : '';
+  const facts = s => [s.n ? `<b>${s.n}</b> finished, <b>${s.wins}</b> in profit (${fmt(100 * s.wins / s.n, 0)}%), ${sR(s.R)}` : 'none finished yet',
+    s.open ? `${s.open} running at <span class="${wCls(s.openUsd)}">${wUsd(s.openUsd)}</span>, not counted` : ''].filter(Boolean).join(' · ');
+  const leg = `<p class="wl-leg"><svg class="wl-lk" viewBox="0 0 18 4" aria-hidden="true"><line x1="0" y1="2" x2="18" y2="2" class="f"/></svg>traded live <svg class="wl-lk" viewBox="0 0 18 4" aria-hidden="true"><line x1="0" y1="2" x2="18" y2="2" class="l"/></svg>every coin it looked at, for comparison</p>`;
+  const one = (side, ladder, title, rule) => {
+    const all = Hh.filter(h => h.dir === side), tr = all.filter(h => h.qual === 'traded');
+    const T = wlSideRule(tr, ladder), A = wlSideRule(all, ladder);
+    const chart = wlChart(A.curve, T.curve, { l: 'Traded live', p: 'Every coin it looked at' }) + (T.curve.length + A.curve.length >= 2 ? leg : '');
+    const alt = A.n ? `<small class="wl-alt">every coin it looked at <b class="${wCls(A.net)}">${wUsd(A.net)}</b>, ${sR(A.R)}</small>` : '';
+    return { T, html: `<div class="wl-side">
+      <div class="wl-sh"><h2>${title}</h2><span>${rule}</span></div>
+      <p class="wl-big"><b class="${wCls(T.net)}">${wUsd(T.net)}</b>${pct(T.net)}${alt}</p>
+      <p class="wl-hl">${facts(T)}</p>${chart}</div>` };
+  };
+  const L = one('LONG', true, 'Longs', 'Traded at interest 11 or more, guardian ladder');
+  const S = one('SHORT', false, 'Shorts', 'Traded in a risk-off market, skipping coins up more than 20% in a day, fixed 2R target');
+  const n = L.T.n + S.T.n, tot = L.T.net + S.T.net;
+  const both = n ? `<div class="wl-both"><b>Both together</b><span><b class="${wCls(tot)}">${wUsd(tot)}</b>${pct(tot).replace('<small>', '(').replace('</small>', ')')} from ${n} finished, ${sR(L.T.R + S.T.R)}</span></div>` : '';
+  const since = Hh.reduce((m, h) => !m || (h.t0 || 0) < m.t0 ? h : m, null);
+  return `<section class="hero wl-hero r2-hero" aria-label="What your 20-past routine traded, longs and shorts">
+    <div class="h-in">
+      <div class="h-meta"><span>Your 20-past routine: live</span><span>${since ? 'since ' + esc(lnWhen(since.at)) : ''}</span></div>
+      ${L.html}${S.html}${both}
+      <p class="wl-small">Followed by the lab from each order's entry, sized like the test above (today's balance, ${fmt(R.risk_pct || 2, 1)}% at risk each) so the two compare like for like. Your live orders are smaller while the notional cap applies, so match them on R.</p>
+    </div></section>`;
+}
 function renderWatch() {
   const D = W.data, T = D.tally || {}, R = D.rule || {}, items = D.items || [], X = D.dash || {};
   const fresh = items.filter(d => d.fresh && d.ticket), running = items.filter(d => wlOpen(d) && !d.fresh), done = items.filter(d => !wlOpen(d));
@@ -5386,6 +5421,7 @@ function renderWatch() {
   <h2>Every position, with the data</h2>
   <div id="wl-hist">${wlHist()}</div>
   <h2>Your 20-past routine (live)</h2>
+  ${r2Split(D)}
   <div id="r20">${r20Html()}</div>
 
   ${wlFold('finished', 'Finished', `${done.length} position${done.length === 1 ? '' : 's'}`, done.length ? `<div class="wl-card wl-list">${done.slice(0, W.shown).map(wlDone).join('')}
