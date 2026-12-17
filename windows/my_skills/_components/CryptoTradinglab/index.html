@@ -4746,7 +4746,9 @@ function wlSaw(d) {
   </div></div>`;
 }
 // ---- every position the lab has followed, as a table to sort, filter and download
-const WH = { note: '', score: 'all', rule: 'all', dir: 'all', res: 'all', coin: '', mood: '', cbias: '', group: 'off', sort: 't0', desc: true, shown: 25 };
+const WH = { src: 'scan', note: '', score: 'all', rule: 'all', dir: 'all', res: 'all', coin: '', mood: '', cbias: '', group: 'off', sort: 't0', desc: true, shown: 25 };
+// the table's rows: the scan positions, or the orders your routine placed (each followed as its own pretend position)
+const whSrc = () => ((W.data || {})[WH.src === 'routine' ? 'routine_history' : 'history']) || [];
 const whDone = s => s === 'tp' || s === 'sl' || s === 'ladder' || s === 'expired';
 // a row's result as it would really have been traded: with the ladder, or the fixed rule for old rows without one
 const whR = h => h.ls ? (whDone(h.ls) ? h.lr : null) : (whDone(h.status) ? h.r : null);
@@ -4791,7 +4793,7 @@ const WH_COLS = [
 let WH_ALL = false; try { WH_ALL = localStorage.getItem('wh-all') === '1'; } catch (e) { /* not kept */ }
 const whCols = () => WH_ALL ? WH_COLS : WH_COLS.filter(c => c.key);
 function whRows() {
-  const H = (W.data && W.data.history) || [], min = (W.data.rule || {}).min_interest || 10;
+  const H = whSrc(), min = (W.data.rule || {}).min_interest || 10;
   return H.filter(h => (WH.rule === 'all' || wlSideRows([h], h.dir, min).length > 0) && (WH.score === 'all' || (h.interest || 0) >= min) && (WH.dir === 'all' || h.dir === WH.dir) && (!WH.coin || h.coin === WH.coin) && (!WH.mood || ovWord((h.mr || {}).bias) === WH.mood) && (!WH.cbias || ((h.m || {}).bias || '') === WH.cbias)
     && (WH.res === 'all' || (WH.res === 'run' ? whRule(h) === null || whRule(h) === undefined : WH.res === 'win' ? whRule(h) > 0 : whRule(h) <= 0 && whRule(h) !== null && whRule(h) !== undefined)));
 }
@@ -4827,15 +4829,23 @@ function whBody(rows) {
   }
   return out;
 }
+// the lab's pump rule checked against your routine's shorts: 24h % is the coin's rise in the day before the routine placed it
+function whPump(H) {
+  const S = H.filter(h => h.dir === 'SHORT' && has2((h.m || {}).chg24)), bad = S.filter(h => h.m.chg24 > WL_SHORT_PUMP);
+  if (!S.length) return '';
+  if (!bad.length) return ` <b class="${wCls(1)}">Pump rule: all ${S.length} short${S.length === 1 ? ' was' : 's were'} up less than ${WL_SHORT_PUMP}% in the 24 hours before the routine placed ${S.length === 1 ? 'it' : 'them'}, as the lab's rule needs.</b>`;
+  return ` <b class="${wCls(-1)}">Pump rule: ${bad.length} of ${S.length} shorts ${bad.length === 1 ? 'was' : 'were'} up more than ${WL_SHORT_PUMP}% in the 24 hours before the routine placed ${bad.length === 1 ? 'it' : 'them'} (${bad.map(h => `${esc(h.coin)} +${h.m.chg24.toFixed(1)}%`).join(', ')}), which the lab's rule would have skipped.</b>`;
+}
 function wlHist() {
-  const H = (W.data && W.data.history) || [];
-  if (!H.length) return `<div class="wl-card wl-empty">The full table appears once the lab on the mini PC has been updated and has followed its first position.</div>`;
+  if (!((W.data && W.data.history) || []).length) return `<div class="wl-card wl-empty">The full table appears once the lab on the mini PC has been updated and has followed its first position.</div>`;
+  const H = whSrc(), RT = WH.src === 'routine', what = RT ? ' orders your routine placed' : ' positions followed';
   const rows = whSorted(), fin = rows.map(whRule).filter(v => v !== null && v !== undefined), sum = fin.reduce((a, b) => a + b, 0), wins = fin.filter(v => v > 0).length;
   const coins = [...new Set(H.map(h => h.coin))].sort(), min = (W.data.rule || {}).min_interest || 10;
   const seg = (key, opts) => `<div class="wh-seg" role="group">${opts.map(([v, l]) => `<button type="button" data-wh="${key}" data-v="${v}" aria-pressed="${WH[key] === v}">${l}</button>`).join('')}</div>`;
   const avg = fin.length ? sum / fin.length : null, sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R';
   return `<div class="wl-card wh">
     <div class="wh-bar">
+      ${seg('src', [['scan', 'Scan positions'], ['routine', 'Your routine']])}
       ${seg('rule', [['all', 'Every position'], ['rule', "Each side's rule"]])}
       ${seg('score', [['all', 'Any interest'], ['min', `Interest ${fmt(min, 0)}+`]])}
       ${seg('dir', [['all', 'Both sides'], ['LONG', 'Long'], ['SHORT', 'Short']])}
@@ -4848,7 +4858,7 @@ function wlHist() {
       <button type="button" class="wl-more wh-dl" id="wh-dl"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v6.5M3 5.5 6 8.5l3-3M2 10.5h8"/></svg>Download CSV</button>
     </div>
     <p class="wh-note" id="wh-note" role="status">${esc(WH.note || '')}</p>
-    <p class="wh-sum" aria-live="polite"><b>${rows.length}</b>${rows.length === H.length ? ' positions followed' : ` of ${H.length} followed positions match these filters`}${fin.length ? `. ${fin.length} finished: average <b class="${wCls(avg)}">${sg(avg)}</b>, total <b class="${wCls(sum)}">${sg(sum)}</b>, ${wins} in profit (${fmt(100 * wins / fin.length, 0)}%)${WH.rule === 'rule' ? ', longs with the ladder and shorts on fixed 2R' : ''}.` : '. None of these has finished yet.'}</p>
+    <p class="wh-sum" aria-live="polite"><b>${rows.length}</b>${rows.length === H.length ? what : ` of ${H.length}${what} match these filters`}${fin.length ? `. ${fin.length} finished: average <b class="${wCls(avg)}">${sg(avg)}</b>, total <b class="${wCls(sum)}">${sg(sum)}</b>, ${wins} in profit (${fmt(100 * wins / fin.length, 0)}%)${WH.rule === 'rule' ? ', longs with the ladder and shorts on fixed 2R' : ''}.` : '. None of these has finished yet.'}${RT ? ' Each is the lab following that live order from the next 15-minute open, with the routine\'s own stop and target. Shorts on the fixed rule show no ladder, as live.' + whPump(H) : ''}</p>
     <div class="wh-scroll" tabindex="0" role="region" aria-label="Every followed position, scroll sideways for the screener's measurements"><table class="wh-t"><thead><tr>${whCols().map(c => `<th scope="col" class="${c.txt ? 't' : ''}" aria-sort="${WH.sort === c.k ? (WH.desc ? 'descending' : 'ascending') : 'none'}"><button type="button" data-sort="${c.k}">${PRIV && c.k === 'lusd' ? 'Result (%)' : c.label}${WH.sort === c.k ? `<i>${WH.desc ? '↓' : '↑'}</i>` : ''}</button></th>`).join('')}</tr></thead>
       <tbody>${whBody(rows) || `<tr><td class="t" colspan="${whCols().length}">No position matches these filters.</td></tr>`}</tbody></table></div>
     ${rows.length > WH.shown ? `<button type="button" class="wl-more solo" id="wh-more">Show ${Math.min(50, rows.length - WH.shown)} more</button>` : ''}
@@ -4859,7 +4869,7 @@ async function whExport() {
   const note = t => { const el = $('#wh-note'); if (el) el.textContent = t; };
   if (SNAP) return whCsv();
   note('Saving…');
-  const r = await callSkill('watchlist_export', { topic: JSON.stringify({ score: WH.score, dir: WH.dir, res: WH.res, coin: WH.coin }) });
+  const r = await callSkill('watchlist_export', { topic: JSON.stringify({ src: WH.src, score: WH.score, dir: WH.dir, res: WH.res, coin: WH.coin }) });
   const x = r && (r.result || r);
   if (x && x.saved) { WH.note = `Saved ${x.rows} rows to your Downloads folder as ${x.file}.`; note(WH.note); return; }
   WH.note = "Couldn't save the file. Restart Ainara so it loads the updated lab, then try again."; note(WH.note); whCsv();     // an older backend without the export: also try the browser's own download

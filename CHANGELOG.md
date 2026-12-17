@@ -6,6 +6,23 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 
 ---
 
+## 17 December 2026 — the lab follows your routine's own orders
+
+- **Results › Skipped coins › Every position, with the data:** a new **Your routine** switch lists every order your rules
+  routine (a deterministic plan) placed live, read from its reports, each followed as its own pretend position from the
+  next 15-minute open with the routine's own stop and target. A short on the fixed rule shows no ladder, as live.
+- **Pump rule check:** for each of the routine's orders the lab works out the coin's 24-hour rise when the routine
+  placed it (shown in 24h %), and the summary says whether every short was up less than 20%, as the lab's short rule
+  needs, or names any that weren't.
+  Before, a live trade only got a lab result if the 5-past scan happened to give that coin a direction and a score, and
+  the lab had no position open on it already, so most of the routine's shorts had none.
+- These positions are kept apart from the scan positions: none of the scan figures, charts or Tune suggestions change.
+  **Scan positions** (the default) is the table as before.
+- **Fix:** the equity history stopped saving after the 16 December update (two functions shared a name). It catches up
+  by itself.
+
+---
+
 ## 16 December 2026 — what happened to each order, and how each trade ended
 
 - **Now › Today's scans:** a 20-past tick turns amber when your routine placed an order, and its tooltip names it.

@@ -44,7 +44,8 @@ together.
 ![Skipped coins: what those coins would have made](./docs/skipped-coins.png)
 
 The table under it holds every position with the screener's measurements: filter by side, result, market mood and the coin's own
-4-hour trend, group by scan, and download it all as CSV.
+4-hour trend, group by scan, and download it all as CSV. If you run a rules routine (a deterministic plan), **Your routine**
+switches the table to the orders it placed live, each followed by the lab the same way, kept apart from the scan figures.
 
 ![Every position, with the data](./docs/every-position.png)
 

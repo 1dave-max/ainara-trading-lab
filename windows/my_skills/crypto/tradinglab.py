@@ -3946,6 +3946,152 @@ def _paper_paths(rows: List[Dict[str, Any]], out: List[Dict[str, Any]], pat: Opt
     return res
 
 
+ROUTINE_CALLS = 4             # exchange calls per update spent following your routine's own orders
+ROUTINE_FOLLOW_D = 30         # its orders from this many days back are picked up
+_RO_CACHE: Dict[str, List[Dict[str, Any]]] = {}
+
+
+def _chg24_at(cs: List[Dict[str, float]], t0: int) -> Optional[float]:
+    """The coin's 24-hour change when the routine ran, from 15-minute candles: the last closed candle before t0 against
+    the one 24 hours earlier. The lab's short rule skips coins up more than 20% on this measure."""
+    now = next((x["c"] for x in reversed(cs) if x["t"] <= t0 - 900_000), None)
+    then = next((x["c"] for x in reversed(cs) if x["t"] <= t0 - 86_400_000 - 900_000), None)
+    return round((now / then - 1) * 100, 1) if now and then else None
+
+
+def _routine_orders(days: float = ROUTINE_FOLLOW_D) -> List[Dict[str, Any]]:
+    """The orders your rules routine (a deterministic plan, the 20-past one) actually placed, read from its reports:
+    coin, side, when, the interest and section its own scan gave, and its own stop and target."""
+    out: List[Dict[str, Any]] = []
+    cutoff = datetime.now().astimezone() - timedelta(days=days)
+    try:
+        files = sorted(f for f in _reports_dir().iterdir() if "deterministic" in f.name and f.name.endswith(".md"))
+    except Exception:  # noqa: BLE001
+        return out
+    now = datetime.now().timestamp()
+    for f in files:
+        at = _report_dt(f.name)
+        if at is None or at < cutoff:
+            continue
+        if f.name in _RO_CACHE:
+            out.extend(_RO_CACHE[f.name])
+            continue
+        try:
+            txt = f.read_text(errors="replace")
+            settled = now - f.stat().st_mtime > 600     # a report still being written is read again next time
+        except Exception:  # noqa: BLE001
+            continue
+        got: List[Dict[str, Any]] = []
+        for n in range(1, 10):
+            i = txt.find('"order_%d": {' % n)
+            if i < 0:
+                continue
+            seg = txt[i: i + 2500]
+
+            def g(rx: str) -> Optional[str]:
+                m = re.search(rx, seg)
+                return m.group(1) if m else None
+            coin, act = g(r'"coin_id":\s*"([^"]+)"'), g(r'"action":\s*"(buy|sell)"')
+            if not (coin and act):
+                continue
+            j = txt.find("Step: `place_order_%d`" % n)
+            body = txt[j: j + 3000] if j >= 0 else ""
+            k = body.find("Step: `", 8)
+            body = body[:k] if k > 0 else body       # this step's answer only
+            if not (j >= 0 and '"amount"' in body and '"error"' not in body[:800]):
+                continue     # planned but not placed
+            num = lambda k: _num_or(g(r'"%s":\s*([-0-9.eE]+)' % k))  # noqa: E731
+            got.append({"coin": coin.upper(), "dir": "LONG" if act == "buy" else "SHORT", "at": at.isoformat(),
+                        "t0": int(at.timestamp() * 1000), "interest": num("interest"), "section": g(r'"section":\s*"([^"]+)"'),
+                        "px": num("price_at_plan"), "stop": num("stop_loss_price"), "target": num("take_profit_price"),
+                        "exit_rule": g(r'"exit_rule":\s*"([^"]+)"')})
+        if settled:
+            _RO_CACHE[f.name] = got
+        out.extend(got)
+    return out
+
+
+def _routine_follow(st: Dict[str, Any], runs_t: List[Tuple[int, Dict[str, Any]]], now_ms: int, budget: int) -> Tuple[int, int]:
+    """Follow every order your routine placed as its own pretend position, whatever the 5-past scan said about the
+    coin, so each live trade has a lab result beside it. Entry at the next 15-minute open after the routine ran,
+    like every lab position, with the routine's own stop and target distances. Kept in st["routine"], apart from the
+    scan positions, so none of the scan figures, charts or suggestions change. Returns (exchange calls, changes)."""
+    rt: Dict[str, Any] = st.setdefault("routine", {})
+    calls = changed = 0
+    for o in _routine_orders():
+        key = f"{o['coin']}|{o['dir']}|{o['t0']}"
+        if key in rt:
+            continue
+        if calls >= budget:
+            return calls, changed
+        t0 = o["t0"]
+        cs_all = _candles(o["coin"], t0 - 86_400_000 - 1_800_000, min(now_ms, t0 + int(PAPER_HORIZON_H * 3_600_000)))
+        calls += 1
+        chg24 = _chg24_at(cs_all or [], t0)
+        cs = [x for x in cs_all or [] if x["t"] >= t0 - 900_000]     # the position itself starts at the routine's run
+        first = next((x for x in cs if x["t"] > t0), None)
+        if not first:
+            continue
+        sign = 1 if o["dir"] == "LONG" else -1
+        px = o.get("px")
+        d_sl = abs(px - o["stop"]) if px and o.get("stop") else None
+        d_tp = abs(o["target"] - px) if px and o.get("target") else None
+        if not d_sl:
+            atr = _atr4h(o["coin"], t0)
+            calls += 1
+            if not atr:
+                continue
+            d_sl = atr * PAPER_ATR_MULT
+        d_tp = d_tp or d_sl * PAPER_RR
+        # what the 5-past scan just before measured about the coin and the market (empty when it didn't list the coin)
+        r0 = next((r for t, r in reversed(runs_t) if t <= t0), None) or {}
+        c0 = next((c for c in r0.get("candidates") or [] if str(c.get("coin") or "").upper() == o["coin"]), None) or {}
+        entry = first["o"]
+        fixed = "fixed" in str(o.get("exit_rule") or "")
+        it = {"coin": o["coin"], "dir": o["dir"], "interest": o.get("interest"), "at": o["at"], "t0": t0, "entry": entry,
+              "stop": entry - sign * d_sl, "target": entry + sign * d_tp, "atr": d_sl / PAPER_ATR_MULT,
+              "blocked_by": ["traded live"], "tier": o.get("section"), "env": r0.get("environment"), "past": False,
+              "m": c0.get("m") or {}, "mr": _paper_run_metrics(r0) if r0 else {}, "dir_from": "your routine",
+              "src": "routine", "fixed": fixed}
+        if chg24 is not None:     # what the routine's own pump check saw, not the 5-past scan's figure
+            it["m"] = dict(it["m"], chg24=chg24)
+            it["chg24_at_run"] = chg24
+        res = _paper_eval(it, cs, now_ms, True)
+        tr = res.pop("_tr", None)
+        it.update(status=res["status"], res=res, checked_at=now_ms, rv=PAPER_RULES_V)
+        _paper_set_path(it, cs, tr)
+        rt[key] = it
+        changed += 1
+    for it in rt.values():     # positions picked up before the 24-hour check existed
+        if "chg24_at_run" in it or calls >= budget:
+            continue
+        pre = _candles(it["coin"], it["t0"] - 86_400_000 - 1_800_000, it["t0"])
+        calls += 1
+        v = _chg24_at(pre or [], it["t0"])
+        it["chg24_at_run"] = v
+        if v is not None:
+            it["m"] = dict(it.get("m") or {}, chg24=v)
+        changed += 1
+    for it in sorted(rt.values(), key=lambda i: i.get("checked_at") or 0):     # bring the open ones up to date
+        if calls >= budget:
+            break
+        lad_done = ((it.get("res") or {}).get("ladder") or {}).get("status") in _LADDER_DONE
+        if it.get("status") in _PAPER_DONE and (lad_done or it.get("fixed")):
+            continue
+        if now_ms - (it.get("checked_at") or 0) < 9 * 60_000:
+            continue
+        cs = _candles(it["coin"], it["t0"] - 900_000, min(now_ms, it["t0"] + int(PAPER_HORIZON_H * 3_600_000)))
+        calls += 1
+        if cs is None:
+            continue
+        res = _paper_eval(it, cs, now_ms, True)
+        tr = res.pop("_tr", None)
+        it.update(status=res["status"], res=res, checked_at=now_ms, rv=PAPER_RULES_V)
+        _paper_set_path(it, cs, tr)
+        changed += 1
+    return calls, changed
+
+
 def paper_update(max_calls: int = 12) -> Dict[str, Any]:
     """Open hypothetical positions for coins scoring PAPER_MIN_INTEREST+ in a scan (side from the screener, stop and target
     from a fixed ATR rule, entry at the next 15-minute open after the scan) and follow open ones through later candles."""
@@ -4066,6 +4212,13 @@ def paper_update(max_calls: int = 12) -> Dict[str, Any]:
         it.update(status=res["status"], res=res, checked_at=now_ms, rv=PAPER_RULES_V)
         _paper_set_path(it, cs, tr)
         changed += 1
+    # 1b. your routine's own orders, followed apart from the scan positions
+    try:
+        rc, rch = _routine_follow(st, runs_t, now_ms, min(ROUTINE_CALLS, max(1, max_calls - calls)))
+        calls += rc
+        changed += rch
+    except Exception as ex:  # noqa: BLE001
+        logger.warning("trading lab: following the routine's orders failed: %s", ex)
     # 2. new scans
     if not st.get("track_all"):      # once: walk the recent scans again for the coins under the old score cut-off
         st["track_all"] = 1
@@ -5001,6 +5154,17 @@ def paper_data(limit: int = 60) -> Dict[str, Any]:
     except Exception as ex:  # noqa: BLE001
         logger.warning("trading lab: history table failed: %s", ex)
         history = []
+    try:     # the orders your routine placed, each as its own pretend position (a fixed-rule short shows no ladder, as live)
+        routine_history = _paper_history(list((st.get("routine") or {}).values()), equity, risk_pct, meta)
+        fx = {f"{i.get('coin')}|{i.get('dir')}|{i.get('t0')}" for i in (st.get("routine") or {}).values() if i.get("fixed")}
+        for h in routine_history:
+            if f"{h.get('coin')}|{h.get('dir')}|{h.get('t0')}" in fx:
+                for k in ("ls", "lr", "lusd", "lexit", "lstop", "llevel", "learly"):
+                    h.pop(k, None)
+                h["fixed"] = True
+    except Exception as ex:  # noqa: BLE001
+        logger.warning("trading lab: routine table failed: %s", ex)
+        routine_history = []
     try:
         batches = _paper_batches([i for i in items.values()], patterns)
         bidx = batches.pop("_idx", {})
@@ -5023,7 +5187,7 @@ def paper_data(limit: int = 60) -> Dict[str, Any]:
     except Exception as ex:  # noqa: BLE001
         logger.warning("trading lab: trade graph data failed: %s", ex)
         paths = {}
-    return {"items": out[:limit], "total": len(out), "dash": dash, "patterns": patterns, "history": history, "paths": paths, "batches": batches, "tuning": tuning, "tune_versions": tune_meta.get("versions"),
+    return {"items": out[:limit], "total": len(out), "dash": dash, "patterns": patterns, "history": history, "routine_history": routine_history, "paths": paths, "batches": batches, "tuning": tuning, "tune_versions": tune_meta.get("versions"),
             "recalc": {"done": sum(1 for i in items.values() if i.get("rv") == PAPER_RULES_V), "total": len(items)},
             "fresh": _freshness(items),
             "tally": {**tally, "closed": done, "win_rate": round(100 * tally["tp"] / done, 1) if done else None,
@@ -5721,7 +5885,7 @@ _GA_CACHE: Dict[str, List[Dict[str, Any]]] = {}
 _RR_CACHE: Dict[str, Dict[str, Any]] = {}
 
 
-def _report_time(name: str) -> Optional[datetime]:
+def _report_dt(name: str) -> Optional[datetime]:
     m = _REPORT_RE.match(name)
     if not m:
         return None
@@ -5741,7 +5905,7 @@ def guardian_actions(reports: Path, hours: float = 72.0) -> List[Dict[str, Any]]
     except Exception:  # noqa: BLE001
         return out
     for f in files:
-        at = _report_time(f.name)
+        at = _report_dt(f.name)
         if at is None or at < cutoff:
             continue
         if f.name not in _GA_CACHE:
@@ -5782,7 +5946,7 @@ def routine_runs(reports: Path, hours: float = 30.0) -> List[Dict[str, Any]]:
     except Exception:  # noqa: BLE001
         return out
     for f in files:
-        at = _report_time(f.name)
+        at = _report_dt(f.name)
         if at is None or at < cutoff:
             continue
         if f.name not in _RR_CACHE:
@@ -6986,13 +7150,13 @@ def watchlist_export(data: Dict[str, Any], filt: Optional[str]) -> Dict[str, Any
     hand a file to the browser, so the skill saves it). filt is the page's filter state as JSON; the rows and columns
     match the page's own download."""
     import csv
-    H = list(data.get("history") or [])
-    if not H:
-        return {"saved": False, "error": "There are no positions to export yet."}
     try:
         f = json.loads(filt) if filt else {}
     except Exception:  # noqa: BLE001
         f = {}
+    H = list(data.get("routine_history" if f.get("src") == "routine" else "history") or [])
+    if not H:
+        return {"saved": False, "error": "There are no positions to export yet."}
     min_i = (data.get("rule") or {}).get("min_interest") or PAPER_MIN_INTEREST
     done = ("tp", "sl", "ladder", "expired")
 
