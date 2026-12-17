@@ -44,8 +44,8 @@ together.
 ![Skipped coins: what those coins would have made](./docs/skipped-coins.png)
 
 The table under it holds every position with the screener's measurements: filter by side, result, market mood and the coin's own
-4-hour trend, group by scan, and download it all as CSV. If you run a rules routine (a deterministic plan), **Your 20-past routine (live)**
-sits under it: every coin the routine looked at, followed the same way, marked Traded, Qualified (passed the rules but the
+4-hour trend, group by scan, and download it all as CSV. If you run a rules routine (a deterministic plan), Results has a tab of its own for it, **Your 20-past routine**:
+Longs and Shorts charts of what it traded live, then every coin the routine looked at, followed the same way, marked Traded, Qualified (passed the rules but the
 account stopped it) or Didn't qualify, with each side's live rule. It is kept apart from the 5-past test figures.
 
 ![Every position, with the data](./docs/every-position.png)

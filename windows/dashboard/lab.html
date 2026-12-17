@@ -1240,7 +1240,7 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
   @media (prefers-reduced-motion: reduce) { .ltx-flow, .ltx-orb .halo, .ltx-rung.due circle { animation:none; } .ltx-gbar i { transition:none; } }
   /* ---- Watchlist: what the coins the AI skipped would have made ---- */
   .wl-hero .h-say span.s-good { color:var(--st-good); } .wl-hero .h-say span.s-crit { color:var(--st-crit); }
-  .wl-hero { margin-bottom:16px; } #watch-body { --fx:var(--text-dim); --ld:var(--amber); }
+  .wl-hero { margin-bottom:16px; } #watch-body, #routine-body { --fx:var(--text-dim); --ld:var(--amber); }
   .wl-side { display:flex; flex-direction:column; gap:2px; min-width:0; }
   .wl-tag { display:inline-flex; align-items:center; gap:8px; font:600 13.5px var(--disp); color:var(--text); letter-spacing:.01em; }
   .wl-tag i { width:18px; height:4px; border-radius:2px; background:var(--fx); box-shadow:0 0 10px color-mix(in oklab, var(--fx) 60%, transparent); } .wl-side.ld .wl-tag i { background:var(--ld); box-shadow:0 0 10px color-mix(in oklab, var(--ld) 60%, transparent); }
@@ -1387,7 +1387,7 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
   .wl-pm { display:grid; grid-template-columns:minmax(0, 230px) minmax(0,1fr); gap:8px 22px; align-items:center; padding:13px 0; } .wl-pm + .wl-pm { border-top:1px solid var(--rule); }
 .dc-text { width:100%; box-sizing:border-box; margin-top:12px; padding:12px 14px; border-radius:10px; border:1px solid var(--rule-hi); background:var(--surface-2, rgba(128,128,128,.07)); color:var(--text); font:13px/1.55 inherit; font-family:inherit; resize:vertical; min-height:220px; } .dc-text:focus-visible { outline:2px solid var(--amber); outline-offset:2px; }
   .dc-bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin-top:10px; } .dc-count { font-size:12.5px; color:var(--text-dim); } .dc-bar .wh-note { margin:0; }
-  #watch-body { --b1:#4cc9f0; --b2:#ffb347; --b3:#b794ff; --b4:#5fd38d; --b5:#ff7aa2; --b6:#e6e9f2; } [data-theme="light"] #watch-body { --b1:#0a7fb5; --b2:#b26a00; --b3:#6a3fd1; --b4:#1f8f4e; --b5:#c2185b; --b6:#3c4258; }
+  #watch-body, #routine-body { --b1:#4cc9f0; --b2:#ffb347; --b3:#b794ff; --b4:#5fd38d; --b5:#ff7aa2; --b6:#e6e9f2; } [data-theme="light"] #watch-body, [data-theme="light"] #routine-body { --b1:#0a7fb5; --b2:#b26a00; --b3:#6a3fd1; --b4:#1f8f4e; --b5:#c2185b; --b6:#3c4258; }
   .wb-lead { margin:0 0 6px; font-size:13.5px; line-height:1.5; max-width:86ch; } .wb-list { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; } .wb-row { min-width:0; }
   .wb-row { border:1px solid var(--rule); border-radius:12px; background:var(--pane-2); } .wb-row.open { border-color:var(--rule-hi); }
   .wb-head { all:unset; box-sizing:border-box; cursor:pointer; width:100%; display:grid; grid-template-columns:minmax(150px, 190px) 1fr auto 16px; gap:8px 14px; align-items:center; padding:10px 12px; }
@@ -1867,6 +1867,7 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
 
 <section id="tab-learn" class="hidden"><div id="learn-body"></div></section>
 <section id="tab-watch" class="hidden"><div id="watch-body"></div></section>
+<section id="tab-routine" class="hidden"><div id="routine-body"></div></section>
 
 <section id="tab-check" class="hidden"><div id="check-body"></div></section>
 <section id="tab-sugg" class="hidden"><div id="sugg-body"></div></section>
@@ -4332,6 +4333,19 @@ function glPlay(on) {
 
 // ---- Watchlist: hypothetical positions for coins at the interest cutoff that the AI isn't planning, as order tickets ----
 const W = { data: null, shown: 12, open: new Set() };
+// Results › Your 20-past routine: its own page, from the same data as Skipped coins (one fetch serves both)
+function renderRoutine() {
+  const el = $('#routine-body'); if (!el || !W.data) return;
+  el.innerHTML = `${r2Split(W.data)}<h2>Every coin it looked at</h2><div id="r20">${r20Html()}</div>`;
+  r2Wire();
+}
+async function loadRoutine(force = false) {
+  if (W.data && !force) return renderRoutine();
+  if (!W.data) $('#routine-body').innerHTML = '<div class="panel empty">Loading your routine…</div>';
+  const r = await callSkill('watch_data');
+  if (r.success && r.result?.items) { W.data = r.result; renderRoutine(); }
+  else $('#routine-body').innerHTML = `<div class="panel empty">${esc(r.error || 'Your routine\'s results are unavailable.')}</div>`;
+}
 async function loadWatch(force = false) {
   if (W.data && !force) return renderWatch();
   if (!W.data) $('#watch-body').innerHTML = '<div class="panel empty">Loading the watchlist…</div>';
@@ -4888,7 +4902,7 @@ function r20Html() {
         || `<tr><td class="t" colspan="11">No coin matches these filters.</td></tr>`}</tbody></table></div>
     ${rows.length > R2.shown ? `<button type="button" class="wl-more solo" id="r2-more">Show ${Math.min(50, rows.length - R2.shown)} more</button>` : ''}
     ${nfTxt ? `<p class="r2-nf">Also looked at but not followed, with no direction or no interest score: ${nfTxt}.</p>` : ''}
-    <p class="wl-small">Every coin your 20-past routine looked at, from its own scan, entered at the next 15-minute open like the 5-past test above, one position per coin and side at a time. <b>Traded</b>: placed live (with the routine's own stop and target). <b>Qualified, not placed</b>: passed every rule but the account stopped it (already open, no free slot, or the order failed). <b>Didn't qualify</b>: a rule turned it away (a long under interest 11, a short that had pumped more than 20%, or outside a risk-off market). The 5-past table above stays the test; this is your live routine. Pretend positions, real prices: a record, not advice.</p></div>`;
+    <p class="wl-small">Every coin your 20-past routine looked at, from its own scan, entered at the next 15-minute open like the 5-past test on Skipped coins, one position per coin and side at a time. <b>Traded</b>: placed live (with the routine's own stop and target). <b>Qualified, not placed</b>: passed every rule but the account stopped it (already open, no free slot, or the order failed). <b>Didn't qualify</b>: a rule turned it away (a long under interest 11, a short that had pumped more than 20%, or outside a risk-off market). The 5-past table on Skipped coins stays the test; this is your live routine. Pretend positions, real prices: a record, not advice.</p></div>`;
 }
 function r2Paint() { const el = $('#r20'); if (!el) return; const sc = el.querySelector('.wh-scroll'), x = sc ? sc.scrollLeft : 0; el.innerHTML = r20Html(); const s2 = el.querySelector('.wh-scroll'); if (s2) s2.scrollLeft = x; }
 function r2Wire() {
@@ -5375,7 +5389,7 @@ function r2Split(D) {
     <div class="h-in">
       <div class="h-meta"><span>Your 20-past routine: live</span><span>${since ? 'since ' + esc(lnWhen(since.at)) : ''}</span></div>
       ${L.html}${S.html}${both}
-      <p class="wl-small">Followed by the lab from each order's entry, sized like the test above (today's balance, ${fmt(R.risk_pct || 2, 1)}% at risk each) so the two compare like for like. Your live orders are smaller while the notional cap applies, so match them on R.</p>
+      <p class="wl-small">Followed by the lab from each order's entry, sized like the test on Skipped coins (today's balance, ${fmt(R.risk_pct || 2, 1)}% at risk each) so the two compare like for like. Your live orders are smaller while the notional cap applies, so match them on R.</p>
     </div></section>`;
 }
 function renderWatch() {
@@ -5420,9 +5434,6 @@ function renderWatch() {
   <h2>Running now</h2>${running.length ? `<div class="wl-card wl-list wl-runs">${running.map(wlDone).join('')}</div>` : `<div class="wl-card wl-empty">No pretend position is open right now.</div>`}
   <h2>Every position, with the data</h2>
   <div id="wl-hist">${wlHist()}</div>
-  <h2>Your 20-past routine (live)</h2>
-  ${r2Split(D)}
-  <div id="r20">${r20Html()}</div>
 
   ${wlFold('finished', 'Finished', `${done.length} position${done.length === 1 ? '' : 's'}`, done.length ? `<div class="wl-card wl-list">${done.slice(0, W.shown).map(wlDone).join('')}
     ${done.length > W.shown ? `<button id="wc-more" class="wl-more solo">Show ${Math.min(12, done.length - W.shown)} more</button>` : ''}</div>` : '<div class="wl-card wl-empty">Nothing has finished yet.</div>')}
@@ -5449,7 +5460,6 @@ function renderWatch() {
       return bits.length ? `<p>Your guardian also ${bits.join(', and ')}, so the ladder simulation does the same for positions still running. Positions that finished before this rule existed keep their result.</p>` : ''; })()}
 </details>`;
   whWire();
-  r2Wire();
   wgWire();
   wbWire();
   const dd = $('#wl-det'); if (dd) dd.ontoggle = () => { W.det = dd.open; };
@@ -5486,7 +5496,7 @@ async function prefetchWatch() {
   if (W.data) { tktBar(); return; }
   try {
     const r = await callSkill('watch_data');
-    if (r.success && r.result?.items) { W.data = r.result; if (S.tab === 'watch') renderWatch(); else tktBar(); }
+    if (r.success && r.result?.items) { W.data = r.result; if (S.tab === 'watch') renderWatch(); else if (S.tab === 'routine') renderRoutine(); else tktBar(); }
   } catch (e) { /* the banner simply stays hidden */ }
 }
 function showPane(t) {
@@ -5496,12 +5506,14 @@ function showPane(t) {
   $('#tab-overview').classList.toggle('hidden', t !== 'overview');
   $('#tab-learn').classList.toggle('hidden', t !== 'learn');
   $('#tab-watch').classList.toggle('hidden', t !== 'watch');
+  $('#tab-routine').classList.toggle('hidden', t !== 'routine');
   $('#tab-sugg').classList.toggle('hidden', t !== 'sugg');
   $('#tab-guide').classList.toggle('hidden', t !== 'guide');
   if (t === 'history') renderRej();
   if (t === 'learn') { $('#loading').classList.add('hidden'); $('#error').classList.add('hidden'); loadLearn(); }
   else if (t === 'sugg') { $('#loading').classList.add('hidden'); $('#error').classList.add('hidden'); loadSugg(); }
   else if (t === 'watch') { $('#loading').classList.add('hidden'); $('#error').classList.add('hidden'); loadWatch(); }
+  else if (t === 'routine') { $('#loading').classList.add('hidden'); $('#error').classList.add('hidden'); loadRoutine(); }
   else if (t === 'overview') { $('#loading').classList.add('hidden'); $('#error').classList.add('hidden'); renderOverview(true); }
   else if (t === 'guide') { $('#loading').classList.add('hidden'); $('#error').classList.add('hidden'); }
   else if (!S.lab) $('#loading').classList.remove('hidden');
@@ -5509,9 +5521,9 @@ function showPane(t) {
   if (t === 'history' && S.lab) { loadHistory(); if (SYS.data) requestAnimationFrame(() => { renderEquity(); renderHeat(); }); }
 }
 // three tabs: Now (is it running and safe), Results (how am I doing), Tune (what should I change); each a set of panes
-const TOPS = { now: [['overview', 'Now']], results: [['history', 'Your trades'], ['watch', 'Skipped coins']],
+const TOPS = { now: [['overview', 'Now']], results: [['history', 'Your trades'], ['routine', 'Your 20-past routine'], ['watch', 'Skipped coins']],
   tune: [['sugg', 'Tune']], guide: [['guide', 'How it works']] };
-const PANE_TOP = { overview: 'now', history: 'results', watch: 'results', learn: 'results', sugg: 'tune', lab: 'tune', check: 'tune', guide: 'guide' };
+const PANE_TOP = { overview: 'now', history: 'results', watch: 'results', routine: 'results', learn: 'results', sugg: 'tune', lab: 'tune', check: 'tune', guide: 'guide' };
 S.sub = { results: 'history', tune: 'sugg' };
 try { const v = JSON.parse(localStorage.getItem('lab-sub') || 'null'); if (v && v.results && v.tune) S.sub = v; } catch (e) { /* keep the defaults */ }
 if (S.sub.results === 'learn') S.sub.results = 'history';   // AI decisions was retired; its rejected orders now sit on Your trades
@@ -5807,7 +5819,7 @@ async function loadLab() {
   if (r.success && r.result?.lab) { initLab(r.result.lab); if (S.tab === 'sugg') loadSugg(); }
   else if (S.tab !== 'overview') { $('#error').classList.remove('hidden'); $('#error').innerHTML = `<b>Couldn't load your settings.</b><p class="dim">${esc(r.error || '')}</p>`; }
 }
-$('#refresh').onclick = async () => { const t = S.tab; if (t !== 'watch') { W.data = null; prefetchWatch(); } if (t === 'overview') { loadSys(); return; } if (t === 'sugg') { loadSugg(true); return; } if (t === 'learn') { loadLearn(true); return; } if (t === 'watch') { loadWatch(true); return; } if (t === 'history') await loadHistory(true); else { await loadLab(); H.data = null; } showTab(t); };
+$('#refresh').onclick = async () => { const t = S.tab; if (t === 'routine') { loadRoutine(true); return; } if (t !== 'watch') { W.data = null; prefetchWatch(); } if (t === 'overview') { loadSys(); return; } if (t === 'sugg') { loadSugg(true); return; } if (t === 'learn') { loadLearn(true); return; } if (t === 'watch') { loadWatch(true); return; } if (t === 'history') await loadHistory(true); else { await loadLab(); H.data = null; } showTab(t); };
 let booted = false;
 function boot(data) {
   if (booted) return; booted = true;
@@ -5875,8 +5887,8 @@ scheduleAuto();
 // Look for a waiting ticket shortly after the page settles, then every five minutes while the tab is
 // in view and the watchlist is not already on screen. The publisher refreshes watch.json every two.
 setTimeout(prefetchWatch, 1500);
-setInterval(() => { if (document.hidden || S.tab === 'watch') return; W.data = null; prefetchWatch(); }, 5 * 60000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && S.tab !== 'watch') { W.data = null; prefetchWatch(); } });
+setInterval(() => { if (document.hidden || S.tab === 'watch' || S.tab === 'routine') return; W.data = null; prefetchWatch(); }, 5 * 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.tab !== 'watch' && S.tab !== 'routine') { W.data = null; prefetchWatch(); } });
 if (JSON.parse(document.getElementById('lab-data').textContent || 'null')) boot(null); else setTimeout(() => boot(null), 400);
 </script>
 </body>
