@@ -4312,13 +4312,6 @@ def paper_update(max_calls: int = 12) -> Dict[str, Any]:
         it.update(status=res["status"], res=res, checked_at=now_ms, rv=PAPER_RULES_V)
         _paper_set_path(it, cs, tr)
         changed += 1
-    # 1b. your 20-past routine: every coin it looked at, followed apart from the 5-past test
-    try:
-        rc, rch = _r20_follow(st, runs_t, now_ms, min(R20_CALLS, max(2, max_calls - calls)))
-        calls += rc
-        changed += rch
-    except Exception as ex:  # noqa: BLE001
-        logger.warning("trading lab: following the 20-past routine failed: %s", ex)
     # 2. new scans
     if not st.get("track_all"):      # once: walk the recent scans again for the coins under the old score cut-off
         st["track_all"] = 1
@@ -4412,6 +4405,15 @@ def paper_update(max_calls: int = 12) -> Dict[str, Any]:
         if calls >= max_calls:
             break
     st["seen"] = seen
+    # 3. your 20-past routine: every coin it looked at, followed apart from the 5-past test. After the new scans, so it can
+    # never use up the calls held back for them (before 17 Dec afternoon it ran first and the test stopped adding scans);
+    # it always gets a couple of calls of its own so it keeps moving too.
+    try:
+        rc, rch = _r20_follow(st, runs_t, now_ms, min(R20_CALLS, max(2, max_calls - calls)))
+        calls += rc
+        changed += rch
+    except Exception as ex:  # noqa: BLE001
+        logger.warning("trading lab: following the 20-past routine failed: %s", ex)
     if changed or added or seen != int(st.get("seen_prev") or 0):
         st["seen_prev"] = seen
         try:

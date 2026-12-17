@@ -14,6 +14,9 @@ had hit its stop at 01:45, the lab still had it as open, and the 04:05 scan's HY
 position is brought up to date from prices before the lab decides, and the last three days of scans are looked at again
 once, so anything missed this way is added (marked as from a past scan).
 
+**Fix:** since this morning's update the 20-past routine's work ran before the new-scan step and used up the calls held
+back for new scans, so Skipped coins stopped adding positions. It now runs after the new scans.
+
 ---
 
 ## 17 December 2026, afternoon — hover a dot to see the position
