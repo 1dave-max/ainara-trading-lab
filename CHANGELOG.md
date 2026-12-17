@@ -6,6 +6,14 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 
 ---
 
+## 17 December 2026, afternoon — hover a dot to see the position
+
+Every dot on the Longs and Shorts charts (Skipped coins and Your 20-past routine) now shows what finished there when you
+hover it, focus it with the keyboard, or tap it on a phone: the coin and side, when it was scanned, its interest, the
+result in R and how it closed, whether the routine traded it, and the running total at that point.
+
+---
+
 ## 17 December 2026, later — your 20-past routine gets its own section
 
 - **Fix:** a coin your routine skipped for having **no direction** is no longer followed as a long or short (the lab had

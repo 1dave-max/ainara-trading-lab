@@ -1258,6 +1258,9 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
   .wl-line { fill:none; stroke-width:2.2; stroke-linejoin:round; stroke-linecap:round; vector-effect:non-scaling-stroke; } .wl-line.fx { stroke:var(--fx); stroke-width:1.4; opacity:.8; } .wl-line.ld { stroke:var(--ld); }
   .wl-line.ld { color:var(--ld); filter:drop-shadow(0 0 5px color-mix(in oklab, currentColor 55%, transparent)); } [data-theme="light"] .wl-line { filter:none; }
   .wl-area { stroke:none; opacity:.06; } .wl-area.fx { fill:var(--fx); } .wl-area.ld { fill:var(--ld); }
+  .wl-hit { fill:transparent; stroke:none; cursor:pointer; outline:none; } .wl-hit:hover, .wl-hit:focus-visible { stroke:var(--ld); stroke-width:1.5; stroke-opacity:.6; }
+  .wl-tipbox { position:fixed; z-index:60; max-width:300px; padding:7px 10px; border-radius:9px; background:var(--pane-2); border:1px solid var(--rule-hi); color:var(--text); font:500 12.5px/1.45 var(--body, inherit); box-shadow:0 6px 18px rgb(0 0 0 / .35); pointer-events:none; }
+  .wl-tipbox[hidden] { display:none; }
   .wl-dot { fill:var(--pane); stroke-width:1.5; vector-effect:non-scaling-stroke; } .wl-dot.fx { stroke:var(--fx); } .wl-dot.ld { stroke:var(--ld); }
   .wl-end.fx { fill:var(--fx); } .wl-end.ld { fill:var(--ld); } .wl-end { stroke:var(--pane); stroke-width:2; }
   .wl-endt { font-weight:600 !important; font-size:13px !important; } .wl-endt.fx { font-weight:500 !important; font-size:11.5px !important; } .wl-endt.fx { fill:var(--fx); } .wl-endt.ld { fill:var(--ld); }
@@ -4649,6 +4652,27 @@ function wlDone(d) {
     <div id="wl-d-${esc(k)}" class="wl-dwrap${open ? '' : ' hidden'}">${wlDetail(d)}</div></div>`;
 }
 // both rules as running totals in dollars. Totals only change when a position closes, so the lines are steps.
+// one dot on a results chart, in words: which position finished there and how
+const wlTip = p => [`${p.coin} ${p.dir === 'LONG' ? 'long' : 'short'}`, p.at ? `scanned ${lnWhen(p.at)}` : '', has2(p.iv) ? `interest ${fmt(p.iv, 1)}` : '',
+  `${has2(p.r) ? (p.r > 0 ? '+' : p.r < 0 ? '−' : '') + Math.abs(p.r).toFixed(2) + 'R' : ''}${p.end ? ', ' + p.end : ''}`,
+  p.q === 'traded' ? 'traded live' : p.q === 'qualified' ? 'qualified, not placed' : p.q === 'no' ? "didn't qualify" : '', `running total ${wUsd(p.n)}`].filter(Boolean).join(' · ');
+// a small floating label for chart dots: hover or focus on a computer, tap on a phone
+(function wlTipWire() {
+  let box = null;
+  const show = el => { if (!box) { box = document.createElement('div'); box.className = 'wl-tipbox'; box.setAttribute('role', 'tooltip'); document.body.appendChild(box); }
+    box.textContent = el.dataset.tip; box.hidden = false;
+    const r = el.getBoundingClientRect(), bw = box.offsetWidth, bh = box.offsetHeight;
+    let left = r.left + r.width / 2 - bw / 2; left = Math.max(8, Math.min(left, innerWidth - bw - 8));
+    const top = r.top - bh - 8 < 8 ? r.bottom + 8 : r.top - bh - 8;
+    box.style.left = left + 'px'; box.style.top = top + 'px'; };
+  const hide = () => { if (box) box.hidden = true; };
+  document.addEventListener('pointerover', e => { const el = e.target.closest && e.target.closest('.wl-hit'); if (el) show(el); });
+  document.addEventListener('pointerout', e => { if (e.target.closest && e.target.closest('.wl-hit')) hide(); });
+  document.addEventListener('focusin', e => { if (e.target.classList && e.target.classList.contains('wl-hit')) show(e.target); });
+  document.addEventListener('focusout', e => { if (e.target.classList && e.target.classList.contains('wl-hit')) hide(); });
+  document.addEventListener('click', e => { const el = e.target.closest && e.target.closest('.wl-hit'); if (el) show(el); else hide(); });
+  addEventListener('scroll', hide, { passive: true });
+})();
 function wlChart(P, L, lab) {
   const c = P || [], l = L || [];
   if (c.length + l.length < 2) return '<p class="wl-nochart">The chart appears once two positions have finished.</p>';
@@ -4658,7 +4682,7 @@ function wlChart(P, L, lab) {
   const x = t => +(pl + (t - t0) / ((t1 - t0) || 1) * (Wd - pl - pr)).toFixed(1), y = v => +(pt + (b - v) / (b - a) * (H - pt - pb)).toFixed(1);
   const step = s => `M${x(t0)} ${y(0)}` + s.map(p => `H${x(p.t)}V${y(p.n)}`).join('') + `H${x(t1)}`;
   const line = (s, cls) => !s.length ? '' : cls === 'fx' ? `<path class="wl-line fx" d="${step(s)}"/>`
-    : `<path class="wl-area ${cls}" d="${step(s)}V${y(0)}H${x(t0)}Z"/><path class="wl-line ${cls}" d="${step(s)}"/>${s.map(p => `<circle class="wl-dot ${cls}" cx="${x(p.t)}" cy="${y(p.n)}" r="2.6"/>`).join('')}`;
+    : `<path class="wl-area ${cls}" d="${step(s)}V${y(0)}H${x(t0)}Z"/><path class="wl-line ${cls}" d="${step(s)}"/>${s.map(p => `<circle class="wl-dot ${cls}" cx="${x(p.t)}" cy="${y(p.n)}" r="2.6"/>`).join('')}${s.map(p => p.coin ? `<circle class="wl-hit" cx="${x(p.t)}" cy="${y(p.n)}" r="9" tabindex="0" role="img" aria-label="${esc(wlTip(p))}" data-tip="${esc(wlTip(p))}"></circle>` : '').join('')}`;
   const eA = c.length ? y(c[c.length - 1].n) : null, eB = l.length ? y(l[l.length - 1].n) : null;
   let yA = eA, yB = eB;
   if (yA !== null && yB !== null && Math.abs(yA - yB) < 15) { const m = (yA + yB) / 2, s = yA <= yB ? -1 : 1; yA = m + s * 7.5; yB = m - s * 7.5; }
@@ -5329,7 +5353,8 @@ function wlSideRule(rows, ladder) {
   const usd = h => ladder ? h.lusd : h.usd, r = h => ladder ? h.lr : h.r, t = h => ladder ? (h.lexit || h.exit) : h.exit;
   const st = h => ladder ? h.ls : h.status;
   const done = rows.filter(h => st(h) && st(h) !== 'open' && has2(usd(h)) && t(h)).sort((a, b) => t(a) - t(b));
-  let c = 0; const curve = done.map(h => ({ t: t(h), n: +(c += usd(h)).toFixed(2) }));
+  const endOf = h => { const x = st(h); return x === 'tp' ? 'target' : x === 'sl' ? (ladder && h.learly ? 'closed early' : 'stop') : x === 'ladder' ? 'raised stop' : x === 'expired' ? 'expired' : ''; };
+  let c = 0; const curve = done.map(h => ({ t: t(h), n: +(c += usd(h)).toFixed(2), coin: h.coin, dir: h.dir, at: h.at, iv: h.interest, r: r(h), end: endOf(h), q: h.qual }));
   const open = rows.filter(h => st(h) === 'open');
   return { n: done.length, net: c, R: done.reduce((a, h) => a + (r(h) || 0), 0), wins: done.filter(h => usd(h) > 0).length, curve,
     open: open.length, openUsd: open.reduce((a, h) => a + (usd(h) || 0), 0), spans: rows.filter(h => h.fill).map(h => [h.fill, st(h) === 'open' ? Date.now() : (t(h) || Date.now())]) };
