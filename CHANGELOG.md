@@ -8,6 +8,10 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 
 ## 17 December 2026, later — your 20-past routine gets its own section
 
+- **Fix:** a coin your routine skipped for having **no direction** is no longer followed as a long or short (the lab had
+  been borrowing a direction from elsewhere, inventing a trade the routine never had). Those move to the "looked at but
+  not followed" list. Orders from the routine's dry-run days say so, and the tab shows how far it has got through
+  the routine's earlier runs while it catches up.
 - **Its own tab:** Results now has three tabs, **Your trades · Your 20-past routine · Skipped coins**. The routine's charts and
   table moved off Skipped coins, which is back to the 5-past test alone.
 - **Charts for the routine:** the section opens with Longs and Shorts charts like the test's above it. The main line is

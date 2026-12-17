@@ -4893,6 +4893,7 @@ function r20Html() {
       <button type="button" class="wl-more wh-dl" id="r2-dl"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v6.5M3 5.5 6 8.5l3-3M2 10.5h8"/></svg>Download CSV</button>
     </div>
     <p class="wh-note" id="r2-note" role="status">${esc(R2.note || '')}</p>
+    ${(() => { const g = (W.data || {}).r20_progress; return g && g.total && g.read < g.total ? `<p class="wl-small wl-recalc" role="status">Still reading your routine's earlier runs: ${g.read} of ${g.total} done, oldest first, a few each refresh. Rows and totals fill in as it goes.</p>` : ''; })()}
     <div class="wh-sum"><b>${H.length}</b> coins followed from your routine's own scans at 20 past, each judged on its side's live rule (shorts: fixed 2R; longs: the ladder).
       <ul class="r2-parts">${part('traded')}${part('qualified')}${part('no')}</ul>${whPump(H.filter(h => h.qual === 'traded'))}</div>
     <div class="wh-scroll" tabindex="0" role="region" aria-label="Every coin your 20-past routine looked at"><table class="wh-t"><thead><tr>${['Coin', 'Side', 'Run', 'Interest', '24h %', 'Traded', 'Why', 'Result (R)', 'Closed at', 'Best (R)', 'Worst (R)'].map((l, i) => `<th scope="col" class="r2h${[0, 1, 5, 6, 8].includes(i) ? ' t' : ''}">${l}</th>`).join('')}</tr></thead>

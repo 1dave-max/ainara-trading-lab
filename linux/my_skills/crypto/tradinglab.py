@@ -3966,6 +3966,8 @@ def _r20_side(why: str, card_dir: Optional[str], wb_dir: Optional[str]) -> Optio
     """Which side the routine had for a coin it skipped. Its reason often says (a long-only interest line, a short rule,
     'already open'); otherwise the coin card's direction, then the watch list's, as the routine itself takes them."""
     w = (why or "").lower()
+    if w.startswith("no direction"):      # the routine had none: following it as a long or short would invent a trade
+        return None
     m = re.match(r"already open (long|short)( \(one position per coin\))?", w)
     if m:
         side = m.group(1).upper()
@@ -4017,7 +4019,8 @@ def _r20_report(path: Path, wb_before: Dict[str, str]) -> Optional[Dict[str, Any
         seen.add(coin.lower())
         rows.append({"coin": coin.upper(), "dir": "LONG" if act == "buy" else "SHORT", "interest": num("interest"),
                      "section": g(r'"section":\s*"([^"]+)"'), "qual": "traded" if placed else "qualified",
-                     "why": "placed live" if placed else "planned, not placed", "px": num("price_at_plan"),
+                     "why": "placed live" if placed else "planned, not placed" if j >= 0
+                     else "planned (dry run, nothing placed)", "px": num("price_at_plan"),
                      "stop": num("stop_loss_price"), "target": num("take_profit_price")})
     i = txt.find('"skipped": [')
     sk = txt[i: txt.find("]", i) + 1] if i >= 0 else ""
@@ -4048,6 +4051,14 @@ def _r20_follow(st: Dict[str, Any], runs_t: List[Tuple[int, Dict[str, Any]]], no
         r20.setdefault(k, dict(v, src="r20", qual="traded", why="placed live"))
         changed += 1
     skip_keys = {(s.get("coin"), s.get("at"), s.get("why")) for s in skips}
+    for k in [k for k, v in r20.items() if v.get("qual") != "traded" and str(v.get("why") or "").lower().startswith("no direction")]:
+        v = r20.pop(k)      # followed before the fix above: the routine had no direction for these
+        sk = (v.get("coin"), v.get("at"), v.get("why"))
+        if sk not in skip_keys:
+            skips.append({"coin": v.get("coin"), "dir": None, "at": v.get("at"), "t0": v.get("t0"), "why": v.get("why"),
+                          "qual": "no", "not_followed": "no direction"})
+            skip_keys.add(sk)
+        changed += 1
 
     def busy(coin: str, side: str, t0: int) -> bool:
         for i in r20.values():
@@ -5254,9 +5265,17 @@ def paper_data(limit: int = 60) -> Dict[str, Any]:
                     h.pop(k, None)
                 h["fixed"] = True
         r20_skips = list(st.get("r20_skip") or [])[-R20_SKIP_KEEP:]
+        try:     # how far the lab has got through the routine's reports (it reads them oldest first, a few a refresh)
+            cut = datetime.now().astimezone() - timedelta(days=R20_DAYS)
+            names = [x.name for x in _reports_dir().iterdir() if "deterministic" in x.name and x.name.endswith(".md")
+                     and (_report_dt(x.name) or cut) > cut]
+            seen = st.get("r20_seen") or {}
+            r20_progress = {"read": sum(1 for n in names if n in seen), "total": len(names)}
+        except Exception:  # noqa: BLE001
+            r20_progress = None
     except Exception as ex:  # noqa: BLE001
         logger.warning("trading lab: 20-past table failed: %s", ex)
-        r20_history, r20_skips = [], []
+        r20_history, r20_skips, r20_progress = [], [], None
     try:
         batches = _paper_batches([i for i in items.values()], patterns)
         bidx = batches.pop("_idx", {})
@@ -5279,7 +5298,7 @@ def paper_data(limit: int = 60) -> Dict[str, Any]:
     except Exception as ex:  # noqa: BLE001
         logger.warning("trading lab: trade graph data failed: %s", ex)
         paths = {}
-    return {"items": out[:limit], "total": len(out), "dash": dash, "patterns": patterns, "history": history, "r20_history": r20_history, "r20_skips": r20_skips, "paths": paths, "batches": batches, "tuning": tuning, "tune_versions": tune_meta.get("versions"),
+    return {"items": out[:limit], "total": len(out), "dash": dash, "patterns": patterns, "history": history, "r20_history": r20_history, "r20_skips": r20_skips, "r20_progress": r20_progress, "paths": paths, "batches": batches, "tuning": tuning, "tune_versions": tune_meta.get("versions"),
             "recalc": {"done": sum(1 for i in items.values() if i.get("rv") == PAPER_RULES_V), "total": len(items)},
             "fresh": _freshness(items),
             "tally": {**tally, "closed": done, "win_rate": round(100 * tally["tp"] / done, 1) if done else None,
