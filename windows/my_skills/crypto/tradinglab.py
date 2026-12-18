@@ -3250,7 +3250,10 @@ PAPER_ATR_MULT = 1.5         # stop = this many 4-hour ATRs from the entry
 PAPER_RR = 2.0               # target = this many times the stop distance (2R)
 PAPER_HORIZON_H = 336.0      # 14 days: a safety limit only. Real positions run until the stop or the target, so the lab does too;
                              # one that has hit neither after this long is "expired" (closed where it stood)
-PAPER_RULES_V = 3            # how positions are judged: 3 = the 72 h close actually removed (2 set the horizon but shadow_eval still closed at 72 h)
+PAPER_RULES_V = 4            # 4 = shorts move their stop to entry at +1R (the routine's rule from 18 Dec)
+PAPER_SHORT_BE_AT_R = 1.0    # a short's stop moves to entry (less the guardian's 0.1% buffer) once a 15-minute close is this many R in profit; None: off
+PAPER_BE_BUFFER_PCT = 0.1    # the guardian's break-even buffer
+#                              earlier: 3 = the 72 h close actually removed (2 set the horizon but shadow_eval still closed at 72 h)
 PAPER_ALT_STARTS = (0.30, 0.40, 0.50)   # ladder variants tested side by side: break-even at this share of the way to the target
 PAPER_REWIND_D = 3            # once, after the stale-position fix: scans this many days back are looked at again
 PAPER_BACKFILL_D = 14        # on first run, also work through the scans of the last N days (flagged as from past scans)
@@ -4423,10 +4426,69 @@ def paper_update(max_calls: int = 12) -> Dict[str, Any]:
     return {"added": added, "updated": changed, "exchange_calls": calls, "tracked": len(items)}
 
 
+def _short_be_eval(it: Dict[str, Any], cs: List[Dict[str, float]], now_ms: int, at: float) -> Dict[str, Any]:
+    """A short on the fixed rule with the routine's one protection step (18 Dec): once a 15-minute close is `at` R in
+    profit, the stop moves to entry less the guardian's buffer; the 2R target stays. Otherwise exactly shadow_eval's
+    conventions: a candle's high touching the stop counts before its low touching the target, and the entry candle
+    only counts against the trade."""
+    entry, sl0, tp = _num(it.get("entry")), _num(it.get("stop")), _num(it.get("target"))
+    res: Dict[str, Any] = {"checked_at": now_ms}
+    t0 = _iso_ms(it.get("at"))
+    if not (entry and sl0 and tp and t0):
+        return dict(res, status="no_levels")
+    if not (tp < entry < sl0):
+        return dict(res, status="bad_levels")
+    risk = sl0 - entry
+    rr = (entry - tp) / risk
+    be = entry * (1 - PAPER_BE_BUFFER_PCT / 100.0)
+    res["rr_planned"] = round(rr, 2)
+    stop, fill_t, mfe, mae, last_c, moved = sl0, None, 0.0, 0.0, None, None
+    for c in cs:
+        if c["t"] <= t0:
+            continue
+        last_c = c["c"]
+        fav, adv = (entry - c["l"]) / risk, (c["h"] - entry) / risk
+        hit_sl, hit_tp = c["h"] >= stop, c["l"] <= tp
+        if fill_t is None:
+            if not (c["l"] <= entry <= c["h"]):
+                if c["t"] > t0 + SHADOW_FILL_H * 3_600_000:
+                    return dict(res, status="unfilled")
+                continue
+            fill_t = c["t"]
+            mae = max(mae, adv)
+            if hit_sl:
+                return dict(res, status="sl", fill_ms=fill_t, exit_ms=c["t"], r=-1.0, mfe_r=0.0, mae_r=round(max(mae, 1.0), 2), ambiguous=True)
+        else:
+            mfe, mae = max(mfe, fav), max(mae, adv)
+            if hit_sl or hit_tp:
+                st = "sl" if hit_sl else "tp"
+                r = round((entry - stop) / risk, 2) if st == "sl" else round(rr, 2)
+                out = dict(res, status=st, fill_ms=fill_t, exit_ms=c["t"], r=r,
+                           mfe_r=round(min(mfe, rr) if st == "tp" else mfe, 2),
+                           mae_r=round(max(mae, 1.0) if st == "sl" and not moved else mae, 2), ambiguous=hit_sl and hit_tp)
+                if moved:
+                    out["be_ms"] = moved
+                    if st == "sl":
+                        out["be"] = 1
+                return out
+        if not moved and (entry - c["c"]) / risk >= at:      # the guardian's check at this close: stop to entry
+            stop, moved = be, c["t"] + 900_000
+    if fill_t is None:
+        return dict(res, status="unfilled" if now_ms > t0 + SHADOW_FILL_H * 3_600_000 else "waiting")
+    out = dict(res, status="expired" if now_ms > t0 + SHADOW_HORIZON_H * 3_600_000 else "open", fill_ms=fill_t,
+               r=round((entry - last_c) / risk, 2) if last_c is not None else 0.0, mfe_r=round(mfe, 2), mae_r=round(mae, 2))
+    if moved:
+        out["be_ms"] = moved
+    return out
+
+
 def _paper_eval_core(it: Dict[str, Any], cs: List[Dict[str, float]], now_ms: int) -> Dict[str, Any]:
     e = {"planned": {"entry": it["entry"], "sl": it["stop"], "target": it["target"]}, "direction": it["dir"],
          "decided_at": it["at"]}
-    res = shadow_eval(e, cs, now_ms)
+    if it.get("dir") == "SHORT" and PAPER_SHORT_BE_AT_R:
+        res = _short_be_eval(it, cs, now_ms, PAPER_SHORT_BE_AT_R)
+    else:
+        res = shadow_eval(e, cs, now_ms)
     if res.get("status") in ("no_levels", "bad_levels"):
         res["status"] = "expired"
     if res.get("status") in ("unfilled", "waiting"):     # entry is the candle's own open, so it always fills; treat odd data as open
@@ -4769,7 +4831,7 @@ def _paper_history(items: List[Dict[str, Any]], equity: Optional[float], risk_pc
         res = it.get("res") or {}
         lad = res.get("ladder") or {}
         row: Dict[str, Any] = {k: it.get(k) for k in ("coin", "dir", "at", "t0", "interest", "tier", "env", "entry", "stop", "target", "status", "past", "dir_from")}
-        row.update(r=res.get("r"), mfe=res.get("mfe_r"), mae=res.get("mae_r"), fill=res.get("fill_ms"), exit=res.get("exit_ms"),
+        row.update(r=res.get("r"), be=res.get("be"), be_ms=res.get("be_ms"), mfe=res.get("mfe_r"), mae=res.get("mae_r"), fill=res.get("fill_ms"), exit=res.get("exit_ms"),
                    ls=lad.get("status"), lr=lad.get("r"), lexit=lad.get("exit_ms"), lstop=lad.get("stop"), llevel=lad.get("level"), learly=lad.get("early"),
                    blocked=", ".join(it.get("blocked_by") or []), m=it.get("m") or {}, mr=it.get("mr") or {})
         try:

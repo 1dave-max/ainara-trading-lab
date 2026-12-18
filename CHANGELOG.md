@@ -6,6 +6,21 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 
 ---
 
+## 18 December 2026 — shorts move their stop to entry at +1R
+
+- **Shorts** (Skipped coins and Your 20-past routine) are now judged with one protection step: once a 15-minute close is
+  1R in profit, the stop moves to entry, less the guardian's 0.1% break-even buffer. The 2R target stays and there is no
+  ladder. Closed at says **break-even** when a short ends there. This matches a routine change made the same day, so
+  live and lab stay comparable. Longs are unchanged.
+- Why: replaying the 37 finished shorts that pass the short rule, this kept all 24 winners, turned two −1R losers into
+  break-even (+37R against +35R), and cut the time a short is at risk from about 26 to about 15 hours. The guardian's
+  full ladder on the same shorts made +17.7R.
+- The rules version moves to 4, so every position is re-judged once, a few at a time.
+- Checked separately the same day: replaying 117 positions on 5-minute candles matched the lab's 15-minute results
+  exactly, so stops hit between checks are not being missed.
+
+---
+
 ## 17 December 2026, afternoon — a stale position no longer blocks a new one
 
 **Fix:** the test keeps one pretend position per coin and side, but it judged "still open" from its last price check,

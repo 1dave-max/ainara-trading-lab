@@ -4804,7 +4804,7 @@ const whR = h => h.ls ? (whDone(h.ls) ? h.lr : null) : (whDone(h.status) ? h.r :
 const whF = h => whDone(h.status) ? h.r : null;
 const whRule = h => WH.rule === 'rule' && h.dir === 'SHORT' ? whF(h) : whR(h);
 const whUsd = h => h.ls ? (whDone(h.ls) ? h.lusd : null) : (whDone(h.status) ? h.usd : null);
-const whEnd = h => { const s = h.ls || h.status; return s === 'tp' ? 'target' : s === 'sl' ? (h.ls === 'sl' && h.learly ? 'closed early' : 'stop') : s === 'ladder' ? 'raised stop' : s === 'expired' ? 'expired' : 'running'; };
+const whEnd = h => { const s = h.ls || h.status; return s === 'tp' ? 'target' : s === 'sl' ? (h.ls === 'sl' && h.learly ? 'closed early' : !h.ls && h.be ? 'break-even' : 'stop') : s === 'ladder' ? 'raised stop' : s === 'expired' ? 'expired' : 'running'; };
 const whM = k => h => (h.m || {})[k];
 // the key columns show by default; "Show all measurements" adds what the screener measured (remembered per browser)
 const WH_COLS = [
@@ -4918,7 +4918,7 @@ function r20Html() {
     </div>
     <p class="wh-note" id="r2-note" role="status">${esc(R2.note || '')}</p>
     ${(() => { const g = (W.data || {}).r20_progress; return g && g.total && g.read < g.total ? `<p class="wl-small wl-recalc" role="status">Still reading your routine's earlier runs: ${g.read} of ${g.total} done, oldest first, a few each refresh. Rows and totals fill in as it goes.</p>` : ''; })()}
-    <div class="wh-sum"><b>${H.length}</b> coins followed from your routine's own scans at 20 past, each judged on its side's live rule (shorts: fixed 2R; longs: the ladder).
+    <div class="wh-sum"><b>${H.length}</b> coins followed from your routine's own scans at 20 past, each judged on its side's live rule (shorts: fixed 2R target, stop to entry at +1R; longs: the ladder).
       <ul class="r2-parts">${part('traded')}${part('qualified')}${part('no')}</ul>${whPump(H.filter(h => h.qual === 'traded'))}</div>
     <div class="wh-scroll" tabindex="0" role="region" aria-label="Every coin your 20-past routine looked at"><table class="wh-t"><thead><tr>${['Coin', 'Side', 'Run', 'Interest', '24h %', 'Traded', 'Why', 'Result (R)', 'Closed at', 'Best (R)', 'Worst (R)'].map((l, i) => `<th scope="col" class="r2h${[0, 1, 5, 6, 8].includes(i) ? ' t' : ''}">${l}</th>`).join('')}</tr></thead>
       <tbody>${shown.map(h => `<tr class="${h.qual === 'traded' ? 'r2-row-tr' : ''}"><th scope="row">${esc(h.coin)}</th><td class="t">${h.dir === 'LONG' ? 'long' : 'short'}</td><td>${esc(lnWhen(h.at))}</td>
@@ -4967,7 +4967,7 @@ function wlHist() {
     <div class="wh-scroll" tabindex="0" role="region" aria-label="Every followed position, scroll sideways for the screener's measurements"><table class="wh-t"><thead><tr>${whCols().map(c => `<th scope="col" class="${c.txt ? 't' : ''}" aria-sort="${WH.sort === c.k ? (WH.desc ? 'descending' : 'ascending') : 'none'}"><button type="button" data-sort="${c.k}">${PRIV && c.k === 'lusd' ? 'Result (%)' : c.label}${WH.sort === c.k ? `<i>${WH.desc ? '↓' : '↑'}</i>` : ''}</button></th>`).join('')}</tr></thead>
       <tbody>${whBody(rows) || `<tr><td class="t" colspan="${whCols().length}">No position matches these filters.</td></tr>`}</tbody></table></div>
     ${rows.length > WH.shown ? `<button type="button" class="wl-more solo" id="wh-more">Show ${Math.min(50, rows.length - WH.shown)} more</button>` : ''}
-    <p class="wl-small">Result is with the guardian ladder, in R (1R is the amount risked) and in dollars at today's balance; Fixed 2R is the same position left to its original stop or a 2R target. "Each side's rule" keeps what the charts above count: longs at interest ${fmt(min, 0)}+, shorts that hadn't just pumped more than ${WL_SHORT_PUMP}%, and totals the shorts on fixed 2R. Tap a column heading to sort. "Show all measurements" adds what the screener measured (RSI, ADX, chop and the rest). The download holds the rows the filters show, with every measurement and both rules' results. Pretend positions from a fixed rule: a record of what happened, not advice.</p></div>`;
+    <p class="wl-small">Result is with the guardian ladder, in R (1R is the amount risked) and in dollars at today's balance; Fixed 2R is the same position left to its original stop or a 2R target; for a short the stop moves to entry once it is 1R in profit, as your routine's shorts do ("break-even" in Closed at). "Each side's rule" keeps what the charts above count: longs at interest ${fmt(min, 0)}+, shorts that hadn't just pumped more than ${WL_SHORT_PUMP}%, and totals the shorts on fixed 2R. Tap a column heading to sort. "Show all measurements" adds what the screener measured (RSI, ADX, chop and the rest). The download holds the rows the filters show, with every measurement and both rules' results. Pretend positions from a fixed rule: a record of what happened, not advice.</p></div>`;
 }
 // Inside Ainara's own panel a page can't hand a file to the browser, so the skill writes it to Downloads and says where.
 async function whExport() {
@@ -5341,7 +5341,7 @@ function wlTuning() {
 }
 // ---- Skipped coins, split by side. Longs and shorts behave differently enough to need different rules (see the
 // changelog, 15 Dec): longs keep interest 10+ with the guardian ladder; shorts take any interest but skip coins up more
-// than WL_SHORT_PUMP % in 24 hours, judged on a fixed 2R target with the ladder drawn beside it. Built from the same
+// than WL_SHORT_PUMP % in 24 hours, judged on a fixed 2R target, with the stop moved to entry once a short is 1R in profit (your routine's rule since 18 December), and the ladder drawn beside it. Built from the same
 // rows as "Every position, with the data", so each figure can be reproduced there with the filters.
 const WL_SHORT_PUMP = 20;
 function wlSideRows(H, side, minInt) {
@@ -5353,7 +5353,7 @@ function wlSideRule(rows, ladder) {
   const usd = h => ladder ? h.lusd : h.usd, r = h => ladder ? h.lr : h.r, t = h => ladder ? (h.lexit || h.exit) : h.exit;
   const st = h => ladder ? h.ls : h.status;
   const done = rows.filter(h => st(h) && st(h) !== 'open' && has2(usd(h)) && t(h)).sort((a, b) => t(a) - t(b));
-  const endOf = h => { const x = st(h); return x === 'tp' ? 'target' : x === 'sl' ? (ladder && h.learly ? 'closed early' : 'stop') : x === 'ladder' ? 'raised stop' : x === 'expired' ? 'expired' : ''; };
+  const endOf = h => { const x = st(h); return x === 'tp' ? 'target' : x === 'sl' ? (ladder && h.learly ? 'closed early' : !ladder && h.be ? 'break-even' : 'stop') : x === 'ladder' ? 'raised stop' : x === 'expired' ? 'expired' : ''; };
   let c = 0; const curve = done.map(h => ({ t: t(h), n: +(c += usd(h)).toFixed(2), coin: h.coin, dir: h.dir, at: h.at, iv: h.interest, r: r(h), end: endOf(h), q: h.qual }));
   const open = rows.filter(h => st(h) === 'open');
   return { n: done.length, net: c, R: done.reduce((a, h) => a + (r(h) || 0), 0), wins: done.filter(h => usd(h) > 0).length, curve,
@@ -5376,8 +5376,8 @@ function wlSplit(D) {
       <p class="wl-big"><b class="${wCls(main.net)}">${wUsd(main.net)}</b>${pct(main.net)}${extra || ''}</p>
       <p class="wl-hl">${facts(main)}</p>${chart}</div>`;
   const longs = side('Longs', `Interest ${fmt(minInt, 0)} or more, guardian ladder`, L, wlChart([], L.curve));
-  const shorts = side('Shorts', `Any interest, skipping coins up more than ${WL_SHORT_PUMP}% in a day, fixed 2R target`, S,
-    wlChart(SL.curve, S.curve, { l: 'Fixed 2R target', p: 'Guardian ladder' }) + (S.curve.length + SL.curve.length >= 2 ? `<p class="wl-leg"><svg class="wl-lk" viewBox="0 0 18 4" aria-hidden="true"><line x1="0" y1="2" x2="18" y2="2" class="f"/></svg>fixed 2R target <svg class="wl-lk" viewBox="0 0 18 4" aria-hidden="true"><line x1="0" y1="2" x2="18" y2="2" class="l"/></svg>guardian ladder, for comparison</p>` : ''),
+  const shorts = side('Shorts', `Any interest, skipping coins up more than ${WL_SHORT_PUMP}% in a day, fixed 2R target, stop to entry at +1R`, S,
+    wlChart(SL.curve, S.curve, { l: 'Fixed 2R target, stop to entry at +1R', p: 'Guardian ladder' }) + (S.curve.length + SL.curve.length >= 2 ? `<p class="wl-leg"><svg class="wl-lk" viewBox="0 0 18 4" aria-hidden="true"><line x1="0" y1="2" x2="18" y2="2" class="f"/></svg>fixed 2R target, stop to entry at +1R <svg class="wl-lk" viewBox="0 0 18 4" aria-hidden="true"><line x1="0" y1="2" x2="18" y2="2" class="l"/></svg>guardian ladder, for comparison</p>` : ''),
     SL.n ? `<small class="wl-alt">with the ladder <b class="${wCls(SL.net)}">${wUsd(SL.net)}</b></small>` : '');
   const tot = L.net + S.net, n = L.n + S.n, peak = wlPeak(L.spans.concat(S.spans));
   const both = n ? `<div class="wl-both"><b>Both together</b><span><b class="${wCls(tot)}">${wUsd(tot)}</b>${pct(tot).replace('<small>', '(').replace('</small>', ')')} from ${n} finished, ${sR(L.R + S.R)}
@@ -5407,7 +5407,7 @@ function r2Split(D) {
       <p class="wl-hl">${facts(T)}</p>${chart}</div>` };
   };
   const L = one('LONG', true, 'Longs', 'Traded at interest 11 or more, guardian ladder');
-  const S = one('SHORT', false, 'Shorts', 'Traded in a risk-off market, skipping coins up more than 20% in a day, fixed 2R target');
+  const S = one('SHORT', false, 'Shorts', 'Traded in a risk-off market, skipping coins up more than 20% in a day, fixed 2R target, stop to entry at +1R');
   const n = L.T.n + S.T.n, tot = L.T.net + S.T.net;
   const both = n ? `<div class="wl-both"><b>Both together</b><span><b class="${wCls(tot)}">${wUsd(tot)}</b>${pct(tot).replace('<small>', '(').replace('</small>', ')')} from ${n} finished, ${sR(L.T.R + S.T.R)}</span></div>` : '';
   const since = Hh.reduce((m, h) => !m || (h.t0 || 0) < m.t0 ? h : m, null);
@@ -5474,7 +5474,7 @@ function renderWatch() {
   ${wlFold('patterns', 'What the winners had in common', 'measurements that separate winners from losers', wlPatterns(D.patterns))}
 
   <details class="wl-card wl-how"><summary>How this works<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></summary>
-    <p>The top of this page splits the skipped coins by side, because the evidence says they need different rules. <b>Longs</b>: coins rated <b>${fmt(R.min_interest, 0)} or higher for interest</b>, with the guardian ladder moving the stop. <b>Shorts</b>: any interest, but skipping coins up more than ${WL_SHORT_PUMP}% in the last 24 hours (a high score on a short usually means fading a fresh pump), judged on a fixed 2R target with the ladder drawn beside it. <b>Both together</b> adds the two. Each is what ${PRIV ? 'your' : `a ${usd(R.equity)}`} account would have made entering those coins by hand with <b>${fmt(R.risk_pct, 1)}%</b> of today's balance at risk each time. Pretend positions, real prices, fees taken off. Every figure comes from the rows in Every position, with the data.</p>
+    <p>The top of this page splits the skipped coins by side, because the evidence says they need different rules. <b>Longs</b>: coins rated <b>${fmt(R.min_interest, 0)} or higher for interest</b>, with the guardian ladder moving the stop. <b>Shorts</b>: any interest, but skipping coins up more than ${WL_SHORT_PUMP}% in the last 24 hours (a high score on a short usually means fading a fresh pump), judged on a fixed 2R target, with the stop moved to entry once a short is 1R in profit (your routine's rule since 18 December), and the ladder drawn beside it. <b>Both together</b> adds the two. Each is what ${PRIV ? 'your' : `a ${usd(R.equity)}`} account would have made entering those coins by hand with <b>${fmt(R.risk_pct, 1)}%</b> of today's balance at risk each time. Pretend positions, real prices, fees taken off. Every figure comes from the rows in Every position, with the data.</p>
     <p>The lab opens a <b>pretend position</b> for each coin the screener rates ${fmt(R.min_interest, 0)} or higher for interest that the AI isn't planning a trade for, then follows real prices to see what would have happened. Nothing here places an order.</p>
     <p>The rule never changes: entry at the next 15-minute open after the scan, stop ${fmt(R.atr_mult, 1)}× the 4-hour ATR away, target ${fmt(R.rr, 0)}× that distance. One position per coin and direction at a time. It measures this rule on these coins, not the AI.</p>
     <p>The main numbers use the guardian ladder, since that is how a real position would be managed. It uses the same entries and moves the stop up at your guardian levels${lad.length ? `, from ${Math.round(lad[0].trigger * 100)}% to ${Math.round(lad[lad.length - 1].trigger * 100)}% of the way to the target` : ''}. It looks at each 15-minute close, like the guardian's checks, so it can't react to a spike inside a candle, and it can finish a position the fixed rule is still holding. The fixed rule, where the stop never moves, is kept as a comparison so you can see whether the ladder is helping.</p>
