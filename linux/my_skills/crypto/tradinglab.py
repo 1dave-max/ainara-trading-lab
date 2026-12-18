@@ -5722,7 +5722,18 @@ def live_trades(addr: Optional[str], max_age: float = 12.0) -> Dict[str, Any]:
         else:
             p["progress"], p["ladder"] = None, []
         if p["fixed"]:
-            p["ladder"] = []  # no rungs: the stop and target stay where the routine placed them
+            # no ladder: only the routine's one step (18 Dec), stop to entry once the short is 1R in profit
+            p["ladder"] = []
+            if PAPER_SHORT_BE_AT_R and init_stop and tgt and p["entry"] and p["mark"]:
+                d, risk = tgt - p["entry"], abs(p["entry"] - init_stop)
+                trig_px = p["entry"] - PAPER_SHORT_BE_AT_R * risk
+                sl_px = p["entry"] * (1 - PAPER_BE_BUFFER_PCT / 100.0)
+                frac = (trig_px - p["entry"]) / d if d else None
+                if frac and 0 < frac < 1:
+                    reached = (p["progress"] or 0) >= frac
+                    p["ladder"] = [{"trigger": frac, "sl": (sl_px - p["entry"]) / d, "trigger_px": trig_px, "sl_px": sl_px,
+                                    "reached": reached, "be_step": True,
+                                    "pending": bool(reached and p["stop"] and (p["stop"] - sl_px) > 1e-12)}]
     for e in entries:
         t = trig.get(e["coin"], {})
         sign = 1 if e["side"] == "LONG" else -1

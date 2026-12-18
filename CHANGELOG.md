@@ -18,6 +18,9 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 - The rules version moves to 4, so every position is re-judged once, a few at a time.
 - The **Every position, with the data** table now opens on **Each side's rule** (longs on the ladder, shorts on fixed 2R
   with the +1R step), so its totals match how you trade; **Every position** is one click away.
+- **Live cards and the R scale** show the routine shorts' one step: a single rung at +1R ("To entry at +1R", then
+  "Protected at the next check" once reached, then "At entry"), and a +1R tick on the R scale. Lab shorts on the R
+  scale now follow the short rule too (stop at −1R until +1R, then at entry) instead of the ladder.
 - Checked separately the same day: replaying 117 positions on 5-minute candles matched the lab's 15-minute results
   exactly, so stops hit between checks are not being missed.
 

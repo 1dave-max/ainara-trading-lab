@@ -2878,15 +2878,15 @@ function renderLive() {
       else if (prog != null && prog > 0) sub += `${Math.round(prog * 100)}% of the way to the target. `;
       if (due) sub += `It reached the ${Math.round(due.trigger * 100)}% step, so the stop moves to <b>${esc(pxf(due.sl_px))}</b> at the next guardian check${gNext ? ` (${esc(hhmm(gNext))})` : ''}.`;
       else if (next) sub += `At <b>${esc(pxf(next.trigger_px))}</b>, ${Math.round(next.trigger * 100)}% of the way, the stop moves to <b>${esc(pxf(next.sl_px))}</b>${nDone === 0 && (next.sl_px - p.entry) * sign >= 0 ? ', just past your entry' : ''}.`;
-      else if (nSteps) sub += 'Every safety step is reached, so most of the move is locked in.';
-      else if (p.fixed) sub += 'Fixed rule: the guardian leaves this short alone, so its stop and target stay where the routine placed them until one is hit.';
+      else if (nSteps) sub += p.fixed ? 'Its one step is done: the stop is at entry, and the target stays at 2R.' : 'Every safety step is reached, so most of the move is locked in.';
+      else if (p.fixed) sub += 'Fixed rule: no ladder. The stop stays where the routine placed it until the short is 1R in profit, then moves to entry; the target stays at 2R.';
       else sub += 'No target order was found, so the safety steps can\'t be shown.';
     }
     const prot = !!p.stop && (p.protected || (stopPnl != null && stopPnl >= 0));
     const [stateC, stateW, stateT] = !p.stop ? ['bad', 'No stop', 'There is no stop order on this trade.']
       : prot ? ['ok', 'Protected', 'The stop is at or past your entry, so this trade can no longer lose.']
-      : p.fixed ? ['fix', 'Fixed rule', 'Placed by the routine on its fixed rule. The guardian leaves it alone: the stop stays where it was placed until price reaches the stop or the target.']
       : due ? ['soon', 'Protected at the next check', 'The first step is reached. The guardian moves the stop past your entry at its next check.']
+      : p.fixed ? ['fix', 'Fixed rule', 'Placed by the routine on its fixed rule: no ladder. Its one step moves the stop to entry once it is 1R in profit; the target stays at 2R.']
       : ['risk', 'At risk', 'The stop is still on the losing side of your entry. It moves past entry when price reaches the first step.'];
     const meta = [p.r_mult != null ? `${p.r_mult >= 0 ? '+' : '−'}${fmt(Math.abs(p.r_mult), 2)}R` : '', p.pct != null ? `${p.pct >= 0 ? '+' : '−'}${fmt(Math.abs(p.pct), 1)}%` : '', p.lev ? `${esc(String(p.lev))}x` : ''].filter(Boolean);
     return `<div class="ltx-card ${!p.stop ? 'lose' : due ? 'due' : won ? 'win' : 'lose'}${stale ? ' old' : ''}">
@@ -2900,7 +2900,7 @@ function renderLive() {
         <div class="${stopPnl != null && stopPnl >= 0 ? 'good' : 'bad'}"><span>${stopPnl != null && stopPnl >= 0 ? 'Stop locks in' : 'If stopped'}</span>${stopPnl != null ? `<b>${esc(ltMoney(stopPnl))}</b><small>${esc(rOf(stopPnl))}${rOf(stopPnl) ? ', ' : ''}${fmt(toStop, 1)}% away</small>` : '<b>no stop</b><small>nothing protects this trade</small>'}</div>
         <div class="good"><span>At target</span>${tpPnl != null ? `<b>${esc(ltMoney(tpPnl))}</b><small>${esc(rOf(tpPnl))}${rOf(tpPnl) ? ', ' : ''}${fmt(toTp, 1)}% away</small>` : '<b>–</b><small>no target order</small>'}</div>
         <div class="dim"><span>Liquidation</span><b>${esc(pxf(p.liq))}</b><small>${toLiq != null ? fmt(toLiq, 0) + '% away' : ''}</small></div>
-        <div class="grd${due ? ' due' : ''}"><span>Guardian</span><b>${due ? 'Moving the stop' : nSteps ? `${nDone} of ${nSteps} steps` : p.fixed ? 'Leaves it alone' : 'No steps'}</b>
+        <div class="grd${due ? ' due' : ''}"><span>Guardian</span><b>${due ? 'Moving the stop' : p.fixed && nSteps ? (nDone ? 'At entry' : 'To entry at +1R') : nSteps ? `${nDone} of ${nSteps} steps` : p.fixed ? 'Fixed rule' : 'No steps'}</b>
           ${toNext != null && !due ? `<div class="ltx-gbar" title="${fmt(toNext, 0)}% of the way to the next step"><i style="width:${Math.max(3, toNext)}%"></i></div>` : ''}
           <small>${gLast ? `checked ${esc(hhmm(gLast))}` : ''}${gNext ? `${gLast ? ', ' : ''}next ${esc(hhmm(gNext))}` : ''}</small></div>
       </div>
@@ -5877,10 +5877,11 @@ function rtRows() {
   }
   for (const d of ((W.data || {}).items || []).filter(d => wlOpen(d) && !d.fresh)) {
     const lad = (d.res || {}).ladder || {}, s = d.dir === 'SHORT' ? -1 : 1, risk = Math.abs((d.entry || 0) - (d.stop || 0));
-    const now = wlLs(d) ? lad.r : (d.res || {}).r;
+    const fx = d.dir === 'SHORT';      // shorts on your short rule (fixed 2R, stop to entry at +1R), as you trade them
+    const now = fx ? (d.res || {}).r : wlLs(d) ? lad.r : (d.res || {}).r;
     if (!risk || !has2(now)) continue;
-    const st = wlLs(d) && typeof lad.stop === 'number' ? lad.stop : d.stop;
-    out.push({ coin: d.coin, side: d.dir, real: false, now, lock: (st - d.entry) * s / risk, tgt: d.target ? (d.target - d.entry) * s / risk : null });
+    const st = fx ? null : wlLs(d) && typeof lad.stop === 'number' ? lad.stop : d.stop;
+    out.push({ coin: d.coin, side: d.dir, real: false, fixed: fx, now, lock: fx ? ((d.res || {}).be_ms ? 0 : -1) : (st - d.entry) * s / risk, tgt: d.target ? (d.target - d.entry) * s / risk : null });
   }
   return out.sort((a, b) => (b.real - a.real) || (b.now - a.now));
 }
@@ -5898,11 +5899,11 @@ function rtape() {
   const row = r => { const safe = r.lock >= 0.05, a = Math.min(r.lock, r.now), b = Math.max(r.lock, r.now);
     return `<div class="rt-grid rt-row"><div class="rt-id"><b>${esc(r.coin)}</b><small>${r.side === 'SHORT' ? 'short' : 'long'}</small>${r.real ? (r.fixed ? '<em>fixed</em>' : '') : '<em>lab</em>'}</div>
       <div class="rt-tr" aria-label="${esc(r.coin)} at ${sg(r.now)}, stop at ${sg(r.lock)}">
-        <i class="rt-tick stop" style="left:${x(-1)}"></i><i class="rt-tick z" style="left:${x(0)}"></i>${r.fixed ? '' : trig.map(t => `<i class="rt-tick rung" style="left:${x(t * (r.tgt || 2))}"></i>`).join('')}<i class="rt-tick tgt" style="left:${x(r.tgt || 2)}"></i>
+        <i class="rt-tick stop" style="left:${x(-1)}"></i><i class="rt-tick z" style="left:${x(0)}"></i>${r.fixed ? `<i class="rt-tick rung" style="left:${x(1)}"></i>` : trig.map(t => `<i class="rt-tick rung" style="left:${x(t * (r.tgt || 2))}"></i>`).join('')}<i class="rt-tick tgt" style="left:${x(r.tgt || 2)}"></i>
         <i class="rt-span${safe ? ' safe' : ''}" data-l="${x(a)}" data-w="${(b - a) / (hi - lo) * 100}%" style="left:${first ? start : x(a)};width:${first ? '0%' : (b - a) / (hi - lo) * 100 + '%'}"></i>
         <i class="rt-lock${safe ? '' : ' risk'}" data-l="${x(r.lock)}" style="left:${first ? start : x(r.lock)}"></i>
         <i class="rt-dot${r.real ? '' : ' lab'}" data-l="${x(r.now)}" style="left:${first ? start : x(r.now)}"></i></div>
-      <div class="rt-val"><b class="${wCls(r.now)}">${sg(r.now)}</b><small>${safe ? `locks ${sg(r.lock)}` : r.lock > -0.05 ? 'stop at entry' : `stop ${sg(r.lock)}`}</small></div></div>`; };
+      <div class="rt-val"><b class="${wCls(r.now)}">${sg(r.now)}</b><small>${safe ? `locks ${sg(r.lock)}` : r.lock > -0.05 ? 'stop at entry' : r.fixed && r.now >= 1 ? 'to entry at next check' : `stop ${sg(r.lock)}`}</small></div></div>`; };
   el.innerHTML = `<div class="rt-head"><span>Open positions on the R scale</span><span>${rows.length ? `<b>${real}</b> live · <b>${lab}</b> in the lab` : ''}</span></div>`
     + (rows.length ? `<div class="rt-grid"><span></span><div class="rt-scale">${marks}</div><span></span></div>${rows.map(row).join('')}`
       : `<p class="rt-empty">Nothing open. Positions appear here as they open, live and in the lab.</p>`);
