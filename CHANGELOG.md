@@ -16,6 +16,8 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
   break-even (+37R against +35R), and cut the time a short is at risk from about 26 to about 15 hours. The guardian's
   full ladder on the same shorts made +17.7R.
 - The rules version moves to 4, so every position is re-judged once, a few at a time.
+- The **Every position, with the data** table now opens on **Each side's rule** (longs on the ladder, shorts on fixed 2R
+  with the +1R step), so its totals match how you trade; **Every position** is one click away.
 - Checked separately the same day: replaying 117 positions on 5-minute candles matched the lab's 15-minute results
   exactly, so stops hit between checks are not being missed.
 

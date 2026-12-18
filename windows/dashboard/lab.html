@@ -4794,7 +4794,8 @@ function wlSaw(d) {
   </div></div>`;
 }
 // ---- every position the lab has followed, as a table to sort, filter and download
-const WH = { src: 'scan', note: '', score: 'all', rule: 'all', dir: 'all', res: 'all', coin: '', mood: '', cbias: '', group: 'off', sort: 't0', desc: true, shown: 25 };
+const WH = { src: 'scan', note: '', score: 'all', rule: 'rule',     // opens on each side's rule: your live setup (18 Dec)
+  dir: 'all', res: 'all', coin: '', mood: '', cbias: '', group: 'off', sort: 't0', desc: true, shown: 25 };
 // the table's rows: the scan positions, or the orders your routine placed (each followed as its own pretend position)
 const whSrc = () => ((W.data || {}).history) || [];
 const whDone = s => s === 'tp' || s === 'sl' || s === 'ladder' || s === 'expired';
@@ -4963,7 +4964,7 @@ function wlHist() {
       <button type="button" class="wl-more wh-dl" id="wh-dl"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v6.5M3 5.5 6 8.5l3-3M2 10.5h8"/></svg>Download CSV</button>
     </div>
     <p class="wh-note" id="wh-note" role="status">${esc(WH.note || '')}</p>
-    <p class="wh-sum" aria-live="polite"><b>${rows.length}</b>${rows.length === H.length ? what : ` of ${H.length}${what} match these filters`}${fin.length ? `. ${fin.length} finished: average <b class="${wCls(avg)}">${sg(avg)}</b>, total <b class="${wCls(sum)}">${sg(sum)}</b>, ${wins} in profit (${fmt(100 * wins / fin.length, 0)}%)${WH.rule === 'rule' ? ', longs with the ladder and shorts on fixed 2R' : ''}.` : '. None of these has finished yet.'}${RT ? ' Each is the lab following that live order from the next 15-minute open, with the routine\'s own stop and target. Shorts on the fixed rule show no ladder, as live.' + whPump(H) : ''}</p>
+    <p class="wh-sum" aria-live="polite"><b>${rows.length}</b>${rows.length === H.length ? what : ` of ${H.length}${what} match these filters`}${fin.length ? `. ${fin.length} finished: average <b class="${wCls(avg)}">${sg(avg)}</b>, total <b class="${wCls(sum)}">${sg(sum)}</b>, ${wins} in profit (${fmt(100 * wins / fin.length, 0)}%)${WH.rule === 'rule' ? ', longs with the ladder and shorts on fixed 2R with the stop to entry at +1R, as you trade them' : ''}.` : '. None of these has finished yet.'}${RT ? ' Each is the lab following that live order from the next 15-minute open, with the routine\'s own stop and target. Shorts on the fixed rule show no ladder, as live.' + whPump(H) : ''}</p>
     <div class="wh-scroll" tabindex="0" role="region" aria-label="Every followed position, scroll sideways for the screener's measurements"><table class="wh-t"><thead><tr>${whCols().map(c => `<th scope="col" class="${c.txt ? 't' : ''}" aria-sort="${WH.sort === c.k ? (WH.desc ? 'descending' : 'ascending') : 'none'}"><button type="button" data-sort="${c.k}">${PRIV && c.k === 'lusd' ? 'Result (%)' : c.label}${WH.sort === c.k ? `<i>${WH.desc ? '↓' : '↑'}</i>` : ''}</button></th>`).join('')}</tr></thead>
       <tbody>${whBody(rows) || `<tr><td class="t" colspan="${whCols().length}">No position matches these filters.</td></tr>`}</tbody></table></div>
     ${rows.length > WH.shown ? `<button type="button" class="wl-more solo" id="wh-more">Show ${Math.min(50, rows.length - WH.shown)} more</button>` : ''}
