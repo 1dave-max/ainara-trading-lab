@@ -6,6 +6,14 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 
 ---
 
+## 21 December 2026 — Your 20-past routine shows the real result first
+
+- **What you actually made** now leads the tab: the routine's own closed trades, after fees and funding, including any
+  closed early by hand or by the circuit breaker.
+- **How the rules are doing** sits below it. The Longs and Shorts totals and charts are in **R**, not dollars. They follow
+  every order to its own stop or target at a pretend size, so a dollar figure there was easy to mistake for money lost.
+- **Skipped coins** is unchanged: it still shows what an account would have made.
+
 ## 18 December 2026 — shorts move their stop to entry at +1R
 
 - **Shorts** (Skipped coins and Your 20-past routine) are now judged with one protection step: once a 15-minute close is

@@ -1286,6 +1286,9 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
   .wl-big small { font-size:13px; color:var(--text-dim); } .wl-big .wl-alt b { font-weight:600; }
   .wl-leg { margin:6px 0 0; font-size:12px; color:var(--text-dim); display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
   .wl-lk { width:18px; height:4px; flex:none; } .wl-lk line { stroke-width:2.5; } .wl-lk .f { stroke:var(--ld); } .wl-lk .l { stroke:var(--fx); stroke-width:2; stroke-dasharray:4 3; } .wl-leg .wl-lk + .wl-lk, .wl-leg svg:nth-of-type(2) { margin-left:10px; }
+  .r2-real { margin:4px 0 26px; padding:16px 18px 14px; border:1px solid var(--rule-hi); border-radius:12px; background:color-mix(in oklab, var(--pane-2) 60%, transparent); }
+  .r2-real h2, .r2-rules h2 { margin:0; font:600 19px/1.2 var(--disp); color:var(--text); } .r2-real .wl-hl { margin-top:8px; }
+  .r2-rn { margin:6px 0 0; font-size:13px; line-height:1.5; color:var(--text-dim); max-width:78ch; } .r2-rules { margin-bottom:22px; }
   .wl-both { margin-top:24px; padding:14px 16px; border:1px solid var(--rule-hi); border-radius:12px; background:color-mix(in oklab, var(--pane-2) 60%, transparent);
     display:flex; align-items:baseline; gap:6px 14px; flex-wrap:wrap; font-size:13.5px; color:var(--text-dim); line-height:1.55; }
   .wl-both > b { font:600 15px var(--disp); color:var(--text); } .wl-both span b { font:600 18px var(--disp); font-variant-numeric:tabular-nums; }
@@ -4340,13 +4343,13 @@ const W = { data: null, shown: 12, open: new Set() };
 function renderRoutine() {
   const el = $('#routine-body'); if (!el || !W.data) return;
   el.innerHTML = `${r2Split(W.data)}<h2>Every coin it looked at</h2><div id="r20">${r20Html()}</div>`;
-  r2Wire();
+  r2Wire(); r2Goto();
 }
 async function loadRoutine(force = false) {
-  if (W.data && !force) return renderRoutine();
+  if (W.data && !force) { renderRoutine(); return r2LoadReal(false); }
   if (!W.data) $('#routine-body').innerHTML = '<div class="panel empty">Loading your routine…</div>';
   const r = await callSkill('watch_data');
-  if (r.success && r.result?.items) { W.data = r.result; renderRoutine(); }
+  if (r.success && r.result?.items) { W.data = r.result; renderRoutine(); r2LoadReal(force); }
   else $('#routine-body').innerHTML = `<div class="panel empty">${esc(r.error || 'Your routine\'s results are unavailable.')}</div>`;
 }
 async function loadWatch(force = false) {
@@ -4655,7 +4658,7 @@ function wlDone(d) {
 // one dot on a results chart, in words: which position finished there and how
 const wlTip = p => [`${p.coin} ${p.dir === 'LONG' ? 'long' : 'short'}`, p.at ? `scanned ${lnWhen(p.at)}` : '', has2(p.iv) ? `interest ${fmt(p.iv, 1)}` : '',
   `${has2(p.r) ? (p.r > 0 ? '+' : p.r < 0 ? '−' : '') + Math.abs(p.r).toFixed(2) + 'R' : ''}${p.end ? ', ' + p.end : ''}`,
-  p.q === 'traded' ? 'traded live' : p.q === 'qualified' ? 'qualified, not placed' : p.q === 'no' ? "didn't qualify" : '', `running total ${wUsd(p.n)}`].filter(Boolean).join(' · ');
+  p.q === 'traded' ? 'traded live' : p.q === 'qualified' ? 'qualified, not placed' : p.q === 'no' ? "didn't qualify" : '', `running total ${p.unit === 'R' ? wR(p.n) : wUsd(p.n)}`].filter(Boolean).join(' · ');
 // a small floating label for chart dots: hover or focus on a computer, tap on a phone
 (function wlTipWire() {
   let box = null;
@@ -4673,8 +4676,11 @@ const wlTip = p => [`${p.coin} ${p.dir === 'LONG' ? 'long' : 'short'}`, p.at ? `
   document.addEventListener('click', e => { const el = e.target.closest && e.target.closest('.wl-hit'); if (el) show(el); else hide(); });
   addEventListener('scroll', hide, { passive: true });
 })();
+// amounts in R, for charts and totals that are about the rule and not about money
+const wR = v => !has2(v) ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R';
 function wlChart(P, L, lab) {
-  const c = P || [], l = L || [];
+  const c = P || [], l = L || [], inR = !!(lab && lab.unit === 'R');
+  const short = v => inR ? wR(v).replace(/[\d.]+R$/, Math.abs(v).toFixed(1) + 'R') : wUsd(v).replace(/\.\d\d$/, ''), axis = v => short(inR ? v : Math.round(v));
   if (c.length + l.length < 2) return '<p class="wl-nochart">The chart appears once two positions have finished.</p>';
   const phone = innerWidth <= 640, Wd = phone ? 360 : 880, H = phone ? 210 : 260, pl = phone ? 38 : 44, pr = phone ? 58 : 74, pt = 14, pb = 26;
   const all = c.concat(l), tA = Math.min(...all.map(p => p.t)), t1 = Math.max(Date.now(), ...all.map(p => p.t)), t0 = tA - (t1 - tA) * .03;
@@ -4686,12 +4692,12 @@ function wlChart(P, L, lab) {
   const eA = c.length ? y(c[c.length - 1].n) : null, eB = l.length ? y(l[l.length - 1].n) : null;
   let yA = eA, yB = eB;
   if (yA !== null && yB !== null && Math.abs(yA - yB) < 15) { const m = (yA + yB) / 2, s = yA <= yB ? -1 : 1; yA = m + s * 7.5; yB = m - s * 7.5; }
-  const end = (s, e, yy, cls) => s.length ? `<circle class="wl-end ${cls}" cx="${x(t1)}" cy="${e}" r="${cls === 'fx' ? 3 : 4.5}"/><text class="wl-endt ${cls}" x="${x(t1) + 9}" y="${yy + 4}">${wUsd(s[s.length - 1].n).replace(/\.\d\d$/, '')}</text>` : '';
-  const grid = [hi, lo].filter(v => Math.abs(y(v) - y(0)) > 14).map(v => `<line class="wl-grid" x1="${pl}" x2="${Wd - pr}" y1="${y(v)}" y2="${y(v)}"/><text class="wl-axis" text-anchor="end" x="${pl - 7}" y="${y(v) + 4}">${wUsd(Math.round(v)).replace(/\.\d\d$/, '')}</text>`).join('');
+  const end = (s, e, yy, cls) => s.length ? `<circle class="wl-end ${cls}" cx="${x(t1)}" cy="${e}" r="${cls === 'fx' ? 3 : 4.5}"/><text class="wl-endt ${cls}" x="${x(t1) + 9}" y="${yy + 4}">${short(s[s.length - 1].n)}</text>` : '';
+  const grid = [hi, lo].filter(v => Math.abs(y(v) - y(0)) > 14).map(v => `<line class="wl-grid" x1="${pl}" x2="${Wd - pr}" y1="${y(v)}" y2="${y(v)}"/><text class="wl-axis" text-anchor="end" x="${pl - 7}" y="${y(v) + 4}">${axis(v)}</text>`).join('');
   const day = ms => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-  const fin = s => s.length ? wUsd(s[s.length - 1].n) : 'no result yet';
-  return `<svg class="wl-chart" viewBox="0 0 ${Wd} ${H}" role="img" aria-label="Running total after fees since ${day(tA)}. ${lab ? lab.l : 'With the guardian ladder'}: ${fin(l)}.${lab && c.length ? ` ${lab.p}: ${fin(c)}.` : ''}">
-    ${grid}<line class="wl-zero" x1="${pl}" x2="${Wd - pr}" y1="${y(0)}" y2="${y(0)}"/><text class="wl-axis" text-anchor="end" x="${pl - 7}" y="${y(0) + 4}">${PRIV ? '0%' : '$0'}</text>
+  const fin = s => s.length ? (inR ? wR : wUsd)(s[s.length - 1].n) : 'no result yet';
+  return `<svg class="wl-chart" viewBox="0 0 ${Wd} ${H}" role="img" aria-label="Running total ${inR ? 'in R' : 'after fees'} since ${day(tA)}. ${lab ? lab.l : 'With the guardian ladder'}: ${fin(l)}.${lab && c.length ? ` ${lab.p}: ${fin(c)}.` : ''}">
+    ${grid}<line class="wl-zero" x1="${pl}" x2="${Wd - pr}" y1="${y(0)}" y2="${y(0)}"/><text class="wl-axis" text-anchor="end" x="${pl - 7}" y="${y(0) + 4}">${inR ? '0R' : PRIV ? '0%' : '$0'}</text>
     ${line(c, 'fx')}${line(l, 'ld')}${end(c, eA, yA, 'fx')}${end(l, eB, yB, 'ld')}
     <text class="wl-axis" x="${pl}" y="${H - 6}">${day(tA)}</text><text class="wl-axis" text-anchor="end" x="${Wd - pr}" y="${H - 6}">now</text></svg>`;
 }
@@ -5385,40 +5391,65 @@ function wlSplit(D) {
       · longs with the ladder ${wUsd(L.net)}, shorts with a fixed target ${wUsd(S.net)} · up to ${peak} open at once</span></div>` : '';
   return { html: longs + shorts + both, n };
 }
-// ---- Your 20-past routine, live: the same two charts as the 5-past test above, from the routine's own rows. The main line
-// is what it traded (longs on the ladder, shorts on the fixed 2R rule, as live); the dashed line is every coin it looked
-// at, so you can see whether its filters help. Sized like the test (today's balance, the lab's risk each), so the two
-// sections compare like for like; live orders are smaller while the notional cap applies, so R is the figure to match.
+// ---- Your 20-past routine, live. First what it really made: the account's own closed trades, tagged Routine. Then how its
+// rules are doing, in R: every order followed to its own stop or target (longs on the ladder, shorts on the fixed 2R rule, as
+// live), whatever was closed early. The main line is what it traded; the dashed line is every coin it looked at, so you can
+// see whether its filters help. In R and not dollars, because these are not the account's results: Skipped coins is the page
+// that says what an account would have made.
+function r2Real(R) {
+  const A = H.ataria, pct = v => !PRIV && R.equity && has2(v) ? ` <small>${v >= 0 ? '+' : '−'}${fmt(Math.abs(v / R.equity * 100), 1)}% of the account</small>` : '';
+  const box = inner => `<div class="r2-real"><h2>What you actually made</h2>${inner}</div>`;
+  if (!A) return box(`<p class="wl-hl">${H.r2err ? "Your real trades couldn't be read just now. Press refresh to try again." : 'Reading your real trades…'}</p>`);
+  if (A.error || !Array.isArray(A.trades)) return box(`<p class="wl-hl">Your real trades couldn't be read just now. Press refresh to try again.</p>`);
+  const tr = A.trades.filter(t => t.source === 'routine' && t.close && has2(t.net));
+  if (!tr.length) return box('<p class="wl-hl">None of your routine\'s trades has closed yet.</p>');
+  const net = tr.reduce((a, t) => a + t.net, 0), wins = tr.filter(t => t.outcome === 'WIN').length;
+  return box(`<p class="wl-big"><b class="${wCls(net)}">${wUsd(net)}</b>${pct(net)}</p>
+      <p class="wl-hl"><b>${tr.length}</b> of your routine's trades closed, <b>${wins}</b> in profit, after fees and funding</p>
+      <p class="r2-rn">Your real result, including trades closed early by you or the circuit breaker. Open trades aren't counted. The AI's trades and your manual ones aren't in it; <button type="button" class="wl-link" data-goto="history">Your trades</button> has everything.</p>`);
+}
 function r2Split(D) {
-  const Hh = D.r20_history || [];
+  const Hh = D.r20_history || [], R = D.rule || {};
   if (!Hh.length) return '';
-  const R = D.rule || {}, sR = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R';
-  const pct = v => !PRIV && R.equity && has2(v) ? ` <small>${v >= 0 ? '+' : '−'}${fmt(Math.abs(v / R.equity * 100), 1)}% of the account</small>` : '';
-  const facts = s => [s.n ? `<b>${s.n}</b> finished, <b>${s.wins}</b> in profit (${fmt(100 * s.wins / s.n, 0)}%), ${sR(s.R)}` : 'none finished yet',
-    s.open ? `${s.open} running at <span class="${wCls(s.openUsd)}">${wUsd(s.openUsd)}</span>, not counted` : ''].filter(Boolean).join(' · ');
+  const inR = c => { let n = 0; return c.map(p => ({ ...p, n: +(n += p.r || 0).toFixed(2), unit: 'R' })); };
+  const facts = s => [s.n ? `<b>${s.n}</b> finished, <b>${s.wins}</b> in profit (${fmt(100 * s.wins / s.n, 0)}%)` : 'none finished yet',
+    s.open ? `${s.open} still followed, at <span class="${wCls(s.openR)}">${wR(s.openR)}</span>, not counted` : ''].filter(Boolean).join(' · ');
   const leg = `<p class="wl-leg"><svg class="wl-lk" viewBox="0 0 18 4" aria-hidden="true"><line x1="0" y1="2" x2="18" y2="2" class="f"/></svg>traded live <svg class="wl-lk" viewBox="0 0 18 4" aria-hidden="true"><line x1="0" y1="2" x2="18" y2="2" class="l"/></svg>every coin it looked at, for comparison</p>`;
   const one = (side, ladder, title, rule) => {
     const all = Hh.filter(h => h.dir === side), tr = all.filter(h => h.qual === 'traded');
     const T = wlSideRule(tr, ladder), A = wlSideRule(all, ladder);
-    const chart = wlChart(A.curve, T.curve, { l: 'Traded live', p: 'Every coin it looked at' }) + (T.curve.length + A.curve.length >= 2 ? leg : '');
-    const alt = A.n ? `<small class="wl-alt">every coin it looked at <b class="${wCls(A.net)}">${wUsd(A.net)}</b>, ${sR(A.R)}</small>` : '';
+    T.openR = tr.filter(h => (ladder ? h.ls : h.status) === 'open').reduce((a, h) => a + ((ladder ? h.lr : h.r) || 0), 0);
+    const chart = wlChart(inR(A.curve), inR(T.curve), { l: 'Traded live', p: 'Every coin it looked at', unit: 'R' }) + (T.curve.length + A.curve.length >= 2 ? leg : '');
+    const alt = A.n ? `<small class="wl-alt">every coin it looked at <b class="${wCls(A.R)}">${wR(A.R)}</b></small>` : '';
     return { T, html: `<div class="wl-side">
       <div class="wl-sh"><h2>${title}</h2><span>${rule}</span></div>
-      <p class="wl-big"><b class="${wCls(T.net)}">${wUsd(T.net)}</b>${pct(T.net)}${alt}</p>
+      <p class="wl-big"><b class="${T.n ? wCls(T.R) : ''}">${T.n ? wR(T.R) : '–'}</b>${alt}</p>
       <p class="wl-hl">${facts(T)}</p>${chart}</div>` };
   };
   const L = one('LONG', true, 'Longs', 'Traded at interest 11 or more, guardian ladder');
   const S = one('SHORT', false, 'Shorts', 'Traded in a risk-off market, skipping coins up more than 20% in a day, fixed 2R target, stop to entry at +1R');
-  const n = L.T.n + S.T.n, tot = L.T.net + S.T.net;
-  const both = n ? `<div class="wl-both"><b>Both together</b><span><b class="${wCls(tot)}">${wUsd(tot)}</b>${pct(tot).replace('<small>', '(').replace('</small>', ')')} from ${n} finished, ${sR(L.T.R + S.T.R)}</span></div>` : '';
+  const n = L.T.n + S.T.n, tot = L.T.R + S.T.R, run = L.T.open + S.T.open, runR = L.T.openR + S.T.openR;
+  const both = n ? `<div class="wl-both"><b>Both together</b><span><b class="${wCls(tot)}">${wR(tot)}</b> from ${n} finished${run ? `, ${run} still followed at ${wR(runR)}` : ''}</span></div>` : '';
   const since = Hh.reduce((m, h) => !m || (h.t0 || 0) < m.t0 ? h : m, null);
-  return `<section class="hero wl-hero r2-hero" aria-label="What your 20-past routine traded, longs and shorts">
+  return `<section class="hero wl-hero r2-hero" aria-label="What your 20-past routine made, and how its rules are doing">
     <div class="h-in">
       <div class="h-meta"><span>Your 20-past routine: live</span><span>${since ? 'since ' + esc(lnWhen(since.at)) : ''}</span></div>
+      ${r2Real(R)}
+      <div class="r2-rules"><h2>How the rules are doing</h2><p class="r2-rn">Not money: every order is followed to its own stop or target, even if it was closed early. In R, where 1R is the amount risked on a trade, before fees.</p></div>
       ${L.html}${S.html}${both}
-      <p class="wl-small">Followed by the lab from each order's entry, sized like the test on Skipped coins (today's balance, ${fmt(R.risk_pct || 2, 1)}% at risk each) so the two compare like for like. Your live orders are smaller while the notional cap applies, so match them on R.</p>
+      <p class="wl-small">Match these with Skipped coins on R. The dollars there are for an account risking ${fmt(R.risk_pct || 2, 1)}% each time; your live orders can be smaller while the position cap applies.</p>
     </div></section>`;
 }
+// the real result comes with the trade history, which this tab may be the first to need: fetch it, then redraw the top only
+async function r2LoadReal(force) {
+  if (H.data && H.ataria && !force) return;
+  const r = await callSkill('history_data').catch(() => null);
+  if (r && r.success && r.result?.history) { H.data = r.result.history; H.ataria = r.result.ataria || { error: 'missing' }; H.r2err = false; }
+  else H.r2err = true;
+  const top = document.querySelector('#routine-body .r2-hero'); if (!top || !W.data) return;
+  top.outerHTML = r2Split(W.data); r2Goto();
+}
+function r2Goto() { document.querySelectorAll('#routine-body .r2-hero [data-goto]').forEach(b => { b.onclick = () => { showTab(b.dataset.goto); scrollTo(0, 0); }; }); }
 function renderWatch() {
   const D = W.data, T = D.tally || {}, R = D.rule || {}, items = D.items || [], X = D.dash || {};
   const fresh = items.filter(d => d.fresh && d.ticket), running = items.filter(d => wlOpen(d) && !d.fresh), done = items.filter(d => !wlOpen(d));
