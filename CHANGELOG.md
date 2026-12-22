@@ -6,6 +6,15 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 
 ---
 
+## 22 December 2026 — a Premium theme
+
+- **Premium,** a fourth theme beside dark, light and Flight deck: a plain dark look with larger text. Green means profit, red
+  means loss or risk, and amber appears only when something needs a look.
+- **Its own Now page:** the account value with its real change today and over 7 days, then one row per live trade on a shared
+  R scale, what every stop being hit now would come to, today's scans, the market, and the coins closest to a trade. The mood
+  dial and coin radar are behind a button.
+- The other three themes look exactly as before.
+
 ## 22 December 2026 — six display fixes
 
 - **Balance:** pretend dollars now use today's balance. They were using the balance saved with the last coin rated 10 or

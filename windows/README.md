@@ -21,7 +21,7 @@ steps) ask before acting. Not financial advice.
 | **Tune** | One page: your settings now, the tested settings your results back, recommended changes (with the risk check's notes and what is still measuring), and every setting in one searchable list with your change history. |
 | **How it works** | The rules in plain words, with an animation of the guardian ladder. |
 
-Beside the tabs: **refresh**, **theme** (dark, light and **Flight deck**, which adds the R tape of open positions) and
+Beside the tabs: **refresh**, **theme** (dark, light, **Flight deck**, which adds the R tape of open positions, and **Premium**, a plain look with one row per open trade) and
 **[$] presentation mode**, which shows every cash figure as a % of the account for screenshots, screen shares and videos.
 
 A plain-words guide to every tab is in **`LAB_GUIDE.md`**, next to this file.

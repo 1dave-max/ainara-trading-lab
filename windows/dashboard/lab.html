@@ -1688,6 +1688,111 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
   @media (max-width:640px) { [data-theme="deck"] .rtape { padding:9px 12px 10px; margin-bottom:12px; } .rt-grid { grid-template-columns:62px minmax(0,1fr) 64px; column-gap:9px; }
     .rt-id { flex-direction:column; gap:0; } .rt-id em { display:none; } .rt-val small { display:none; } .rt-scale span:not(.z):not(.e) { display:none; } }
   @media (prefers-reduced-motion: reduce) { .rt-span, .rt-lock, .rt-dot { transition:none; } }
+
+  /* ===== PREMIUM theme: flat, quiet and sparse. Fourth theme, dark-based. Green is profit, red is loss or risk, amber only
+     asks for attention, everything else is white or grey. The Now page gets its own layout (#pm-now, drawn by pmNow). ===== */
+  :root[data-theme="premium"] {
+    --bg:#141517; --pane:#1c1d20; --pane-2:#232428; --rule:#303236; --rule-hi:#3b3d42;
+    --text:#f1f0ec; --text-dim:#a9a8a3; --amber:#f1f0ec; --amber-dim:#a9a8a3; --cyan:#a9bfd6;
+    --st-good:#63c793; --st-warn:#e9b44c; --st-serious:#e9b44c; --st-crit:#ef8a80; --st-neutral:#8a8c91;
+    --st-good-bg:rgba(99,199,147,.09); --st-warn-bg:rgba(233,180,76,.10); --st-crit-bg:rgba(239,138,128,.10); --st-info-bg:rgba(169,191,214,.08);
+    --amber-bg:rgba(241,240,236,.07); --grid:#2a2c30; --header-bg:#141517; --glow:none;
+    --sans:'Instrument Sans',system-ui,sans-serif; --mono:var(--sans); --disp:'Saira',var(--sans);
+    --r-card:10px; --r-ctl:8px; --card-bg:var(--pane); --card-sh:none;
+  }
+  [data-theme="premium"] body { background:var(--bg); font-size:15.5px; font-variant-numeric:tabular-nums; }
+  [data-theme="premium"] body::before { display:none; }
+  [data-theme="premium"] *, [data-theme="premium"] *::before, [data-theme="premium"] *::after { text-shadow:none !important; }
+  [data-theme="premium"] :is(path, line, polyline, circle, .eq-line, .wl-line) { filter:none !important; }
+  [data-theme="premium"] .slogan { display:none; }
+  /* flat surfaces: no tinted washes, one radius, one hairline */
+  [data-theme="premium"] :is(.hero, .mood-top, .radar-top, .scans-top, .ov-card, .panel, .wl-card, .wl-hero, .wl-det, .lab-fold, .tu-list, .tu-dash, .tu-none, .hh-main, .hh-ring, .hh-t, .hbar, .eq-panel, .hm-panel, .gl-wrap, .sys, .pulse, .verdict, .group, .recs) {
+    --tint:var(--st-neutral); --dot:var(--text-dim); background:var(--pane) !important; border-color:var(--rule) !important; border-radius:10px !important; box-shadow:none !important; }
+  [data-theme="premium"] :is(#tab-history h2, .gd-sec h2)::before { display:none !important; }
+  /* header: words, not symbols; the open tab is underlined */
+  [data-theme="premium"] header { backdrop-filter:none; border-bottom-color:transparent; padding-top:16px; padding-bottom:16px; }
+  @media (min-width:641px) {
+    [data-theme="premium"] .tabs { border:0; background:transparent; padding:0; gap:4px; }
+    [data-theme="premium"] .tabs button { min-height:44px; border-radius:0 !important; padding:0 12px; font:500 15.5px var(--sans); letter-spacing:0; }
+    [data-theme="premium"] .tabs button .ti { display:none; }
+    [data-theme="premium"] .tabs button[aria-selected="true"] { background:transparent; color:var(--text); font-weight:600; box-shadow:inset 0 -2px 0 var(--text) !important; }
+  }
+  @media (max-width:640px) { [data-theme="premium"] .tabs { background:var(--bg); } [data-theme="premium"] .tabs .ti { filter:none !important; } }
+  [data-theme="premium"] header .btn.icon { min-height:40px; padding:0 14px; border-radius:20px; background:transparent; font-size:0; }
+  [data-theme="premium"] header .btn.icon::before { font:500 14px var(--sans); }
+  [data-theme="premium"] #refresh::before { content:"Refresh"; } [data-theme="premium"] #theme::before { content:"Theme"; }
+  [data-theme="premium"] #privacy::before { content:"Hide amounts"; } [data-theme="premium"] #privacy[aria-pressed="true"]::before { content:"Show amounts"; }
+  [data-theme="premium"] .btn:hover { border-color:var(--text); color:var(--text); }
+  [data-theme="premium"] :is(.subtabs button, .chip, .seg .chip)[aria-pressed="true"] { background:var(--text) !important; color:#141517 !important; border-color:var(--text) !important; }
+  [data-theme="premium"] :is(.empty, .ft-note)::before { content:none; } [data-theme="premium"] footer { border-top-style:solid; }
+
+  [data-theme="premium"] #ov-runit { border-left-color:transparent; border-radius:10px; background:var(--pane); }
+
+  /* the Now page */
+  #pm-now { display:none; }
+  [data-theme="premium"] body[data-tab="overview"] #pm-now:not(:empty) { display:block; }
+  [data-theme="premium"] body[data-tab="overview"] :is(#ov-hero, #live-trade, #ov-runit) { display:none !important; }
+  [data-theme="premium"] #tab-overview:not(.pm-all) #ov-fold { display:none; }
+  .pm-alert { margin:0 0 8px; padding:13px 18px; border-radius:8px; background:var(--st-warn); color:#1b1404; font-size:15.5px; font-weight:500; }
+  .pm-alert p + p { margin-top:4px; }
+  .pm-hero { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:56px; align-items:end; padding:36px 0 52px; }
+  .pm-l { color:var(--text-dim); }
+  .pm-eq { margin:6px 0 14px; font:500 clamp(54px, 7vw, 92px)/1 var(--disp); letter-spacing:-.02em; }
+  .pm-chg { display:flex; flex-wrap:wrap; gap:6px 28px; font-size:18px; } .pm-chg b { font-weight:600; }
+  .pm-up { color:var(--st-good); } .pm-dn { color:var(--st-crit); }
+  .pm-curve svg { display:block; width:100%; height:180px; overflow:visible; }
+  .pm-curve div { display:flex; justify-content:space-between; margin-top:10px; font-size:14px; color:var(--text-dim); }
+  .pm-band { padding:44px 0 34px; background:var(--pane); box-shadow:0 0 0 100vmax var(--pane); clip-path:inset(0 -100vmax); }
+  #pm-now h1 { margin:0; font:500 clamp(28px, 3.4vw, 40px)/1.12 var(--disp); letter-spacing:-.01em; text-wrap:balance; }
+  #pm-now h2 { margin:0; font:500 26px/1.2 var(--disp); letter-spacing:0; }
+  .pm-sub { max-width:66ch; margin:12px 0 0; font-size:17px; color:color-mix(in oklab, var(--text) 72%, var(--text-dim)); }
+  .pm-sub b { font-weight:600; color:var(--text); }
+  .pm-list { margin-top:28px; }
+  .pm-g { display:grid; grid-template-columns:184px minmax(0,1fr) 128px; column-gap:28px; align-items:center; }
+  .pm-axis { height:26px; font-size:14px; color:var(--text-dim); } .pm-axis div { position:relative; height:26px; }
+  .pm-axis div span { position:absolute; transform:translateX(-50%); white-space:nowrap; }
+  .pm-tr { border-top:1px solid var(--rule); }
+  .pm-row { width:100%; min-height:76px; padding:12px 0; border:0; background:none; color:inherit; font:inherit; font-variant-numeric:tabular-nums; text-align:left; cursor:pointer; }
+  .pm-row:hover .pm-n b { text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:1px; }
+  .pm-n b { font:500 21px/1.25 var(--disp); } .pm-n span { margin-left:5px; } .pm-n small, .pm-v small { display:block; font-size:14px; color:var(--text-dim); }
+  .pm-n small.warn { color:var(--st-warn); }
+  .pm-v { text-align:right; } .pm-v b { display:block; font:500 23px/1.2 var(--disp); } .pm-v small { font-size:15px; color:var(--text); }
+  .pm-t { position:relative; display:block; height:40px; } .pm-t i { position:absolute; display:block; }
+  .pm-t .rail { left:0; right:0; top:19px; height:2px; background:var(--rule-hi); }
+  .pm-t .z { top:8px; width:1px; height:24px; background:var(--st-neutral); } .pm-t .k { top:14px; width:1px; height:12px; background:#5a5c61; }
+  .pm-t .risk { top:12px; height:16px; background:#4a2c2b; }
+  .pm-t .bar { top:16px; height:8px; background:var(--c); transition:left .5s, width .5s; }
+  .pm-t .stop { top:5px; width:3px; height:30px; margin-left:-1px; background:var(--text); transition:left .5s; }
+  .pm-t .dot { top:11px; width:18px; height:18px; margin-left:-9px; border:3px solid var(--pane); border-radius:50%; background:var(--c); transition:left .5s; }
+  .pm-t .tgt { top:13px; width:14px; height:14px; margin-left:-7px; border:2px solid var(--text-dim); border-radius:50%; background:var(--pane); }
+  .pm-d { padding:4px 0 26px; } .pm-d p { max-width:72ch; margin:0 0 16px; color:color-mix(in oklab, var(--text) 72%, var(--text-dim)); }
+  .pm-d dl { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:18px 20px; }
+  #pm-now dt { font-size:14px; color:var(--text-dim); } .pm-d dd { margin:2px 0 0; font-size:17px; font-weight:500; }
+  .pm-wait { padding:14px 0; border-top:1px solid var(--rule); } .pm-wait b { font-weight:600; }
+  .pm-key { margin:16px 0 0; font-size:14px; color:var(--text-dim); }
+  .pm-r { margin-top:4px; } .pm-r summary { display:inline-flex; align-items:center; min-height:44px; font-weight:500; text-decoration:underline; text-underline-offset:4px; cursor:pointer; list-style:none; }
+  .pm-r summary::-webkit-details-marker { display:none; } .pm-r p { max-width:70ch; margin:0 0 8px; color:color-mix(in oklab, var(--text) 72%, var(--text-dim)); }
+  .pm-sec { padding:48px 0; } .pm-hd { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:6px 24px; margin-bottom:26px; color:var(--text-dim); } .pm-hd h2 { color:var(--text); } .pm-hd b { font-weight:600; color:var(--text); }
+  .pm-rail { position:relative; height:4px; margin-bottom:18px; background:var(--rule); } .pm-rail i { display:block; height:4px; background:var(--text-dim); } .pm-rail s { position:absolute; top:-7px; width:3px; height:18px; background:var(--text); }
+  .pm-scans { display:grid; grid-template-columns:repeat(var(--n), minmax(0,1fr)); row-gap:22px; } .pm-scans > div { padding-right:14px; font-size:15px; color:var(--text-dim); }
+  .pm-scans b { display:block; margin-bottom:4px; font:500 19px/1.3 var(--disp); color:var(--text); } .pm-scans .fut b { color:var(--text-dim); } .pm-scans strong { display:block; font-weight:600; color:var(--text); } .pm-scans .bad { color:var(--st-warn); } .pm-scans span { display:block; }
+  .pm-two { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:64px; padding:48px 0 36px; border-top:1px solid var(--rule); }
+  .pm-two .pm-sub { margin:12px 0 24px; font-size:16px; } .pm-two dl { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:18px; } .pm-two dd { margin:2px 0 0; font:500 22px/1.3 var(--disp); white-space:nowrap; }
+  .pm-c { margin-top:18px; } .pm-c > div { display:flex; justify-content:space-between; gap:16px; } .pm-c b { font-weight:600; } .pm-c em { font-style:normal; text-align:right; color:var(--text-dim); }
+  .pm-c > i { display:block; height:6px; margin-top:8px; background:var(--rule); } .pm-c > i s { display:block; height:6px; background:var(--text-dim); }
+  [data-theme="premium"] .sb { margin-bottom:26px; border-radius:10px; border-color:var(--rule); background:var(--pane); box-shadow:none; } [data-theme="premium"] .sb-segs i { box-shadow:none !important; } [data-theme="premium"] .sb-segs i.done { background:var(--text-dim); }
+  [data-theme="premium"] #ov-fold { scroll-margin-top:100px; }
+  .pm-foot { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px 28px; padding:16px 0; border-top:1px solid var(--rule); font-size:14px; color:var(--text-dim); }
+  .pm-foot button { min-height:44px; padding:0 16px; border:1px solid var(--rule-hi); border-radius:22px; background:none; color:var(--text); font:500 14.5px var(--sans); cursor:pointer; }
+  @media (max-width:760px) {
+    [data-theme="premium"] header .btn.icon { min-width:44px; min-height:44px; padding:0; } [data-theme="premium"] header .btn.icon::before { font-size:17px; }
+    [data-theme="premium"] #refresh::before { content:"\27F3"; } [data-theme="premium"] #theme::before { content:""; width:17px; height:17px; box-sizing:border-box; border:2px solid currentColor; border-radius:50%; background:linear-gradient(90deg, currentColor 50%, transparent 50%); } [data-theme="premium"] header .btn.icon { display:inline-flex; align-items:center; justify-content:center; } [data-theme="premium"] #privacy::before { content:"$"; } [data-theme="premium"] #privacy[aria-pressed="true"]::before { content:"%"; }
+    [data-theme="premium"] header { gap:8px; } [data-theme="premium"] .brand { gap:8px; } [data-theme="premium"] .logo { width:30px; height:30px; } [data-theme="premium"] .brand h1 { font-size:16.5px; }
+    .pm-hero, .pm-two { grid-template-columns:minmax(0,1fr); gap:28px; } .pm-hero { padding:16px 0 36px; } .pm-curve svg { height:120px; }
+    .pm-g { grid-template-columns:minmax(0,1fr) auto; row-gap:4px; } .pm-g .pm-t { grid-column:1 / -1; grid-row:2; } .pm-axis { grid-template-columns:minmax(0,1fr); } .pm-axis > span { display:none; }
+    .pm-d dl, .pm-two dl { grid-template-columns:repeat(2, minmax(0,1fr)); } .pm-rail { display:none; } .pm-scans { grid-template-columns:repeat(2, minmax(0,1fr)); } .pm-scans > div { grid-column:auto !important; } .pm-sec { padding:40px 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .pm-t i { transition:none !important; } }
 </style>
 </head>
 <body>
@@ -1705,6 +1810,7 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
   <button class="btn icon" id="privacy" aria-pressed="false" title="Presentation mode: show every amount as a % of the account instead of cash, so a screenshot never shows your balance">[$]</button>
 </header>
 <div id="rtape" class="rtape" role="region" aria-label="Open positions on the R scale"></div>
+<div id="pm-now" role="region" aria-label="Your account and open trades now"></div>
 
 <p class="slogan">Change your settings on evidence, not instinct.</p>
 
@@ -1912,9 +2018,9 @@ const privPct = (v, signed) => { const eq = privEq(); if (!eq || v === null || v
   return (signed && p > 0 ? '+' : p < 0 ? '\u2212' : '') + Math.abs(p).toFixed(Math.abs(p) < 10 ? 2 : 1) + '%'; };
 const cash2 = v => PRIV ? privPct(v) : '$' + fmt(v, 2);
 function getTheme() { try { return localStorage.getItem('tp-theme') || 'dark'; } catch (e) { return 'dark'; } }
-function setTheme(t) { document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('tp-theme', t); } catch (e) {} if (H.data && S.tab === 'history') renderHistory(); if (typeof rtape === 'function') rtape(); }
-// three themes: dark, light and Flight deck, in turn
-$('#theme').onclick = () => setTheme({ dark: 'light', light: 'deck', deck: 'dark' }[getTheme()] || 'dark');
+function setTheme(t) { document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('tp-theme', t); } catch (e) {} if (H.data && S.tab === 'history') renderHistory(); if (typeof rtape === 'function') rtape(); if (typeof pmNow === 'function') { pmNow(); if (S.tab === 'overview') renderOverview(true); } }
+// four themes: dark, light, Flight deck and Premium, in turn
+$('#theme').onclick = () => setTheme({ dark: 'light', light: 'deck', deck: 'premium', premium: 'dark' }[getTheme()] || 'dark');
 function setPriv(on) {
   PRIV = !!on;
   try { localStorage.setItem('lab-priv', PRIV ? '1' : '0'); } catch (e) {}
@@ -4023,7 +4129,8 @@ function renderOverview(force) {
     // today's scans on a midnight-to-midnight track
     const now = Date.now(), d0 = new Date(); d0.setHours(0, 0, 0, 0); const t0 = +d0, DAY = 864e5, fx = t => ovClamp((t - t0) / DAY) * 100;
     const tm = t => new Date(t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }).replace(/\s?([AP])M/i, (m0, x) => x.toLowerCase() + 'm');
-    const past = rr.filter(r => +new Date(r.at) >= t0 && +new Date(r.at) <= now).map(r => ({ t: +new Date(r.at), k: r.ok === false ? 'bad' : (r.decisions || []).some(d => d.entered) ? 'ord' : r.ai_ran ? 'ai' : 'ok' }));
+    const past = rr.filter(r => +new Date(r.at) >= t0 && +new Date(r.at) <= now).map(r => ({ t: +new Date(r.at), k: r.ok === false ? 'bad' : (r.decisions || []).some(d => d.entered) ? 'ord' : r.ai_ran ? 'ai' : 'ok',
+      what: (r.decisions || []).filter(d => d.entered).map(d => String(d.coin || '').toUpperCase()).join(', ') }));
     const ts = rr.map(r => +new Date(r.at)).sort((a2, b2) => a2 - b2), gaps = ts.slice(1).map((t, i) => t - ts[i]).filter(x => x > 30 * 6e4).sort((a2, b2) => a2 - b2);
     const step = gaps.length ? gaps[gaps.length >> 1] : 4 * 36e5, fut = [];
     if (tp && tp.next_run && schedOk) for (let t = +new Date(tp.next_run), i = 0; t < t0 + DAY && i < 24; t += step, i++) if (t > now) fut.push(t);
@@ -4038,6 +4145,7 @@ function renderOverview(force) {
     const dTicks = dhrs.map(h => t0 + h * 36e5 + dmin * 6e4).map(t => ({ t, k: t > now ? 'fut' : (dBad && Math.abs(t - dLast) < 10 * 6e4) ? 'bad' : 'ran' }));
     const dRuns = ((SYS.data && SYS.data.trading) || {}).routine_runs || [];
     for (const x of dTicks) { const r = dRuns.find(r2 => Math.abs(+new Date(r2.at) - x.t) < 15 * 6e4), placed = r ? (r.orders || []).filter(o => o.placed) : [];
+      x.rec = !!r;
       if (x.k === 'ran' && placed.length) { x.k = 'ord'; x.what = placed.map(o => `${o.coin.toUpperCase()} ${o.side === 'buy' ? 'long' : 'short'}`).join(', '); } }
     const dNext = dp && dp.next_run && +new Date(dp.next_run) > now ? dp.next_run : null;
     const soon = [nextT && tp && tp.next_run ? { t: +new Date(tp.next_run), iso: tp.next_run, w: 'AI scan' } : null,
@@ -4062,8 +4170,11 @@ function renderOverview(force) {
       <p class="h-sub">${sub}</p>
       ${runHtml}${track}
       <div class="h-stats">${stats.join('')}</div></div>`;
-    if (eq != null && !PRIV) ovCount($('#ov-eq'), eq, v => '$' + fmt(v, 2)); }
+    if (eq != null && !PRIV) ovCount($('#ov-eq'), eq, v => '$' + fmt(v, 2));
+    OV.pm = { h1, sub, tone, past, fut, dTicks, step, nextSay, nowPct, run: runHtml, act, top, chop,
+      cov: L.ok !== false && L.started ? `Last scan ${esc(hhmm(L.started))}: ${(L.coverage || {}).passed_filter ?? '–'} of ${(L.coverage || {}).universe ?? 60} coins passed the first filter.` : '' }; }
   OV.counted = true;
+  pmNow();
 }
 // =====================================================================
 //  BOOT
@@ -5929,6 +6040,117 @@ function boot(data) {
 window.addEventListener('message', e => { if (e.source !== window.parent) return; const d = e.data; if (!d || typeof d !== 'object') return;
   if (!booted) return boot(d);
   const v = d.view || d.result?.view; if (v && S.lab) showTab(v === 'history' ? 'history' : v === 'check' ? 'check' : v === 'learn' ? 'learn' : v === 'watch' ? 'watch' : 'lab'); });
+// ---- Premium: the Now page as one account figure and one row per open trade, on the same data as the other themes.
+// renderOverview() leaves today's scans, the headline and the radar's coins in OV.pm; everything else is read from SYS.data.
+const PM = { open: {}, rOpen: false, was: {}, html: '' };
+try { PM.all = localStorage.getItem('pm-all') === '1'; } catch (e) { PM.all = false; }
+const pmOn = () => document.documentElement.getAttribute('data-theme') === 'premium';
+const pmN = n => ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'][n] || String(n);
+const pmCls = v => v > 0 ? 'pm-up' : v < 0 ? 'pm-dn' : '';
+const pmR = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R';
+const pmUsd = (v, sign) => PRIV ? privPct(v, sign) : (v < 0 ? '−' : sign ? '+' : '') + '$' + Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pmKey = p => `${p.coin}:${p.side}:${Math.round(p.opened_ms || 0)}`;
+function pmHero(st, eq) {
+  const pts = (((st.equity || {}).points) || []).map(p => ({ v: +p.eq, t: +new Date(p.t) })).filter(p => isFinite(p.v) && isFinite(p.t));
+  if (eq != null && (!pts.length || Date.now() - pts[pts.length - 1].t > 6e4)) pts.push({ v: +eq, t: Date.now() });
+  const now = eq != null ? +eq : pts.length ? pts[pts.length - 1].v : null; if (now == null) return '';
+  const base = t => { let b = null; for (const p of pts) { if (p.t <= t) b = p; else return b || p; } return b; };   // the balance as it stood at time t
+  const d0 = new Date(); d0.setHours(0, 0, 0, 0);
+  const a = base(+d0), wk = pts.filter(p => p.t >= Date.now() - 7 * 864e5), w = base(Date.now() - 7 * 864e5) || wk[0];
+  const chg = (b, word) => { if (!b) return ''; const d = now - b.v, pc = b.v ? d / b.v * 100 : 0, z = Math.abs(d) < .005;
+    return `<span><b class="${z ? '' : pmCls(d)}">${z ? 'No change' : (d > 0 ? '+' : '−') + (PRIV ? Math.abs(pc).toFixed(1) + '%' : pmUsd(Math.abs(d)))}</b> ${word}</span>`; };
+  let curve = '';
+  if (wk.length > 2) { const ys = wk.map(p => p.v), lo = Math.min(...ys), hi = Math.max(...ys), flat = hi - lo < .005, sp = hi - lo || 1, x0 = wk[0].t, xs = wk[wk.length - 1].t - x0 || 1, y = v => flat ? 100 : 6 + (hi - v) / sp * 188;
+    curve = `<div class="pm-curve"><svg viewBox="0 0 1000 200" preserveAspectRatio="none" role="img" aria-label="Account value over the last ${xs > 5.5 * 864e5 ? '7 days' : 'few days'}">
+      <line x1="0" x2="1000" y1="${y(wk[0].v).toFixed(1)}" y2="${y(wk[0].v).toFixed(1)}" stroke="var(--rule-hi)" stroke-dasharray="3 5" vector-effect="non-scaling-stroke"/>
+      <polyline points="${wk.map(p => `${((p.t - x0) / xs * 1000).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--text)" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+      <div><span>${esc(new Date(x0).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}</span><span>now</span></div></div>`; }
+  return `<section class="pm-hero"><div><div class="pm-l">${PRIV ? 'Account' : 'Account value'}</div><div class="pm-eq">${PRIV ? '100%' : pmUsd(now)}</div>
+    <div class="pm-chg">${chg(a, 'today')}${chg(w, w && Date.now() - w.t > 6.5 * 864e5 ? 'in 7 days' : 'since ' + (w ? esc(new Date(w.t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })) : ''))}</div></div>${curve}</section>`;
+}
+function pmTrades(st, X) {
+  const lv = st.live || {}, P = lv.ok === false ? [] : lv.positions || [], E = lv.ok === false ? [] : lv.entries || [];
+  const g = st.guardian || {}, gp = (st.plans || []).find(p => p.name === (g.plans || [])[0]), gNext = gp && gp.next_run;
+  const rows = P.map(p => { const s = p.szi > 0 ? 1 : -1, risk = p.initial_stop && p.entry ? Math.abs(p.entry - p.initial_stop) : 0;
+    const r = has2(p.r_mult) ? p.r_mult : risk && p.mark ? (p.mark - p.entry) * s / risk : null, lock = p.stop && risk ? (p.stop - p.entry) * s / risk : null;
+    const due = (p.ladder || []).filter(l => l.pending && (!risk || (l.sl_px - p.stop) * s > .02 * risk)).pop(), next = (p.ladder || []).find(l => !l.reached && (!p.stop || (l.sl_px - p.stop) * s > 0)), prot = !!p.stop && (p.stop - p.entry) * s >= 0;
+    return { p, s, r, lock, due, next, prot, tgt: p.target && risk ? (p.target - p.entry) * s / risk : null, atStop: p.stop ? (p.stop - p.entry) * p.szi : null, atTgt: p.target ? (p.target - p.entry) * p.szi : null, key: pmKey(p) }; })
+    .sort((a, b) => (b.r ?? -9) - (a.r ?? -9));
+  const n = rows.length, nProt = rows.filter(x => x.prot).length, bare = rows.filter(x => !x.p.stop);
+  const tot = rows.reduce((a, x) => a + (x.p.upnl || 0), 0), end = rows.reduce((a, x) => a + (x.atStop || 0), 0);
+  const waits = E.map(e => `<div class="pm-wait"><b>${esc(e.coin)} ${esc(String(e.side || '').toLowerCase())}</b> is waiting to fill at <b>${esc(pxf(e.px))}</b>. The price is ${esc(pxf(e.mark))}${e.stop ? `, stop ${esc(pxf(e.stop))}` : ''}${e.target ? `, target ${esc(pxf(e.target))}` : ''}.</div>`).join('');
+  const rBox = `<details class="pm-r" data-r${PM.rOpen ? ' open' : ''}><summary>What does R mean?</summary><p>${$('#ov-runit') ? $('#ov-runit').innerHTML : ''}</p></details>`;
+  const calm = X.h1 && X.tone !== 'bad';
+  if (!n) return `<section class="pm-band"><h1>${lv.ok === false ? 'Open trades can\'t be read right now' : esc(calm ? String(X.h1).replace(/\.$/, '') : 'No trades open')}</h1>
+    <p class="pm-sub">${lv.ok === false ? 'Hyperliquid did not answer the last check. The page tries again every minute.' : calm ? `No trades are open. ${X.sub || ''}` : 'See the note at the top of the page.'}</p>${waits ? `<div class="pm-list">${waits}</div>` : ''}${rBox}</section>`;
+  const head = `${pmN(n)} trade${n > 1 ? 's' : ''} open, ${nProt === n ? (n === 1 ? 'and protected' : 'all protected') : nProt ? `${pmN(nProt).toLowerCase()} protected` : (n === 1 ? 'still at risk' : 'none protected yet')}`;
+  const sum = `${n === 1 ? 'It\'s' : 'Together they\'re'} <b>${pmUsd(Math.abs(tot))}</b> ${tot >= 0 ? 'up' : 'down'}. `
+    + (bare.length ? `${bare.map(x => esc(x.p.coin)).join(' and ')} ${bare.length > 1 ? 'have' : 'has'} no stop, so the most you could lose isn't limited.`
+      : `If ${n === 1 ? 'the stop' : 'every stop'} were hit right now, ${n === 1 ? 'it' : 'they'} would end about <b>${pmUsd(Math.abs(end))}</b> ${end >= 0 ? 'up' : 'down'}.`);
+  const hi = Math.max(2, ...rows.map(x => x.tgt || 0), ...rows.map(x => x.r || 0)) + .25, lo = Math.min(-1, ...rows.map(x => x.r || 0), ...rows.map(x => x.lock || 0)) - .25;
+  const at = v => ((v - lo) / (hi - lo) * 100).toFixed(2) + '%', wd = (a, b) => (Math.abs(b - a) / (hi - lo) * 100).toFixed(2) + '%';
+  const marks = [-1, 0, 1, 2, 3, 4, 5, 6].filter(v => v >= lo && v <= hi - .1).map(v => `<span style="left:${at(v)}">${v === 0 ? 'entry' : (v > 0 ? '+' : '−') + Math.abs(v) + 'R'}</span>`).join('');
+  const list = rows.map(x => { const p = x.p, was = PM.was[x.key] || x, c = (x.r ?? p.upnl) < 0 ? 'var(--st-crit)' : 'var(--st-good)', open = PM.open[x.key] ?? n === 1;
+    const state = !p.stop ? 'No stop' : x.prot ? (x.lock != null && x.lock >= .05 ? `Protected at ${pmR(x.lock)}` : 'Protected at entry') : x.due ? 'Protected at the next check' : 'At risk';
+    const bar = r => `left:${at(Math.min(0, r))};width:${wd(0, r)}`;
+    const track = x.r == null ? '<span class="pm-t"></span>' : `<span class="pm-t" style="--c:${c}"><i class="rail"></i><i class="z" style="left:${at(0)}"></i><i class="k" style="left:${at(1)}"></i>${x.lock != null && x.lock < -.005 ? `<i class="risk" style="left:${at(x.lock)};width:${wd(x.lock, 0)}"></i>` : ''}
+      <i class="bar" data-to="${bar(x.r)}" style="${bar(was.r ?? x.r)}"></i>${x.lock != null ? `<i class="stop" data-to="left:${at(x.lock)}" style="left:${at(was.lock ?? x.lock)}"></i>` : ''}${x.tgt != null ? `<i class="tgt" style="left:${at(x.tgt)}"></i>` : ''}<i class="dot" data-to="left:${at(x.r)}" style="left:${at(was.r ?? x.r)}"></i></span>`;
+    const step = !p.stop ? 'There is no stop order on this trade, so nothing limits the loss until one is placed.'
+      : x.due ? `The stop moves to <b>${esc(pxf(x.due.sl_px))}</b> at the next guardian check${gNext ? `, ${esc(hhmm(gNext))}` : ''}.`
+      : x.next ? `When the price reaches <b>${esc(pxf(x.next.trigger_px))}</b>, the stop moves to <b>${esc(pxf(x.next.sl_px))}</b>.`
+      : (p.ladder || []).length ? (p.fixed ? 'Its one step is done: the stop is at entry and the target stays at 2R.' : 'Every safety step is reached.') : 'No safety steps are set for this trade.';
+    const f = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
+    const det = open ? `<div class="pm-d"><p>${step}</p><dl>${f('Price now', esc(pxf(p.mark)))}${f('Entry', esc(pxf(p.entry)))}${f('Stop', esc(pxf(p.stop)))}${f('Target', esc(pxf(p.target)))}${f('If stopped', x.atStop == null ? '–' : esc(pmUsd(x.atStop, true)))}${f('At target', x.atTgt == null ? '–' : esc(pmUsd(x.atTgt, true)))}${f('Open for', esc(durMs(Date.now() - p.opened_ms)))}${f('Liquidation', `${esc(pxf(p.liq))}${p.lev ? `, ${esc(String(p.lev))}x` : ''}`)}</dl></div>` : '';
+    return `<div class="pm-tr"><button type="button" class="pm-g pm-row" data-k="${esc(x.key)}" aria-expanded="${open}"><span class="pm-n"><b>${esc(p.coin)}</b><span>${esc(String(p.side || '').toLowerCase())}</span><small class="${p.stop ? '' : 'warn'}">${state}</small></span>${track}<span class="pm-v"><b class="${x.r == null ? '' : pmCls(x.r)}">${x.r == null ? '–' : pmR(x.r)}</b><small>${esc(pmUsd(p.upnl || 0, true))}</small></span></button>${det}</div>`; }).join('');
+  PM.next = {}; rows.forEach(x => { PM.next[x.key] = { r: x.r, lock: x.lock }; });
+  return `<section class="pm-band"><h1>${head}</h1><p class="pm-sub">${sum}</p><div class="pm-list"><div class="pm-g pm-axis" aria-hidden="true"><span></span><div>${marks}</div><span></span></div>${list}${waits}</div>
+    <p class="pm-key">The white bar is the stop, the dot is the price now and the ring is the target. A red band is what's still at risk. Choose a trade for its prices.</p>${rBox}</section>`;
+}
+function pmScans(X) {
+  const t0 = new Date().setHours(0, 0, 0, 0), H1 = 36e5, used = new Set();
+  const all = X.past.map(x => ({ ...x })).concat(X.fut.map(t => ({ t, k: 'fut' }))).sort((a, b) => a.t - b.t); if (!all.length) return '';
+  const rt = t => { const d = X.dTicks.find(q => !used.has(q) && q.t >= t && q.t - t < H1); if (d) used.add(d); return d; };
+  const slots = all.map(x => Math.floor((x.t - t0) / X.step)), nSlot = Math.round(24 * H1 / X.step), fits = nSlot >= 2 && nSlot <= 8 && new Set(slots).size === slots.length && slots.every(s => s >= 0 && s < nSlot);
+  const shown = fits ? all : all.slice(-6);
+  const word = { ok: 'AI: nothing passed', ai: 'AI: scored, no trade', bad: '<span class="bad">AI scan failed</span>', fut: 'Still to come' };
+  const cols = shown.map(x => { const d = rt(x.t);
+    const r = !d || (d.k === 'ran' && !d.rec) ? '' : d.k === 'ord' ? `<strong>Routine: ${esc(d.what)}</strong>` : d.k === 'bad' ? '<span class="bad">Routine failed</span>' : d.k === 'fut' ? (x.k === 'fut' ? '' : `Routine: due ${esc(hhmm(d.t))}`) : 'Routine: no order';
+    return `<div class="${x.k === 'fut' ? 'fut' : ''}"${fits ? ` style="grid-column:${Math.floor((x.t - t0) / X.step) + 1}"` : ''}><b>${esc(hhmm(x.t))}</b>${x.k === 'ord' ? `<strong>AI: ${esc(x.what || 'placed an order')}</strong>` : `<span>${word[x.k]}</span>`}${r ? `<span>${r}</span>` : ''}</div>`; }).join('');
+  return `<section class="pm-sec"><div class="pm-hd"><h2>Today's scans</h2><span>${X.nextSay ? X.nextSay.replace(/^next/, 'Next') : ''}</span></div>${X.run || ''}
+    ${fits ? `<div class="pm-rail" aria-hidden="true"><i style="width:${X.nowPct.toFixed(2)}%"></i><s style="left:${X.nowPct.toFixed(2)}%"></s></div>` : ''}<div class="pm-scans" style="--n:${fits ? nSlot : shown.length}">${cols}</div></section>`;
+}
+function pmMarket(st, X) {
+  const K = st.market || {}, f = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`, mj = (K.majors || []).slice(0, 2).map(m => f(`${esc(m.coin)}, 24 h`, `${ovSgn(m.chg, 1)}%`)).join('');
+  const near = X.act.concat(X.top).slice(0, 4).map(c => { const iss = ovIssues(c), rdy = c.tier === 'actionable';
+    return `<div class="pm-c"><div><span><b>${esc(c.coin.toUpperCase())}</b>${c.dirx ? ' ' + c.dirx.toLowerCase() : ''}</span><em>${rdy ? 'ready, with the AI' : iss.length ? esc(iss.slice(0, 2).join(', ')) : c.tier === 'moderate' ? 'setting up' : 'interest too low'}</em></div><i><s style="width:${Math.round(c.k * 100)}%"></s></i></div>`; }).join('');
+  return `<section class="pm-two"><div><h2>${esc(($('#md-say').textContent || '').replace(/\.$/, ''))}</h2><p class="pm-sub">${$('#md-why').innerHTML}</p><dl>${mj}${K.ok && K.universe ? f('Coins up', `${K.up} of ${K.universe}`) : ''}${X.chop != null ? f('Choppiness', fmt(X.chop, 0)) : ''}</dl></div>
+    <div><h2>Closest to a trade</h2>${near || '<p class="pm-sub">Coins appear here after the next scan.</p>'}</div></section>`;
+}
+function pmNow() {
+  const el = $('#pm-now'), X = OV.pm, st = SYS.data; if (!el) return;
+  $('#tab-overview').classList.toggle('pm-all', !!PM.all);
+  if (!pmOn() || !X || !st) { if (el.innerHTML) el.innerHTML = ''; PM.html = ''; return; }
+  const g = st.guardian || {}, gl = g.last || {}, gg = gl.guardian || {}, gp = (st.plans || []).find(p => p.kind === 'guardian'), at = st.auto_trading || {}, mir = st.mirror, lv = st.live || {};
+  // amber: only what needs a look
+  const al = [];
+  for (const p of (lv.ok === false ? [] : lv.positions) || []) if (!p.stop) al.push(`<b>${esc(p.coin)} has no stop on Hyperliquid.</b> Check it now.`);
+  if (X.tone === 'bad') al.push(`<b>${esc(X.h1)}</b> ${X.sub}`);
+  if (gg.breaker_tripped) al.push('<b>The circuit breaker has tripped.</b> Nothing new opens until the loss is out of the 24-hour window.');
+  if (!gp) al.push('<b>The guardian isn\'t scheduled,</b> so stops won\'t move.'); else if (gl.ok === false || (gp.latest_report || {}).ok === false) al.push('<b>The guardian\'s last check failed,</b> so stops may not have moved.'); else if (g.state && g.state !== 'good') al.push(`<b>The guardian needs a look.</b> ${esc(g.text || '')}`);
+  if (mir && mir.age_s > 300) al.push(`<b>This page's data is ${Math.round(mir.age_s / 60)} minutes old.</b> Is the trading machine on?`);
+  const foot = `${at.state === 'live' ? 'Auto-trading is on.' : 'Auto-trading is off.'}${gl.mtime ? ` Guardian checked at ${esc(hhmm(gl.mtime))}${gp && gp.next_run ? `, next at ${esc(hhmm(gp.next_run))}` : ''}.` : ''}${X.cov ? ` ${X.cov}` : ''}${mir && mir.written_at ? ` Page updated ${esc(hhmm(mir.written_at))}.` : ''}`;
+  const html = (al.length ? `<div class="pm-alert" role="status">${al.map(a => `<p>${a}</p>`).join('')}</div>` : '') + pmHero(st, lv.equity ?? gg.equity) + pmTrades(st, X) + pmScans(X) + pmMarket(st, X)
+    + `<div class="pm-foot"><span>${foot}</span><button type="button" data-all aria-expanded="${!!PM.all}">${PM.all ? 'Hide' : 'Show'} the mood dial and coin radar</button></div>`;
+  if (html === PM.html) return;   // nothing changed, so nothing moves
+  const fk = document.activeElement && el.contains(document.activeElement) ? document.activeElement : null, foc = !fk ? null : fk.dataset.k ? `[data-k="${CSS.escape(fk.dataset.k)}"]` : 'all' in fk.dataset ? '[data-all]' : fk.tagName === 'SUMMARY' ? '.pm-r summary' : null;
+  el.innerHTML = PM.html = html; PM.was = PM.next || {};
+  if (foc) { const b = el.querySelector(foc); if (b) b.focus({ preventScroll: true }); }
+  const mv = [...el.querySelectorAll('[data-to]')].filter(i => i.getAttribute('style') !== i.dataset.to), go = () => mv.forEach(i => { i.style.cssText = i.dataset.to; });
+  if (ovReduce) go(); else if (mv.length) requestAnimationFrame(() => requestAnimationFrame(go));
+  el.querySelectorAll('[data-k]').forEach(b => { b.onclick = () => { PM.open[b.dataset.k] = b.getAttribute('aria-expanded') !== 'true'; pmNow(); }; });
+  const d = el.querySelector('[data-r]'); if (d) d.ontoggle = () => { PM.rOpen = d.open; };
+  el.querySelector('[data-all]').onclick = () => { PM.all = !PM.all; try { localStorage.setItem('pm-all', PM.all ? '1' : '0'); } catch (e) { /* this visit only */ } pmNow(); if (PM.all) { renderOverview(true); $('#ov-fold').scrollIntoView({ behavior: ovReduce ? 'auto' : 'smooth' }); } };
+}
 // ---- Flight deck: the R tape. Every open position, live and in the lab, placed between its stop (−1R) and its
 // target, with the guardian ladder's rungs as ticks. Drawn on every page in the Flight deck theme only.
 const RT = { drawn: false, asked: false };

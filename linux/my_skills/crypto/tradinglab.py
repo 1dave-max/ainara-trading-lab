@@ -6854,7 +6854,8 @@ LAB_GUIDE: Dict[str, Dict[str, Any]] = {
         "Skipped coins (what the coins the AI passed on would have made, as pretend positions). TUNE is one page: your "
         "settings now, the tested settings to keep, recommended changes, and every setting to search. HOW IT WORKS "
         "explains the lab itself, with an animation of the guardian ladder. Beside the tabs: refresh, the theme button "
-        "(dark, light and Flight deck, which adds the R tape of open positions) and [$] presentation mode, which shows "
+        "(dark, light, Flight deck, which adds the R tape of open positions, and Premium, a plain look with one row per open "
+        "trade) and [$] presentation mode, which shows "
         "every cash figure as a % of the account. The lab never places or changes orders; its only two buttons (run "
         "guardian now, stop ai steps) ask before acting.")},
     "market_pulse": {"title": "Market pulse", "aliases": ["pulse", "mood", "gauge", "bias", "bearish", "bullish", "tape", "funding", "breadth", "live now", "rally", "sell-off"], "text": (
@@ -6947,12 +6948,16 @@ LAB_GUIDE: Dict[str, Dict[str, Any]] = {
         "account value as dots, so a screenshot, screen share or video discloses no balance. Press it again ([%]) for "
         "dollars. The lab remembers the choice on each device, and inside Ainara separately from the browser. The CSV "
         "download and the copy-for-Ainara order text keep real dollars. Results in R are always safe to share.")},
-    "flight_deck": {"title": "Flight deck theme and the R tape", "aliases": ["flight deck", "theme", "r tape", "tape", "dark", "light", "look", "diamond", "hollow"], "text": (
-        "The theme button steps through dark, light and Flight deck. Flight deck adds the R TAPE under the header on "
+    "flight_deck": {"title": "Themes: Flight deck with its R tape, and Premium", "aliases": ["flight deck", "premium", "theme", "r tape", "tape", "dark", "light", "look", "diamond", "hollow"], "text": (
+        "The theme button steps through dark, light, Flight deck and Premium. Flight deck adds the R TAPE under the header on "
         "every page: each open position on one line between its stop (-1R) and its target. A solid diamond is a live "
         "position, a hollow one tagged lab is a pretend position; the faint amber ticks are the guardian ladder's rungs; "
         "a green bar back to a green mark shows what a raised stop has locked in, a red mark a stop still on the loss "
-        "side. The markers sweep out from 0R once when the page opens.")},
+        "side. The markers sweep out from 0R once when the page opens. PREMIUM is the fourth theme: plain dark, with green only for "
+        "profit, red for loss or risk and amber for something that needs a look. Its Now page opens with the account value "
+        "and its change today and over 7 days, then one row per live trade (white bar = stop, dot = price now, ring = "
+        "target, red band = still at risk; choose a row for its prices), today's scans, the market and the coins closest to "
+        "a trade. The mood dial and coin radar are behind a button at the bottom of that page.")},
     "viewer": {"title": "Viewer, phone and laptop", "aliases": ["viewer", "mirror", "snapshot", "phone", "iphone", "laptop", "unreachable", "tailscale"], "text": (
         "The trading machine (e.g. a 24/7 mini PC) writes a read-only snapshot every 2 minutes and serves the lab on port 8766 for the "
         "phone. Another computer with lab_share.yaml set is a VIEWER: it shows the trading machine's scans and settings "

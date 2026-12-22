@@ -17,7 +17,7 @@ computers, so every device reads the same data.
 Three buttons sit beside the tabs:
 
 - **[⟳] Refresh** reloads the data. It also refreshes by itself.
-- **[◐] Theme** steps through dark, light and **Flight deck**. The lab remembers your choice on each device.
+- **[◐] Theme** steps through dark, light, **Flight deck** and **Premium**. The lab remembers your choice on each device.
 - **[$] Presentation mode** turns every cash figure on every page into a % of the account, and hides the account value. Use it
   before any screenshot, screen share or video. Press it again ([%]) to go back to dollars.
 
@@ -32,6 +32,19 @@ live or in the lab, sits on one line between its stop (−1R) and its target:
   stop is still on the loss side
 
 Dark and light show the same pages without the tape.
+
+## Premium
+
+Premium is the fourth theme: a plain dark look with larger text. Green means profit, red means loss or risk, and amber appears
+only when something needs a look, such as a trade with no stop. The other pages keep their layout; the **Now** page has its own:
+
+- the account value, with its real change today and over 7 days
+- one row per live trade, all on the same R scale: the **white bar** is the stop, the **dot** is the price now, the **ring** is the
+  target, and a **red band** is what's still at risk. Choose a row for its prices, stop and target in money, and next step
+- what the open trades would come to together if every stop were hit now, before fees
+- today's scans, the market, and the coins closest to a trade
+
+The mood dial and the coin radar are behind the button at the bottom of the page.
 
 ## Now: is it running and safe?
 
