@@ -6,6 +6,18 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 
 ---
 
+## 22 December 2026 — six display fixes
+
+- **Balance:** pretend dollars now use today's balance. They were using the balance saved with the last coin rated 10 or
+  higher, which could be days old. R results don't change.
+- **Skipped coins:** Running now also names the shorts rated under 10 that are running. The shorts chart already counted them.
+- **How it works:** the ladder animation uses your own ladder, and the page explains the shorts' rule (fixed 2R target, stop
+  to entry at +1R).
+- **Tune, risk check:** once eight trades have been stopped, it uses what they really cost instead of the most your settings
+  allow, so a smaller position cap no longer triggers advice to cut your open positions.
+- **Your trades:** a trade the guardian closed keeps its reason, such as circuit breaker, after three days.
+- **Your 20-past routine:** wins are counted one way throughout, with closes at entry shown on their own.
+
 ## 21 December 2026 — Your 20-past routine shows the real result first
 
 - **What you actually made** now leads the tab: the routine's own closed trades, after fees and funding, including any

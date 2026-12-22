@@ -372,7 +372,7 @@ def _hl_post(payload: Dict[str, Any], timeout: float = 10.0) -> Any:
 
 
 def fetch_hyperliquid(address: Optional[str]) -> Dict[str, Any]:
-    live: Dict[str, Any] = {"ok": False, "error": None, "address": _mask_addr(address)}
+    live: Dict[str, Any] = {"ok": False, "error": None, "address": _mask_addr(address), **_stop_cost()}
     try:
         meta, ctxs = _hl_post({"type": "metaAndAssetCtxs"})
         rows = []
@@ -787,6 +787,43 @@ def resolve_wizard(resolver: Optional["AliasResolver"] = None) -> Tuple[Dict[str
     return vals, src
 
 
+STOP_COST_MIN = 8      # stopped trades needed before their real cost replaces the setting in the risk check
+STOP_COST_LAST = 20    # how many of the latest ones it looks at
+
+
+def _halt_hi(hi: float, cb: float, r_day: float, seen: bool) -> float:
+    """The most open positions the risk check calls normal. The fixed range assumes every trade risks the full setting; when
+    trades have really cost less, allow as many as keep a day of nothing but stops within twice the breaker (12 at most)."""
+    return max(hi, float(min(12, int(2 * cb / max(r_day, 1e-9))))) if seen else hi
+
+
+def _stop_cost_path() -> Path:
+    return Path(get_data_dir()) / OUTPUT_SUBDIR / "stop_cost.json"
+
+
+def _save_stop_cost(trades: List[Dict[str, Any]]) -> None:
+    """Remember what the latest stopped trades cost, as a share of the account (the middle one), for the risk check."""
+    import statistics
+    v = [-float(t["net_pct_equity"]) for t in sorted(trades, key=lambda t: t.get("close") or 0)
+         if t.get("close_type") == "stop" and t.get("outcome") == "LOSS" and isinstance(t.get("net_pct_equity"), (int, float))][-STOP_COST_LAST:]
+    try:
+        _stop_cost_path().parent.mkdir(parents=True, exist_ok=True)
+        _stop_cost_path().write_text(json.dumps({"n": len(v), "pct": round(statistics.median(v), 3) if v else None}))
+    except Exception:  # noqa: BLE001  only a refinement: the risk check falls back to the settings
+        pass
+
+
+def _stop_cost() -> Dict[str, Any]:
+    remote = ((_mirror_json("lab.json", 600) or {}).get("lab") or {}).get("live") or {}
+    if remote.get("stop_cost_n"):      # a viewer machine: the trading machine's figure
+        return {"stop_cost_pct": remote.get("stop_cost_pct"), "stop_cost_n": remote.get("stop_cost_n")}
+    try:
+        d = json.loads(_stop_cost_path().read_text())
+        return {"stop_cost_pct": d.get("pct"), "stop_cost_n": d.get("n")} if d.get("pct") else {}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
 def analyze_wizard(V: Dict[str, float], live: Dict[str, Any]) -> Dict[str, Any]:
     """Score the wizard settings. MIRRORED in the lab card's JS evaluate() -- change both."""
     f: List[Dict[str, str]] = []
@@ -801,22 +838,27 @@ def analyze_wizard(V: Dict[str, float], live: Dict[str, Any]) -> Dict[str, Any]:
     r_eff = margin_used * lev * stop_typ / 100  # risk per trade the margin cap actually allows
     fit = max(1, int(100 // max(margin_used, 1e-9)))
     n_eff = min(halt, fit)
-    cluster = n_eff * r_eff
+    # what stopped trades have really cost lately, when that is less than the settings allow (a smaller position cap, say)
+    obs, obs_n = live.get("stop_cost_pct"), live.get("stop_cost_n") or 0
+    seen = isinstance(obs, (int, float)) and obs > 0 and obs_n >= STOP_COST_MIN and obs < r_eff
+    r_day = float(obs) if seen else r_eff
+    basis = f" Your last {obs_n} stopped trades cost ~{_fmt(obs, 1)}% each, less than the ~{_fmt(r_eff, 1)}% your settings allow, so that is the figure used." if seen else ""
+    cluster = n_eff * r_day
 
     if cluster > 4 * cb:
         add("critical", "Risk", "One bad market day could cost a large share of the account",
-            f"About {_fmt(cluster, 0)}% of the account. Up to {n_eff} positions can be open at ~{_fmt(r_eff, 1)}% risk each. Crypto coins usually fall together, so they can all "
+            f"About {_fmt(cluster, 0)}% of the account. Up to {n_eff} positions can be open at ~{_fmt(r_day, 1)}% risk each. Crypto coins usually fall together, so they can all "
             f"stop out at once. That's over four times your {_fmt(-cb)}% circuit breaker -- and by the time it trips the losses are already in; it then closes every trade whose stop isn't past entry. "
-            "Lower max open positions or max risk per trade.", "halt")
+            "Lower max open positions or max risk per trade." + basis, "halt")
     elif cluster > 2 * cb:
         add("warning", "Risk", "A bad market day could cost a lot before anything stops it",
-            f"About {_fmt(cluster, 0)}%: {n_eff} positions x ~{_fmt(r_eff, 1)}% if they all stop out together. The {_fmt(-cb)}% breaker would trip partway through, and close every trade whose stop isn't past entry.", "halt")
+            f"About {_fmt(cluster, 0)}%: {n_eff} positions x ~{_fmt(r_day, 1)}% if they all stop out together. The {_fmt(-cb)}% breaker would trip partway through, and close every trade whose stop isn't past entry." + basis, "halt")
     elif cluster > cb:
         add("info", "Risk", "A cluster of stop-outs will trip the circuit breaker",
-            f"{n_eff} x ~{_fmt(r_eff, 1)}% = {_fmt(cluster, 1)}%, beyond the {_fmt(-cb)}% breaker -- trading pauses after a correlated wipe-out. That's the safety net working.", "halt")
+            f"{n_eff} x ~{_fmt(r_day, 1)}% = {_fmt(cluster, 1)}%, beyond the {_fmt(-cb)}% breaker -- trading pauses after a correlated wipe-out. That's the safety net working." + basis, "halt")
     else:
         add("good", "Risk", "Worst-case day stays inside the circuit breaker",
-            f"Even if all {n_eff} positions stop out you lose ~{_fmt(cluster, 1)}%, under the {_fmt(-cb)}% breaker.")
+            f"Even if all {n_eff} positions stop out you lose ~{_fmt(cluster, 1)}%, under the {_fmt(-cb)}% breaker." + basis)
     if fit < halt:
         add("info", "Risk", "Margin, not the position limit, caps how many positions fit",
             f"Each full-risk position on a {_fmt(stop_typ, 1)}% stop needs ~{_fmt(margin_used, 1)}% margin, so ~{fit} fit, below your limit of {halt}.", "mpp")
@@ -877,6 +919,8 @@ def analyze_wizard(V: Dict[str, float], live: Dict[str, Any]) -> Dict[str, Any]:
 
     for p in WIZARD_PARAMS:
         val = V[p["id"]]
+        if p["id"] == "halt":
+            p = dict(p, hi=_halt_hi(p["hi"], cb, r_day, seen))
         if val < p["lo"] - 1e-9 or val > p["hi"] + 1e-9:
             sev = "warning" if p["group"] in ("Risk per trade", "How much at once") else "info"
             add(sev, p["group"], f"{p['title']} is outside the suggested range",
@@ -896,7 +940,8 @@ def analyze_wizard(V: Dict[str, float], live: Dict[str, Any]) -> Dict[str, Any]:
     f.sort(key=lambda x: SEV_ORDER[x["sev"]])
     crit, warn, score, grade = grade_findings(f)
     return {"findings": f, "crit": crit, "warn": warn, "score": score, "grade": grade, "values": V,
-            "metrics": {"risk_per_trade_pct": r_eff, "max_risk_setting_pct": r, "positions_at_once": n_eff,
+            "metrics": {"risk_per_trade_pct": r_eff, "risk_seen_pct": r_day,
+                        "max_positions_suggested": _halt_hi(PARAM_BY_ID["halt"]["hi"], cb, r_day, seen), "max_risk_setting_pct": r, "positions_at_once": n_eff,
                         "positions_margin_fits": fit, "worst_day_loss_pct": cluster, "circuit_breaker_pct": -cb,
                         "loss_after_10_losses_pct": 100 - left10 * 100, "breakeven_win_rate_pct": 100 / (1 + V["rr_feas"]),
                         "typical_stop_pct": stop_typ, "position_size_pct": min(notional_full, mpp * 100 * lev),
@@ -975,7 +1020,7 @@ def recommend(V: Dict[str, float], live: Optional[Dict[str, Any]] = None) -> Dic
     cb = abs(W["cb"])
     mm = analyze_wizard(W, live)["metrics"]
     if mm["worst_day_loss_pct"] > 2 * cb + 1e-9:
-        n = max(2, int((2 * cb) / max(mm["risk_per_trade_pct"], 1e-9) + 1e-9))
+        n = max(2, int((2 * cb) / max(mm["risk_seen_pct"], 1e-9) + 1e-9))
         if n < W["halt"]:
             push("halt", n, "One bad market day could hit too many positions at once",
                  lambda f, t, b, a: f"At most {_fmt(t)} trades open together instead of {_fmt(b['positions_at_once'])}. When they're all open, new setups wait until one closes, "
@@ -996,6 +1041,8 @@ def recommend(V: Dict[str, float], live: Optional[Dict[str, Any]] = None) -> Dic
             push(pid, to, why, lambda f, t, b, a, pid=pid: PARAM_BY_ID[pid]["raise" if t > f else "lower"])
     for pid in ("cap_risk", "lev", "mpp", "halt", "cb"):
         p = PARAM_BY_ID[pid]
+        if pid == "halt":
+            p = dict(p, hi=analyze_wizard(W, live)["metrics"]["max_positions_suggested"])
         if W[pid] > p["hi"] + 1e-9 and not any(r["id"] == pid for r in recs):
             push(pid, p["hi"], f"{p['title']} is above the suggested range", lambda f, t, b, a, pid=pid: PARAM_BY_ID[pid]["lower"])
         elif W[pid] < p["lo"] - 1e-9 and not any(r["id"] == pid for r in recs):
@@ -2813,6 +2860,21 @@ def update_equity_log(reports: Path, plans: List[str], max_new: int = 2000) -> L
         except Exception as e:
             logger.warning("trading lab: could not save equity log: %s", e)
     return pts
+
+
+def _latest_equity(items: Any) -> Optional[float]:
+    """The account's balance now, for sizing the pretend positions: the guardian's latest check (every 15 minutes), else
+    the balance saved with the newest followed coin of any interest score."""
+    try:
+        pts = json.loads((Path(get_data_dir()) / OUTPUT_SUBDIR / "equity_log.json").read_text()).get("points") or []
+        for pt in reversed(pts[-50:]):
+            at = datetime.fromisoformat(pt["t"]) if pt.get("t") else None
+            if pt.get("eq") and at and datetime.now().astimezone() - at < timedelta(hours=48):
+                return float(pt["eq"])
+    except Exception:  # noqa: BLE001
+        pass
+    known = [i for i in items if i.get("equity")]
+    return max(known, key=lambda i: i.get("t0") or 0)["equity"] if known else None
 
 
 def equity_series(pts: List[Dict[str, Any]], days: int = 30, max_points: int = 600) -> Dict[str, Any]:
@@ -5298,7 +5360,7 @@ def paper_data(limit: int = 60) -> Dict[str, Any]:
     now_ms = int(datetime.now().timestamp() * 1000)
     # positions opened under an earlier, lower threshold stay in the file but are not shown or counted
     rows = sorted((i for i in items.values() if (i.get("interest") or 0) >= PAPER_MIN_INTEREST), key=lambda i: i.get("t0") or 0, reverse=True)
-    equity = next((i.get("equity") for i in rows if i.get("equity")), None)
+    equity = _latest_equity(items.values())
     out, tally = [], {"tp": 0, "sl": 0, "expired": 0, "open": 0, "r_sum": 0.0}
     by_block: Dict[str, Dict[str, int]] = {}
     for it in rows:
@@ -6101,6 +6163,33 @@ def _report_dt(name: str) -> Optional[datetime]:
         return None
 
 
+def _guard_file_actions(f: Path) -> List[Dict[str, Any]]:
+    """Positions one guardian report closed and orders it cancelled (each report is read once per process)."""
+    at = _report_dt(f.name)
+    if at is None:
+        return []
+    if f.name not in _GA_CACHE:
+        acts: List[Dict[str, Any]] = []
+        try:
+            txt = f.read_text(errors="replace")
+        except Exception:  # noqa: BLE001
+            txt = ""
+        hits = list(_GUARD_ACT_RE.finditer(txt)) if ("close_position" in txt or "cancel_order" in txt) else []
+        for i, h in enumerate(hits):
+            seg = txt[h.end(): min(hits[i + 1].start() if i + 1 < len(hits) else len(txt), h.end() + 6000)]
+            coin = re.search(r'"coin":\s*"([^"]+)"', seg)
+            if not coin:
+                continue
+            rule = re.search(r'"rule":\s*"([^"]+)"', seg)
+            why = re.search(r'"reason":\s*"([^"]*)"', seg)
+            r = rule.group(1) if rule else ""
+            acts.append({"at": at.isoformat(), "ms": int(at.timestamp() * 1000), "coin": coin.group(1).lower(),
+                         "action": h.group(1), "rule": r, "label": _GUARD_LABEL.get(r, r.replace("_", " ").lower() or "guardian"),
+                         "reason": (why.group(1) if why else "")[:200]})
+        _GA_CACHE[f.name] = acts
+    return _GA_CACHE[f.name]
+
+
 def guardian_actions(reports: Path, hours: float = 72.0) -> List[Dict[str, Any]]:
     """Positions the guardian closed and orders it cancelled, with its rule and reason, from every
     plan report of the last few days (each report is read once; finished reports never change)."""
@@ -6114,26 +6203,7 @@ def guardian_actions(reports: Path, hours: float = 72.0) -> List[Dict[str, Any]]
         at = _report_dt(f.name)
         if at is None or at < cutoff:
             continue
-        if f.name not in _GA_CACHE:
-            acts: List[Dict[str, Any]] = []
-            try:
-                txt = f.read_text(errors="replace")
-            except Exception:  # noqa: BLE001
-                txt = ""
-            hits = list(_GUARD_ACT_RE.finditer(txt)) if ("close_position" in txt or "cancel_order" in txt) else []
-            for i, h in enumerate(hits):
-                seg = txt[h.end(): min(hits[i + 1].start() if i + 1 < len(hits) else len(txt), h.end() + 6000)]
-                coin = re.search(r'"coin":\s*"([^"]+)"', seg)
-                if not coin:
-                    continue
-                rule = re.search(r'"rule":\s*"([^"]+)"', seg)
-                why = re.search(r'"reason":\s*"([^"]*)"', seg)
-                r = rule.group(1) if rule else ""
-                acts.append({"at": at.isoformat(), "ms": int(at.timestamp() * 1000), "coin": coin.group(1).lower(),
-                             "action": h.group(1), "rule": r, "label": _GUARD_LABEL.get(r, r.replace("_", " ").lower() or "guardian"),
-                             "reason": (why.group(1) if why else "")[:200]})
-            _GA_CACHE[f.name] = acts
-        out.extend(_GA_CACHE[f.name])
+        out.extend(_guard_file_actions(f))
     seen, uniq = set(), []
     for a in sorted(out, key=lambda a: a["ms"]):
         k = (a["ms"], a["coin"], a["action"], a["rule"])
@@ -6843,7 +6913,7 @@ LAB_GUIDE: Dict[str, Dict[str, Any]] = {
         "circuit breaker). Ask 'why did it take/skip <coin>' for the full reasoning (trade_explain).")},
     "guardian": {"title": "Stop-loss guardian and its profit ladder", "aliases": ["guardian", "sentinel", "stop moves", "ladder", "trailing", "break even", "breakeven", "protect", "rung"], "text": (
         "The guardian runs every 15 minutes (its own plan), checks open positions and orders, and moves stops up a profit "
-        "ladder as price travels from entry towards target: at 30% of the way the stop goes to about break-even (+1%), at 40% "
+        "ladder as price travels from entry towards target. In the default ladder, at 30% of the way the stop goes to about break-even (+1%), at 40% "
         "it locks 10%, 50%->23%, 60%->36%, 70%->50%, 80%->62%, 90%->74% of the move. It only ever tightens stops, and it "
         "also runs the circuit breaker check. 'Run guardian now' in the lab triggers one check immediately.")},
     "live_trades": {"title": "Live trades card", "aliases": ["live trade", "open trade", "position", "track", "r multiple", "r-multiple", "pnl", "liquidation", "pending entry", "entry order"], "text": (
@@ -7222,6 +7292,21 @@ def _routine_entries(days: int = 120) -> List[Dict[str, Any]]:
     return out
 
 
+def _tag_guard_closes(trades: List[Dict[str, Any]]) -> None:
+    """Name the guardian rule that closed a trade at market (circuit breaker, 7-day limit...) on the trade itself, from the
+    report written at that moment. The page's own list only covers the last 72 hours, so older closes lost their label."""
+    want = [t for t in trades if t.get("close") and t.get("close_type") == "market"]
+    if not want:
+        return
+    files = [(d.timestamp() * 1000, f) for f in _reports_dir().iterdir() if f.name.endswith(".md") and (d := _report_dt(f.name))]
+    for t in want:
+        near = [f for ms, f in files if ms - 5 * 60_000 <= t["close"] <= ms + 30 * 60_000]
+        for a in (x for f in near for x in _guard_file_actions(f)):
+            if a["action"] == "close_position" and a["coin"] == str(t.get("coin") or "").lower():
+                t["guard"] = {"label": a["label"], "reason": a["reason"]}
+                break
+
+
 def ataria_results(h: Dict[str, Any]) -> Dict[str, Any]:
     """Only the trades Ataria's AI opened (linked through the learning journal), for the phone's Results."""
     j = _journal_any()
@@ -7240,6 +7325,11 @@ def ataria_results(h: Dict[str, Any]) -> Dict[str, Any]:
         mine.append(dict(t, source=e.get("source") or "ai", ai_score=e.get("score_txt"), ai_tier=e.get("tier"),
                          decided_at=e.get("decided_at"), planned_rr=(e.get("planned") or {}).get("rr")))
     mine.sort(key=lambda t: t.get("close") or 0)
+    _save_stop_cost(mine)
+    try:
+        _tag_guard_closes(mine)
+    except Exception as e:  # noqa: BLE001  the label is a nicety; never let it break the results
+        logger.warning("trading lab: guardian close labels failed: %s", e)
     since = min((e.get("decided_at") or "" for e in ents), default="") or None
     return {"trades": mine, "stats": trade_stats(mine) if mine else None, "since": since,
             "ai_orders": sum(1 for e in ents if e.get("entered")), "routine_orders": len(rents),
@@ -7374,10 +7464,11 @@ def watchlist_export(data: Dict[str, Any], filt: Optional[str]) -> Dict[str, Any
     def keep(h: Dict[str, Any]) -> bool:
         v = lr(h)
         res = f.get("res") or "all"
+        near = 0.05 if f.get("src") == "r20" else 0      # the routine table counts a close at entry as no win (R2_BE on the page)
         return ((f.get("score") or "all") == "all" or (h.get("interest") or 0) >= min_i) \
             and ((f.get("dir") or "all") == "all" or h.get("dir") == f.get("dir")) \
             and (not f.get("coin") or h.get("coin") == f.get("coin")) \
-            and (res == "all" or (res == "run" and v is None) or (res == "win" and v is not None and v > 0) or (res == "loss" and v is not None and v <= 0))
+            and (res == "all" or (res == "run" and v is None) or (res == "win" and v is not None and v > near) or (res == "loss" and v is not None and v <= near))
 
     rows = [h for h in H if keep(h)]
     if f.get("batch"):      # the batch download: only coins that came with others from the same scan, scan by scan
