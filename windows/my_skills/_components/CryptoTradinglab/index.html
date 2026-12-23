@@ -1695,6 +1695,7 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
   /* the market label from a coin's scan */
   .mk { display:inline-block; font:600 11px/1.5 var(--disp); letter-spacing:.02em; padding:1px 7px; border-radius:5px; color:var(--text); background:color-mix(in oklab, var(--text) 9%, transparent); white-space:nowrap; vertical-align:middle; } .mk i { font-style:normal; font-weight:400; color:var(--text-dim); }
   .wl-rmeta .mk { font-size:11px; color:var(--text); align-self:flex-start; margin:3px 0; } .mk-key { margin:12px 0 0; font-size:13.5px; } .mk-key summary { cursor:pointer; color:var(--text-dim); width:fit-content; padding:4px 0; } .mk-key table { border-collapse:collapse; margin:8px 0 6px; width:100%; max-width:620px; } .mk-key :is(th, td) { text-align:left; padding:6px 12px 6px 0; border-bottom:1px solid var(--rule); font-weight:400; vertical-align:top; } .mk-key thead th { color:var(--text-dim); font-size:12.5px; } .mk-key tbody th { font-weight:600; font-size:12.5px; } .mk-key p { margin:6px 0 16px; color:var(--text-dim); max-width:66ch; }
+  .mk-ph { display:none; } @media (max-width:640px) { .mk-col { display:none; } .mk-ph { display:block; margin-top:3px; } .mk-ph i { display:none; } }
   .rd-mk { margin:0 0 14px; font-size:13.5px; line-height:1.55; color:var(--text-dim); } @media (min-width:641px) { .rt-id { flex-wrap:wrap; } .rt-grid { grid-template-columns:152px minmax(0,1fr) 118px; } } .rt-id .mk { margin-top:1px; font-size:10px; padding:0 5px; } @media (max-width:640px) { .rt-id .mk { display:none; } }
   [data-theme="premium"] #pm-now .mk-key { margin:-30px 0 44px; font-size:15px; }
   /* which side the :20 routine can trade now */
@@ -2494,7 +2495,7 @@ function renderHistory() {
       </div>
     </div>
     <h2>Cumulative net P&L</h2><div class="panel"><div id="curve"></div></div>
-    <h2>Recent trades</h2><div class="panel"><div class="tw"><table id="recent"></table></div></div>`;
+    <h2>Recent trades</h2><div class="panel"><div class="tw"><table id="recent"></table></div>${mkKey()}</div>`;
   // The headline, ring and tiles summarise the charts that were sitting above them, so the summary
   // read fourth on the page. They are still rendered with the rest of the body, then lifted into
   // their own slot at the top of the tab; ids travel with the nodes, so drawHero still finds them.
@@ -2631,9 +2632,9 @@ function whyClosed(t) {
 }
 function renderRecent(tr) {
   const rows = tr.slice(-40).reverse();
-  $('#recent').innerHTML = `<tr><th>Closed</th><th>Coin</th><th>Side</th><th>Result</th><th class="n">Net</th><th class="n">% acct</th><th class="n">Held</th></tr>` + rows.map(t =>
-    `<tr class="rw rw-${t.outcome}"><td>${new Date(t.close).toLocaleString(undefined, {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'})}</td><td><b>${esc(t.coin)}</b>${t.source ? ` <span class="src src-${t.source}">${t.source === 'routine' ? 'Routine' : t.source === 'manual' ? 'Manual' : 'AI'}</span>` : ''}</td><td><span class="sd sd-${t.side}">${t.side.toLowerCase()}</span></td>
-     <td><span class="pill p-${t.outcome}">${t.outcome}</span>${whyClosed(t)}${t.partial ? ' <span class="dim small" title="Opened before the history window">*</span>' : ''}</td>
+  $('#recent').innerHTML = `<tr><th>Closed</th><th>Coin</th><th>Side</th><th class="mk-col">Market when opened</th><th>Result</th><th class="n">Net</th><th class="n">% acct</th><th class="n">Held</th></tr>` + rows.map(t =>
+    `<tr class="rw rw-${t.outcome}"><td>${new Date(t.close).toLocaleString(undefined, {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'})}</td><td><b>${esc(t.coin)}</b>${t.source ? ` <span class="src src-${t.source}">${t.source === 'routine' ? 'Routine' : t.source === 'manual' ? 'Manual' : 'AI'}</span>` : ''}${t.partial ? '' : `<span class="mk-ph">${mkTag(mkTrade(t, t.source), 'The market when this trade opened')}</span>`}</td><td><span class="sd sd-${t.side}">${t.side.toLowerCase()}</span></td>
+     <td class="mk-col">${(t.partial ? '' : mkTag(mkTrade(t, t.source), 'The market when this trade opened')) || '<span class="dim">–</span>'}</td><td><span class="pill p-${t.outcome}">${t.outcome}</span>${whyClosed(t)}${t.partial ? ' <span class="dim small" title="Opened before the history window">*</span>' : ''}</td>
      <td class="n ${t.net >= 0 ? 'pos' : 'neg'}"><b>${usd(t.net)}</b></td><td class="n">${t.net_pct_equity === null || t.net_pct_equity === undefined ? '–' : fmt(t.net_pct_equity, 2) + '%'}</td><td class="n">${fmt(t.hours, 1)}h</td></tr>`).join('');
 }
 for (const b of document.querySelectorAll('[data-days]')) b.onclick = () => { H.days = +b.dataset.days; for (const x of document.querySelectorAll('[data-days]')) x.setAttribute('aria-pressed', x === b); renderHistory(); };
@@ -3979,12 +3980,13 @@ function mkKey() {
     <p>Every scan gives the whole market one label. The tag beside a coin is the label at the moment of its scan, and it stays as it was then.</p></details>`;
 }
 // the label when a live trade opened: from the routine order that placed it, else the last scan before it opened
-function mkTrade(p) {
-  const t = +p.opened_ms, T = ((SYS.data || {}).trading) || {}, coin = String(p.coin || '').toLowerCase(), side = String(p.side || '').toUpperCase(); if (!t) return null;
+function mkTrade(p, src) {
+  const t = +(p.opened_ms || p.open), T = ((SYS.data || {}).trading) || {}, coin = String(p.coin || '').toLowerCase(), side = String(p.side || '').toUpperCase(); if (!t) return null;
   const near = (x, back) => x <= t + 3e5 && t - x < back;
-  const h = (((W || {}).data || {}).r20_history || []).find(h => h.qual === 'traded' && String(h.coin).toLowerCase() === coin && h.dir === side && h.env && near(h.t0, 27e5)); if (h) return h.env;
+  const Q = (((W || {}).data || {}).r20_history || []).filter(h => h.env && near(h.t0, 27e5)), h = Q.find(h => h.qual === 'traded' && String(h.coin).toLowerCase() === coin && h.dir === side) || (src === 'routine' ? Q[0] : null); if (h) return h.env;
   const R = (T.routine_runs || []).filter(x => x.environment), o = R.find(x => near(+new Date(x.at), 27e5) && (x.orders || []).some(q => String(q.coin).toLowerCase() === coin)); if (o) return o.environment;
-  const l = R.concat((T.recent_runs || []).filter(x => x.environment)).filter(x => near(+new Date(x.at), 18e6)).sort((a, b) => new Date(b.at) - new Date(a.at))[0];
+  if (src === 'routine') return null;      // the AI's scan can say something else, so never borrow its label for a routine trade
+  const l = R.concat((T.recent_runs || []).filter(x => x.environment), (T.pulse || []).filter(x => x.env).map(x => ({ at: x.t, environment: x.env }))).filter(x => near(+new Date(x.at), 18e6)).sort((a, b) => new Date(b.at) - new Date(a.at))[0];
   return l ? l.environment : null;
 }
 // ---- can your :20 routine trade each side right now? From its own last scan, since only that one counts.
@@ -5836,7 +5838,7 @@ async function prefetchWatch() {
   if (W.data) { tktBar(); return; }
   try {
     const r = await callSkill('watch_data');
-    if (r.success && r.result?.items) { W.data = r.result; if (S.tab === 'watch') renderWatch(); else if (S.tab === 'routine') renderRoutine(); else tktBar(); }
+    if (r.success && r.result?.items) { W.data = r.result; if (S.tab === 'history' && H.data && $('#recent')) renderRecent(filteredTrades()); if (S.tab === 'watch') renderWatch(); else if (S.tab === 'routine') renderRoutine(); else tktBar(); }
   } catch (e) { /* the banner simply stays hidden */ }
 }
 function showPane(t) {
