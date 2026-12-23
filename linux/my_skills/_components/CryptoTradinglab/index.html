@@ -1701,7 +1701,7 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
   /* which side the :20 routine can trade now */
   .gate { display:grid; gap:1px; margin:22px 0 0; border:1px solid var(--rule); border-radius:12px; overflow:hidden; background:var(--rule); }
   .gt { display:grid; grid-template-columns:96px 124px minmax(0,1fr); gap:4px 16px; align-items:baseline; padding:12px 16px; background:color-mix(in oklab, var(--pane) 88%, var(--bg)); font-size:14.5px; line-height:1.45; }
-  .gt-s { font-weight:600; } .gt b { font:600 15.5px var(--disp); } .gt-ok b { color:var(--st-good); } .gt-no b { color:var(--st-warn); } .gt-un b, .gt-t { color:var(--text-dim); } .gt-h { color:var(--text); }
+  .gt-s { font-weight:600; } .gt b { font:600 15.5px var(--disp); } .gt-ok b { color:var(--st-good); } .gt-no b { color:var(--st-warn); } .gt-un b, .gt-t { color:var(--text-dim); } .gt-h { color:var(--text); } .gt-now { display:block; margin-top:4px; color:var(--text); } .gt-now b { font:inherit; font-weight:600; color:inherit !important; }
   [data-theme="premium"] #pm-now .gate { margin:0 0 44px; } [data-theme="premium"] .gt { background:var(--pane); font-size:15.5px; } [data-theme="premium"] .gt-no b { color:var(--text); }
   @media (max-width:640px) { .gt { grid-template-columns:auto minmax(0,1fr); } .gt-t { grid-column:1 / -1; } }
   /* what a scan found: a card for the scan you point at */
@@ -3968,13 +3968,13 @@ document.addEventListener('focusin', e => { const b = e.target.closest && e.targ
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && SP.key) spHide(); });
 addEventListener('resize', spHide);
 // ---- the market label (RISK_OFF, RANGING...) a scan gave the whole market, shown with each coin from that scan
-const MKW = { RISK_OFF: 'falling', RANGING: 'sideways', STALLING: 'losing steam', RISK_ON: 'rising' };
+const MKW = { RISK_OFF: 'falling', RANGING: 'sideways', STALLING: 'no clear call', RISK_ON: 'rising' };
 const mkDet = () => (((SYS || {}).data || {}).plans || []).some(p => p.kind === 'deterministic' && p.enabled);
 const mkTag = (e, lead) => !e ? '' : `<span class="mk" title="${lead || 'The market at this coin’s scan'}: ${esc(MKW[e] || String(e).replace(/_/g, ' ').toLowerCase())}">${esc(e)}${MKW[e] ? ` <i>${MKW[e]}</i>` : ''}</span>`;
 let MK_OPEN = false;
 document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('mk-key')) MK_OPEN = e.target.open; }, true);
 function mkKey() {
-  const det = mkDet(), rows = [['RISK_OFF', 'Falling', 'can trade'], ['RANGING', 'Sideways', 'on hold'], ['STALLING', 'A move losing steam', 'on hold'], ['RISK_ON', 'Rising', 'on hold']];
+  const det = mkDet(), rows = [['RISK_OFF', 'Falling: the direction reads bearish', 'can trade'], ['RANGING', 'Sideways, or no push behind the move', 'on hold'], ['STALLING', 'No clear call: none of the others fits', 'on hold'], ['RISK_ON', 'Rising', 'on hold']];
   return `<details class="mk-key"${MK_OPEN ? ' open' : ''}><summary>What the market labels mean</summary><table><thead><tr><th scope="col">Label</th><th scope="col">Market</th>${det ? '<th scope="col">20-past shorts</th><th scope="col">20-past longs</th>' : ''}</tr></thead>
     <tbody>${rows.map(([k, w, sh]) => `<tr><th scope="row">${k}</th><td>${w}</td>${det ? `<td>${sh}</td><td>at interest 11+</td>` : ''}</tr>`).join('')}</tbody></table>
     <p>Every scan gives the whole market one label. The tag beside a coin is the label at the moment of its scan, and it stays as it was then.</p></details>`;
@@ -3989,11 +3989,31 @@ function mkTrade(p, src) {
   const l = R.concat((T.recent_runs || []).filter(x => x.environment), (T.pulse || []).filter(x => x.env).map(x => ({ at: x.t, environment: x.env }))).filter(x => near(+new Date(x.at), 18e6)).sort((a, b) => new Date(b.at) - new Date(a.at))[0];
   return l ? l.environment : null;
 }
+// ---- the market between scans (market_now.json, written twice an hour on the trading machine if the check is installed)
+const MN = { rows: null, asked: 0, missing: false };
+async function mnLoad() {
+  if (!SNAP || Date.now() - MN.asked < (MN.missing ? 9e5 : 5e4)) return;
+  MN.asked = Date.now();
+  try {
+    const r = await fetch('market_now.json?t=' + Date.now(), { cache: 'no-store' }); MN.missing = !r.ok; if (!r.ok) return;
+    const j = await r.json(), was = MN.rows && MN.rows.length ? MN.rows[MN.rows.length - 1].at : null;
+    MN.rows = (j.readings || []).filter(x => x && x.direction && isFinite(+new Date(x.at)));
+    const l = MN.rows[MN.rows.length - 1]; if (l && l.at !== was && SYS.data && document.body.dataset.tab === 'overview') renderOverview();
+  } catch (e) { MN.missing = true; }
+}
+// what the latest reading means for shorts, next to the routine's own last scan. Only that scan decides; this is a heads-up
+function mnSay(run, nx) {
+  const R = MN.rows || [], l = R[R.length - 1]; if (!l || Date.now() - new Date(l.at) > 75 * 6e4 || new Date(l.at) <= new Date(run.at)) return '';
+  const W = { bearish: 'falling', bullish: 'rising', ranging: 'sideways' }, dn = l.direction === 'bearish', on = run.environment === 'RISK_OFF', w = W[l.direction] || l.direction, at = nx ? ` at ${nx}` : '';
+  const near = R.filter(x => new Date(l.at) - new Date(x.at) < 9e6), turns = near.slice(1).filter((x, i) => (x.direction === 'bearish') !== (near[i].direction === 'bearish')).length;
+  return `<span class="gt-now"><b>Right now (${esc(hhmm(l.at))}):</b> ${dn ? `${on ? 'still ' : ''}falling${on ? '' : ` (RISK_OFF), so shorts could be back on${at}`}` : on ? `${esc(w)}, so shorts could go on hold${at}` : `${esc(w)}, so shorts would still be on hold`}.${turns > 1 ? ' It has been going back and forth, so don’t lean on it.' : ''}</span>`;
+}
 // ---- can your :20 routine trade each side right now? From its own last scan, since only that one counts.
 function gateHtml(plans, trading, breaker, running) {
   const dp = plans.find(p => p.kind === 'deterministic' && p.enabled); if (!dp) return '';
   const last = a => a.filter(r => r && r.environment && isFinite(+new Date(r.at))).sort((x, y) => new Date(y.at) - new Date(x.at))[0] || null;
   const run = last(trading.routine_runs || []), ai = last((trading.recent_runs || []).filter(r => r.ok !== false)), W = MKW;
+  mnLoad();
   const lab = e => `${W[e] ? W[e] + ' ' : ''}(${esc(e)})`, tm = t => esc(hhmm(t)), nx = dp.next_run && +new Date(dp.next_run) > Date.now() - 6e5 ? tm(dp.next_run) : null;
   const old = run && Date.now() - new Date(run.at) > 20 * 36e5, day = run && new Date(run.at).toDateString() !== new Date().toDateString() ? 'last ' : '';
   const row = (side, st, word, txt) => `<div class="gt gt-${st}"><span class="gt-s">${side === 'long' ? '▲ Longs' : '▼ Shorts'}</span><b>${word}</b><span class="gt-t">${txt}</span></div>`;
@@ -4002,7 +4022,7 @@ function gateHtml(plans, trading, breaker, running) {
   if (stop) sh = row('short', 'no', 'Blocked', stop);
   else if (!run || old) sh = row('short', 'un', 'Not known yet', `Your routine's next scan will say${nx ? `, at ${nx}` : ''}.`);
   else { const on = run.environment === 'RISK_OFF', newer = ai && new Date(ai.at) > new Date(run.at) ? ai : null, flip = newer && (newer.environment === 'RISK_OFF') !== on;
-    const hint = flip ? ` <span class="gt-h">The ${tm(newer.at)} AI scan says ${lab(newer.environment)}, so this could change${nx ? ` at ${nx}` : ''}.</span>` : nx ? ` Next look at ${nx}.` : '';
+    const rn = mnSay(run, nx), hint = rn ? `${nx ? ` Next look at ${nx}.` : ''}${rn}` : flip ? ` <span class="gt-h">The ${tm(newer.at)} AI scan says ${lab(newer.environment)}, so this could change${nx ? ` at ${nx}` : ''}.</span>` : nx ? ` Next look at ${nx}.` : '';
     sh = on ? row('short', 'ok', 'Can trade', `Your ${day}${tm(run.at)} scan called the market ${lab(run.environment)}. A coin still has to pass the other rules.${hint}`)
       : row('short', 'no', 'On hold', `Your ${day}${tm(run.at)} scan called the market ${lab(run.environment)}, and shorts need RISK_OFF.${hint}`); }
   const lo = stop ? row('long', 'no', 'Blocked', stop) : row('long', 'ok', 'Can trade', 'In any market, at interest 11 or more.');

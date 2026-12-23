@@ -1,0 +1,7 @@
+[Unit]
+Description=Trading lab: the market direction between scans (information only)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/lab-share/market_now.py
+Nice=10

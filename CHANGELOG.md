@@ -16,6 +16,8 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 - **The market label beside each coin.** Skipped coins, Your 20-past routine and the Now page show what the market was called at each
   coin's scan (RISK_OFF, RANGING, STALLING or RISK_ON), past coins included, with a short key to what each one means.
   Results > Recent trades has it too, for the moment each real trade opened.
+- **The market right now.** An optional check asks the screener for the market direction at 20 and 50 minutes past, between scans, and the
+  Now page shows it beside the last scan. Information only: a rules routine still decides from its own scan. Files: `linux/lab-share/market*`.
 - **Today's scans** shows the routine's own time under each AI scan, with bigger ticks, and marks the one running now.
 - **Point at a scan to see what it found.** Hover over a scan on the Now page's timeline, or tap it on a phone, for the AI scan and
   the routine's run after it: the market, coins passed, what was scored or placed, and every coin skipped with the reason.

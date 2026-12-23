@@ -308,6 +308,15 @@ To limit it further, edit `--bind 0.0.0.0` in `lab-share-web.service` to this ma
 so only your own Tailscale devices can open it, then `systemctl --user daemon-reload && systemctl --user restart lab-share-web`.
 Stop sharing any time: `systemctl --user disable --now lab-snapshot.timer lab-share-web.service`.
 
+**The market between scans (optional).** Twice an hour this asks Ataria's screener which way the market is heading, about half a
+minute each time, and the Now page shows it as "Right now". It needs a rules routine scheduled, and assumes scans at 5 and 20 past every
+4 hours (0, 4, 8...); it changes nothing and trades nothing.
+```
+cp lab-share/market_now.py ~/lab-share/
+cp lab-share/market-now.service lab-share/market-now.timer ~/.config/systemd/user/
+systemctl --user daemon-reload && systemctl --user enable --now market-now.timer
+```
+
 ---
 
 ## Optional: without systemd (cron)

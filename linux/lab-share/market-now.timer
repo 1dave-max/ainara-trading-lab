@@ -1,0 +1,9 @@
+[Unit]
+Description=Ask for the market direction at 20 and 50 minutes past
+
+[Timer]
+OnCalendar=*-*-* *:20,50:10
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target
