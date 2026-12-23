@@ -6,6 +6,14 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 
 ---
 
+## 23 December 2026 — a scan bar you won't miss
+
+- **The progress bar shows for every scan.** The snapshot was written every 2 minutes and the page checked every minute, so a
+  scan of a minute or two could start and finish unseen. While a scan or the rules routine runs, or is about to, both now
+  happen every 15 seconds. The exchange is asked for nothing extra.
+- **Today's scans** shows the routine's own time under each AI scan, with bigger ticks, and marks the one running now.
+- With lab-share: copy the new `lab_snapshot.py` to `~/lab-share/` as well as the page.
+
 ## 22 December 2026 — a Premium theme
 
 - **Premium,** a fourth theme beside dark, light and Flight deck: a plain dark look with larger text. Green means profit, red

@@ -720,19 +720,22 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
   .hero .sb { margin:20px 0 0; }
   .h-day { margin-top:26px; }
   .h-dayh { display:flex; justify-content:space-between; gap:12px; font-size:12.5px; color:var(--text-dim); } .h-dayh b { color:var(--amber); font:600 13.5px var(--disp); }
-  .h-track { position:relative; height:50px; margin:6px 9px 0; }
+  .h-track { position:relative; height:66px; margin:6px 9px 0; }
   .h-rail { position:absolute; left:-9px; right:-9px; top:13px; height:4px; border-radius:2px; background:color-mix(in oklab, var(--rule-hi) 70%, transparent); overflow:hidden; }
   .h-rail i { display:block; height:100%; border-radius:2px; background:linear-gradient(90deg, transparent, var(--dot)); transform-origin:left; }
   .hd { position:absolute; top:15px; width:12px; height:12px; margin:-6px 0 0 -6px; border-radius:50%; background:var(--pane); border:2px solid var(--dot); box-sizing:border-box; }
   .hd.ai { background:var(--dot); } .hd.ord { background:var(--amber); border-color:var(--amber); box-shadow:0 0 0 3px color-mix(in oklab, var(--amber) 28%, transparent); }
   .hd.bad { border-color:var(--st-crit); background:var(--st-crit); border-radius:2px; rotate:45deg; } .hd.fut { border-color:var(--st-neutral); border-style:dashed; } .hd.fut.next { border-color:var(--amber); border-style:solid; }
   .ht { position:absolute; top:28px; transform:translateX(-50%); font:500 11.5px var(--disp); color:var(--text-dim); white-space:nowrap; font-variant-numeric:tabular-nums; } .ht.next { color:var(--amber); }
+  .ht { text-align:center; } .ht em { display:block; margin-top:2px; font-style:normal; color:color-mix(in oklab, var(--dot) 70%, var(--text)); } .ht em.fut { color:var(--text-dim); opacity:.75; } .ht em.ord { color:var(--amber); font-weight:600; } .ht em.bad { color:var(--st-crit); } .ht em.run { color:var(--amber); }
+  .hd.run { border-color:var(--amber); background:var(--amber); animation:sbp 1.3s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .hd.run { animation:none; } }
   .h-now { position:absolute; top:0; height:30px; width:0; } .h-now::before { content:''; position:absolute; left:-.5px; top:4px; bottom:4px; border-left:1px solid var(--text); opacity:.55; }
   .h-now i { position:absolute; left:-4px; top:11px; width:8px; height:8px; border-radius:50%; background:var(--text); box-shadow:0 0 0 0 color-mix(in oklab, var(--text) 50%, transparent); animation:hnow 2.4s ease-out infinite; }
   .h-now span { position:absolute; left:7px; top:-7px; font-size:11px; color:var(--text); opacity:.8; } .h-now span.flip { left:auto; right:7px; }
   @keyframes hnow { 0% { box-shadow:0 0 0 0 color-mix(in oklab, var(--text) 45%, transparent); } 100% { box-shadow:0 0 0 12px transparent; } }
-  .hdet { position:absolute; top:2px; width:2px; height:8px; margin-left:-1px; border-radius:1px; background:var(--dot); }
-  .hdet.ord { background:var(--amber); width:4px; height:12px; top:0; margin-left:-2px; }
+  .hdet { position:absolute; top:-1px; width:3px; height:12px; margin-left:-1px; border-radius:1px; background:var(--dot); }
+  .hdet.ord, .hdet.run { background:var(--amber); width:5px; height:14px; top:-3px; margin-left:-2px; }
   .hdet.fut { background:var(--st-neutral); opacity:.6; } .hdet.bad { background:var(--st-crit); width:3px; }
   .h-key .hdet { position:static; display:inline-block; margin:0; height:10px; }
   .h-key { display:flex; flex-wrap:wrap; gap:4px 16px; margin-top:2px; font-size:11.5px; color:var(--text-dim); } .h-key span { display:inline-flex; align-items:center; gap:6px; } .h-key .hd { position:static; margin:0; width:9px; height:9px; }
@@ -3209,7 +3212,9 @@ async function loadSys() {
   // while a plan is running, follow it every 15 s instead of every minute
   clearTimeout(SYS.fast);
   const lv = SYS.data && SYS.data.live;
-  if (SYS.data && ((SYS.data.plans || []).some(p => p.live_run) || (lv && lv.ok && ((lv.positions || []).length || (lv.entries || []).length))))
+  // and around the time one is due, so its progress bar isn't missed
+  const near = p => { if (!p.enabled || !p.next_run || (p.kind !== 'trading' && p.kind !== 'deterministic')) return false; const d = new Date(p.next_run) - Date.now(); return d < 9e4 && d > -3 * 6e4; };
+  if (SYS.data && ((SYS.data.plans || []).some(p => p.live_run || near(p)) || (lv && lv.ok && ((lv.positions || []).length || (lv.entries || []).length))))
     SYS.fast = setTimeout(() => { if (!document.hidden) loadSys(); }, 15000);
 }
 function startSys() {
@@ -3922,14 +3927,14 @@ function renderOverview(force) {
       L.ok === false ? 'Failed' : L.started ? 'OK' : '–',
       L.ok === false ? esc(((L.diag || {}).why || 'see machine details').slice(0, 90)) : L.started ? `${esc(hhmm(L.started))}, ${(L.coverage || {}).passed_filter ?? '–'} of ${(L.coverage || {}).universe ?? 60} coins passed` : 'no scan yet'),
   ];
-  const STEPW = { screener: 'screening the coins', workbook_curator: 'updating the watch list', entry_analyst: 'the AI is scoring setups', guardian: 'checking your stops' };
-  const run = plans.find(p => p.live_run && p.kind === 'trading') || plans.find(p => p.live_run);
+  const STEPW = { screener: 'screening the coins', workbook_curator: 'updating the watch list', entry_analyst: 'the AI is scoring setups', guardian: 'checking your stops', entry_planner: 'picking trades by your rules' };
+  const run = plans.find(p => p.live_run && p.kind === 'trading') || plans.find(p => p.live_run && p.kind === 'deterministic') || plans.find(p => p.live_run);
   let runHtml = '';
   if (run) {
-    const nice = x => STEPW[x] || String(x).replace(/_/g, ' ');
+    const nice = x => STEPW[x] || (/^place_order/.test(x) ? 'placing an order' : String(x).replace(/_/g, ' '));
     const R = run.live_run, n = R.done.length + R.skipped.length, tot = Math.max(R.steps_total || 0, n + R.running.length, 1), cur = R.running.length ? n + 1 : n;
     const segs = Array.from({ length: tot }, (_, i) => `<i class="${i < n ? 'done' : i < n + Math.max(1, R.running.length) && R.running.length ? 'run' : ''}"></i>`).join('');
-    runHtml = `<div class="sb"><div class="sb-h"><span class="sb-dot"></span><b>${run.kind === 'trading' ? 'Scan running' : run.kind === 'guardian' ? 'Checking your stops' : 'Running'}</b>
+    runHtml = `<div class="sb"><div class="sb-h"><span class="sb-dot"></span><b>${run.kind === 'trading' ? 'Scan running' : run.kind === 'deterministic' ? 'Your routine is running' : run.kind === 'guardian' ? 'Checking your stops' : 'Running'}</b>
         <span>step ${Math.min(cur, tot)} of ${tot}</span><span class="when">started ${esc(hhmm(R.started))}${R.elapsed_min != null ? `, ${esc(upFor(R.elapsed_min))} so far` : ''}</span></div>
       <div class="sb-segs" role="progressbar" aria-valuemin="0" aria-valuemax="${tot}" aria-valuenow="${n}">${segs}</div>
       ${sbDetail(R)}
@@ -4134,7 +4139,11 @@ function renderOverview(force) {
     const ts = rr.map(r => +new Date(r.at)).sort((a2, b2) => a2 - b2), gaps = ts.slice(1).map((t, i) => t - ts[i]).filter(x => x > 30 * 6e4).sort((a2, b2) => a2 - b2);
     const step = gaps.length ? gaps[gaps.length >> 1] : 4 * 36e5, fut = [];
     if (tp && tp.next_run && schedOk) for (let t = +new Date(tp.next_run), i = 0; t < t0 + DAY && i < 24; t += step, i++) if (t > now) fut.push(t);
-    const nextT = fut[0], word = { ok: 'scan ran, nothing passed', ai: 'the AI scored setups', ord: 'order placed', bad: 'scan failed' };
+    // a scan still in progress has no report yet: show it where it started
+    const live0 = k => { const p = plans.find(q => q.live_run && q.kind === k), t = p ? +new Date(p.live_run.started) : NaN; return isFinite(t) && t >= t0 && t <= now + 6e4 ? t : null; };
+    const runT = live0('trading'), runD = live0('deterministic');
+    if (runT != null && !past.some(x => Math.abs(x.t - runT) < 3 * 6e4)) { past.push({ t: runT, k: 'run', what: '' }); past.sort((a2, b2) => a2.t - b2.t); }
+    const nextT = fut[0], word = { run: 'running now', ok: 'scan ran, nothing passed', ai: 'the AI scored setups', ord: 'order placed', bad: 'scan failed' };
     const kinds = [...new Set(past.map(x => x.k))];
     // your deterministic routine (its own clock, e.g. :20) as small ticks above the rail
     const dp = plans.find(p => p.kind === 'deterministic' && p.enabled);
@@ -4146,14 +4155,18 @@ function renderOverview(force) {
     const dRuns = ((SYS.data && SYS.data.trading) || {}).routine_runs || [];
     for (const x of dTicks) { const r = dRuns.find(r2 => Math.abs(+new Date(r2.at) - x.t) < 15 * 6e4), placed = r ? (r.orders || []).filter(o => o.placed) : [];
       x.rec = !!r;
+      if (!r && runD != null && Math.abs(runD - x.t) < 10 * 6e4) x.k = 'run';
       if (x.k === 'ran' && placed.length) { x.k = 'ord'; x.what = placed.map(o => `${o.coin.toUpperCase()} ${o.side === 'buy' ? 'long' : 'short'}`).join(', '); } }
     const dNext = dp && dp.next_run && +new Date(dp.next_run) > now ? dp.next_run : null;
     const soon = [nextT && tp && tp.next_run ? { t: +new Date(tp.next_run), iso: tp.next_run, w: 'AI scan' } : null,
                   dNext ? { t: +new Date(dNext), iso: dNext, w: 'your routine' } : null].filter(Boolean).sort((a2, b2) => a2.t - b2.t)[0];
     const nextSay = soon ? (/due/.test(inMin(soon.iso)) ? `next: ${soon.w} <b>due now</b>` : `next: ${soon.w} <b>${esc(inMin(soon.iso))}</b>`) : past.length ? 'no more scans today' : '';
-    const dots = past.map((x, i) => `<i class="hd ${x.k}" style="left:${fx(x.t).toFixed(2)}%;--i:${i}" title="${esc(tm(x.t))}, ${word[x.k]}"></i><span class="ht" style="left:${fx(x.t).toFixed(2)}%">${esc(tm(x.t))}</span>`).join('')
-      + fut.map((t, i) => `<i class="hd fut ${i === 0 ? 'next' : ''}" style="left:${fx(t).toFixed(2)}%;--i:${past.length + i}"></i><span class="ht ${i === 0 ? 'next' : ''}" style="left:${fx(t).toFixed(2)}%">${esc(tm(t))}</span>`).join('')
-      + dTicks.map(x => `<i class="hdet ${x.k}" style="left:${fx(x.t).toFixed(2)}%" title="${esc(tm(x.t))}, your routine ${x.k === 'fut' ? 'still to come' : x.k === 'bad' ? 'failed' : x.k === 'ord' ? 'placed ' + esc(x.what) : 'ran'}"></i>`).join('');
+    // the routine's own time under the AI scan it follows
+    const used = new Set(), dUnder = t => { const d = dTicks.find(q => !used.has(q) && q.t > t && q.t - t < 36e5); if (!d) return ''; used.add(d);
+      return `<em class="${d.k}">${esc(tm(d.t))}${d.k === 'ran' ? (d.rec ? ' ✓' : '') : d.k === 'ord' ? ' ✓' : d.k === 'bad' ? ' ✕' : ''}</em>`; };
+    const dots = past.map((x, i) => `<i class="hd ${x.k}" style="left:${fx(x.t).toFixed(2)}%;--i:${i}" title="${esc(tm(x.t))}, ${word[x.k]}"></i><span class="ht" style="left:${fx(x.t).toFixed(2)}%">${esc(tm(x.t))}${dUnder(x.t)}</span>`).join('')
+      + fut.map((t, i) => `<i class="hd fut ${i === 0 ? 'next' : ''}" style="left:${fx(t).toFixed(2)}%;--i:${past.length + i}"></i><span class="ht ${i === 0 ? 'next' : ''}" style="left:${fx(t).toFixed(2)}%">${esc(tm(t))}${dUnder(t)}</span>`).join('')
+      + dTicks.map(x => `<i class="hdet ${x.k}" style="left:${fx(x.t).toFixed(2)}%" title="${esc(tm(x.t))}, your routine ${x.k === 'fut' ? 'still to come' : x.k === 'bad' ? 'failed' : x.k === 'run' ? 'running now' : x.k === 'ord' ? 'placed ' + esc(x.what) : 'ran'}"></i>`).join('');
     const nowPct = fx(now), flip = nowPct > 78;
     const track = `<div class="h-day"><div class="h-dayh"><span>Today's scans</span><span>${nextSay}</span></div>
         <div class="h-track" role="img" aria-label="${past.length} scan${past.length === 1 ? '' : 's'} so far today${nextT ? ', next at ' + esc(tm(nextT)) : ''}">
@@ -6112,9 +6125,9 @@ function pmScans(X) {
   const rt = t => { const d = X.dTicks.find(q => !used.has(q) && q.t >= t && q.t - t < H1); if (d) used.add(d); return d; };
   const slots = all.map(x => Math.floor((x.t - t0) / X.step)), nSlot = Math.round(24 * H1 / X.step), fits = nSlot >= 2 && nSlot <= 8 && new Set(slots).size === slots.length && slots.every(s => s >= 0 && s < nSlot);
   const shown = fits ? all : all.slice(-6);
-  const word = { ok: 'AI: nothing passed', ai: 'AI: scored, no trade', bad: '<span class="bad">AI scan failed</span>', fut: 'Still to come' };
+  const word = { ok: 'AI: nothing passed', ai: 'AI: scored, no trade', bad: '<span class="bad">AI scan failed</span>', fut: 'Still to come', run: '<strong>AI: running now</strong>' };
   const cols = shown.map(x => { const d = rt(x.t);
-    const r = !d || (d.k === 'ran' && !d.rec) ? '' : d.k === 'ord' ? `<strong>Routine: ${esc(d.what)}</strong>` : d.k === 'bad' ? '<span class="bad">Routine failed</span>' : d.k === 'fut' ? (x.k === 'fut' ? '' : `Routine: due ${esc(hhmm(d.t))}`) : 'Routine: no order';
+    const r = !d || (d.k === 'ran' && !d.rec) ? '' : d.k === 'ord' ? `<strong>Routine: ${esc(d.what)}</strong>` : d.k === 'run' ? '<strong>Routine: running now</strong>' : d.k === 'bad' ? '<span class="bad">Routine failed</span>' : d.k === 'fut' ? (x.k === 'fut' ? '' : `Routine: due ${esc(hhmm(d.t))}`) : 'Routine: no order';
     return `<div class="${x.k === 'fut' ? 'fut' : ''}"${fits ? ` style="grid-column:${Math.floor((x.t - t0) / X.step) + 1}"` : ''}><b>${esc(hhmm(x.t))}</b>${x.k === 'ord' ? `<strong>AI: ${esc(x.what || 'placed an order')}</strong>` : `<span>${word[x.k]}</span>`}${r ? `<span>${r}</span>` : ''}</div>`; }).join('');
   return `<section class="pm-sec"><div class="pm-hd"><h2>Today's scans</h2><span>${X.nextSay ? X.nextSay.replace(/^next/, 'Next') : ''}</span></div>${X.run || ''}
     ${fits ? `<div class="pm-rail" aria-hidden="true"><i style="width:${X.nowPct.toFixed(2)}%"></i><s style="left:${X.nowPct.toFixed(2)}%"></s></div>` : ''}<div class="pm-scans" style="--n:${fits ? nSlot : shown.length}">${cols}</div></section>`;

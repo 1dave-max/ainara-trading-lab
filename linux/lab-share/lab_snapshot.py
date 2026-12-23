@@ -4,7 +4,8 @@ lab_share: publish a read-only snapshot of the trading lab for viewer machines.
 
 Runs on the TRADING machine (every 2 minutes from lab-snapshot.timer). It asks the trading lab
 skill for exactly what the lab's status bar shows and writes it, plus the learning journal and the watchlist, to
-~/lab-share/www/ (plus the lab's settings and trade history every 10 minutes). lab-share-web.service
+~/lab-share/www/ (plus the lab's settings and trade history every 10 minutes). While a scan or the
+rules routine runs, or is about to, it rewrites the status every 15 seconds so the lab can show the progress. lab-share-web.service
 serves that folder read-only on the home network: a viewer machine's lab (with sentinel_url in
 lab_share.yaml) shows it, and a copy of the lab page placed in that folder opens in any browser or
 phone at http://<this machine>:8766/.
@@ -15,6 +16,7 @@ import json
 import os
 import shutil
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -30,11 +32,43 @@ def _atomic_write(path: Path, text: str) -> None:
 
 
 def _stale(path: Path, seconds: float) -> bool:
-    import time
     return not path.exists() or time.time() - path.stat().st_mtime > seconds
 
 
+FOLLOW_S, EVERY_S = 100, 15      # stop before the timer's next run, two minutes after this one started
+
+
+def _scan_near(status: dict) -> bool:
+    """A scan or the rules routine is running, or due before the next snapshot would be written."""
+    for p in status.get("plans") or []:
+        if p.get("kind") not in ("trading", "deterministic") or not p.get("enabled"):
+            continue
+        n = p.get("next_in_min")
+        if p.get("live_run") or (isinstance(n, (int, float)) and n <= 2.2):
+            return True
+    return False
+
+
+def _follow(t, status: dict, began: float) -> int:
+    """Rewrite only the status while a scan runs. Prices and positions keep the values just read, so this asks the
+    exchange for nothing extra."""
+    n = 0
+    while _scan_near(status) and time.monotonic() - began < FOLLOW_S:
+        time.sleep(EVERY_S)
+        for name in ("_LIVE_CACHE", "_MKT_CACHE"):
+            c = getattr(t, name, None)
+            if isinstance(c, dict) and c.get("data"):
+                c["t"] = datetime.now().timestamp()
+        status = (getattr(t, "_local_status", None) or t.system_status)()
+        status.pop("mirror", None)
+        snap = {"version": 1, "written_at": datetime.now().astimezone().isoformat(timespec="seconds"), "status": status}
+        _atomic_write(OUT / "snapshot.json", json.dumps(snap, default=str, separators=(",", ":")))
+        n += 1
+    return n
+
+
 def main() -> int:
+    began = time.monotonic()
     sys.path.insert(0, str(AINARA))
     sys.path.insert(0, str(AINARA / "ainara" / "my_skills" / "crypto"))
     os.chdir(AINARA)
@@ -92,6 +126,12 @@ def main() -> int:
         except Exception as e:  # noqa: BLE001
             _atomic_write(OUT / "watch.json", json.dumps({"written_at": stamp, "error": str(e)[:300]}))
     print(f"snapshot written {snap['written_at']} ({(OUT / 'snapshot.json').stat().st_size // 1024} KB)")
+    try:
+        n = _follow(t, status, began)
+        if n:
+            print(f"followed a scan: status rewritten {n} times")
+    except Exception as e:  # noqa: BLE001
+        print(f"following the scan stopped: {str(e)[:120]}")
     return 0
 
 
