@@ -19,11 +19,16 @@ walkthrough of every tab. Only the install method and a couple of platform extra
 ## A quick tour
 
 Every screenshot here is in **presentation mode** (the **[$]** button): cash figures show as a % of the account, so nothing
-discloses a balance. Results are in **R**, multiples of the amount risked.
+discloses a balance (in one, the balance is covered instead). Results are in **R**, multiples of the amount risked.
 
 **Now: is it running and safe?** One sentence on what Ataria is doing, today's scans, and four status lights.
 
 ![Now: headline, today's scans and status lights](./docs/now.png)
+
+**Point at a scan to see what it found.** Hover over any scan on the timeline, or tap it on a phone, for the market, how many
+coins passed, what was scored or placed, and every coin skipped with the reason.
+
+![A scan's card: the AI scan at 08:05 and the routine's run at 08:20, with the reason each coin was skipped](./docs/scan-card.png)
 
 **Market mood** reads the bigger trend from BTC, ETH and the whole market. **Coins on the radar** shows every coin being
 watched, nearer the middle when closer to a trade; tap one to see what is holding it back.
