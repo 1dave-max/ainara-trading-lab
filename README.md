@@ -30,6 +30,9 @@ coins passed, what was scored or placed, and every coin skipped with the reason.
 
 ![A scan's card: the AI scan at 08:05 and the routine's run at 08:20, with the reason each coin was skipped](./docs/scan-card.png)
 
+**Can shorts trade right now?** With a rules routine scheduled, a strip under the headline says whether it can trade shorts and
+longs, from the market its own last scan saw, and when it looks next.
+
 **Market mood** reads the bigger trend from BTC, ETH and the whole market. **Coins on the radar** shows every coin being
 watched, nearer the middle when closer to a trade; tap one to see what is holding it back.
 

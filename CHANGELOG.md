@@ -14,6 +14,8 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 - **Today's scans** shows the routine's own time under each AI scan, with bigger ticks, and marks the one running now.
 - **Point at a scan to see what it found.** Hover over a scan on the Now page's timeline, or tap it on a phone, for the AI scan and
   the routine's run after it: the market, coins passed, what was scored or placed, and every coin skipped with the reason.
+- **Can shorts trade right now?** With a rules routine scheduled, the Now page says whether it can trade shorts and longs, from the
+  market its own last scan saw, and says so when a newer AI scan sees something different.
   Click to keep the card open.
 - **Your 20-past routine:** long reasons in the Why column wrap instead of running over the next columns.
 - With lab-share: copy the new `lab_snapshot.py` to `~/lab-share/` as well as the page.
