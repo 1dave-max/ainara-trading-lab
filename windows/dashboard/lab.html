@@ -1692,6 +1692,17 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
     .rt-id { flex-direction:column; gap:0; } .rt-id em { display:none; } .rt-val small { display:none; } .rt-scale span:not(.z):not(.e) { display:none; } }
   @media (prefers-reduced-motion: reduce) { .rt-span, .rt-lock, .rt-dot { transition:none; } }
 
+  /* what a scan found: a card for the scan you point at */
+  .sc-hit { position:absolute; top:-6px; z-index:2; width:66px; height:68px; margin-left:-27px; padding:0; border:0; border-radius:10px; background:transparent; cursor:pointer; }
+  .sc-hit:hover, .sc-hit[aria-expanded="true"] { background:color-mix(in oklab, var(--text) 8%, transparent); } .sc-hit:focus-visible { outline:2px solid var(--text); outline-offset:1px; }
+  #scan-pop { position:absolute; z-index:30; box-sizing:border-box; width:min(370px, calc(100vw - 24px)); padding:14px 16px; border:1px solid var(--rule-hi); border-radius:12px; background:var(--pane-2); color:var(--text); box-shadow:0 14px 40px rgba(0,0,0,.35); font-size:13.5px; line-height:1.45; }
+  #scan-pop[hidden] { display:none; } #scan-pop section + section { margin-top:12px; padding-top:12px; border-top:1px solid var(--rule); }
+  #scan-pop h4 { display:flex; justify-content:space-between; margin:0 0 4px; font:600 15px var(--disp); } #scan-pop h4 span { font-weight:500; color:var(--text-dim); } #scan-pop h5 { margin:8px 0 4px; font:600 12.5px var(--sans); color:var(--text-dim); }
+  #scan-pop p { margin:0 0 6px; } #scan-pop dl { margin:0; } #scan-pop dl > div { display:grid; grid-template-columns:92px minmax(0,1fr); gap:10px; padding:2px 0; } #scan-pop dt { color:var(--text-dim); } #scan-pop dd { margin:0; }
+  #scan-pop dl.sk > div { grid-template-columns:minmax(0,2fr) minmax(0,3fr); } #scan-pop dl.sk dt { color:var(--text); font-weight:600; } #scan-pop dl.sk dd { color:var(--text-dim); }
+  .pm-scans .pm-sb { all:unset; box-sizing:border-box; display:block; width:100%; margin:-8px 0 0 -10px; padding:8px 10px; border-radius:10px; cursor:pointer; } .pm-scans .pm-sb:hover, .pm-scans .pm-sb[aria-expanded="true"] { background:var(--pane); } .pm-scans .pm-sb:focus-visible { outline:2px solid var(--text); }
+  @media (max-width:640px) { .sc-hit { width:50px; margin-left:-24px; } }
+
   /* ===== PREMIUM theme: flat, quiet and sparse. Fourth theme, dark-based. Green is profit, red is loss or risk, amber only
      asks for attention, everything else is white or grey. The Now page gets its own layout (#pm-now, drawn by pmNow). ===== */
   :root[data-theme="premium"] {
@@ -3901,6 +3912,49 @@ function renderRUnit() {
     + `Using R instead of money means a result from a $400 account and a $40,000 one read the same.`;
   el.classList.remove('hidden');
 }
+// ---- what a scan found: hover, tap or focus a scan on today's timeline
+const SP = { key: null, pin: false, t: 0 };
+function spHtml(s) {
+  const up = a => (a || []).map(x => esc(String(x.coin || x).toUpperCase())).join(', '), li = (k, v) => v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '';
+  const mk = e => e ? ({ RISK_OFF: 'falling', RANGING: 'sideways', RISK_ON: 'rising' }[e] || '') + ` <span class="dim">(${esc(e)})</span>` : '';
+  const a = s.ai, d = s.d, r = s.rt; let ai, rt = '';
+  if (s.k === 'run') ai = '<p>Running now.</p>';
+  else if (!a) ai = '<p>No details recorded.</p>';
+  else if (a.ok === false) ai = `<p class="s-crit">Failed${a.failed_step ? ` at ${esc(String(a.failed_step).replace(/_/g, ' '))}` : ''}${a.why_failed ? `: ${esc(a.why_failed)}` : ''}.</p>`;
+  else { const D = a.decisions || [], act = a.actionable || [], mod = a.moderate || [];
+    const say = D.length ? D.map(x => `<b>${esc(x.coin)}</b>${x.direction ? ' ' + esc(String(x.direction).toLowerCase()) : ''}${x.score ? ` scored ${esc(String(x.score))}` : ''}: ${x.entered ? '<b class="s-good">order placed</b>' : 'no order'}`).join('<br>')
+      : act.length ? `${up(act)} ready, ${a.ai_ran ? 'and the AI passed on it' : 'not scored'}` : 'Nothing was ready to trade, so the AI had nothing to score.';
+    ai = `<p>${say}</p><dl>${li('Market', mk(a.environment))}${li('First filter', a.passed_filter != null ? `${a.passed_filter} of ${a.universe ?? 60} coins passed` : '')}${li('Setting up', up(mod))}${li('Watch list', a.watching ? `${a.watching} coin${a.watching === 1 ? '' : 's'}` : '')}</dl>`; }
+  if (d) {
+    const pl = r ? (r.orders || []).filter(o => o.placed) : [], no = r ? (r.orders || []).filter(o => !o.placed) : [], nm = o => `${esc(o.coin.toUpperCase())} ${o.side === 'buy' ? 'long' : 'short'}`;
+    const g = new Map(); for (const x of (r && r.skipped) || []) { const w = String(x.why || 'no reason recorded'); g.set(w, (g.get(w) || []).concat(String(x.coin).toUpperCase())); }
+    const sk = [...g].sort((x, y) => x[1].length - y[1].length).map(([w, c]) => `<div><dt>${esc(c.join(', '))}</dt><dd>${esc(w)}</dd></div>`).join('');
+    const body = d.k === 'fut' ? `<p>Still to come, at ${esc(hhmm(d.t))}.</p>` : d.k === 'run' ? '<p>Running now.</p>' : d.k === 'bad' ? '<p class="s-crit">The run failed.</p>' : !r ? '<p>No report yet.</p>'
+      : `<p>${pl.length ? `Placed <b class="s-good">${pl.map(nm).join(', ')}</b>` : 'Placed no orders.'}${no.length ? `<br>Not placed: ${no.map(nm).join(', ')}` : ''}</p><dl>${li('Market', mk(r.environment))}</dl>${sk ? `<h5>Skipped, and why</h5><dl class="sk">${sk}</dl>` : ''}`;
+    rt = `<section><h4>Your routine <span>${esc(hhmm(r ? r.at : d.t))}</span></h4>${body}</section>`; }
+  return `<section><h4>AI scan <span>${esc(hhmm(s.t))}</span></h4>${ai}</section>${rt}`;
+}
+function spShow(key, pin) {
+  const s = (OV.scans || {})[key], b = [...document.querySelectorAll(`[data-scan="${key}"]`)].find(x => x.offsetParent); if (!s || !b) return spHide();
+  clearTimeout(SP.t); let el = $('#scan-pop');
+  if (!el) { el = document.createElement('div'); el.id = 'scan-pop'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'What this scan found'); document.body.appendChild(el); }
+  SP.key = key; if (pin !== undefined) SP.pin = pin;
+  const html = spHtml(s); if (el._h !== html) el.innerHTML = el._h = html;
+  el.hidden = false; document.querySelectorAll('[data-scan]').forEach(x => x.setAttribute('aria-expanded', String(x === b)));
+  const r = b.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, vw = document.documentElement.clientWidth;
+  const below = r.bottom + 8 + h <= innerHeight || r.top - 8 - h < 0;
+  el.style.left = `${Math.max(12, Math.min(vw - w - 12, r.left + r.width / 2 - w / 2)) + scrollX}px`; el.style.top = `${(below ? r.bottom + 8 : r.top - 8 - h) + scrollY}px`;
+}
+function spHide() { clearTimeout(SP.t); SP.key = null; SP.pin = false; const el = $('#scan-pop'); if (el) el.hidden = true; document.querySelectorAll('[data-scan][aria-expanded="true"]').forEach(x => x.setAttribute('aria-expanded', 'false')); }
+// a refresh redraws the timeline: keep the card and the keyboard's place
+const spSync = () => { if (SP.foc && document.activeElement === document.body) { const b = [...document.querySelectorAll(`[data-scan="${SP.foc}"]`)].find(x => x.offsetParent); if (b) b.focus({ preventScroll: true }); } if (SP.key) { if (S.tab === 'overview') spShow(SP.key); else spHide(); } };
+document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse' || !e.target.closest) return; const b = e.target.closest('[data-scan]');
+  if (b) { if (!SP.pin) spShow(b.dataset.scan); } else if (e.target.closest('#scan-pop')) clearTimeout(SP.t); else if (SP.key && !SP.pin) { clearTimeout(SP.t); SP.t = setTimeout(spHide, 180); } });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-scan]');
+  if (b) { if (SP.pin && SP.key === b.dataset.scan) spHide(); else spShow(b.dataset.scan, true); } else if (SP.key && !e.target.closest('#scan-pop')) spHide(); });
+document.addEventListener('focusin', e => { const b = e.target.closest && e.target.closest('[data-scan]'); SP.foc = b ? b.dataset.scan : null; if (b && b.matches(':focus-visible') && !SP.pin) spShow(b.dataset.scan); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && SP.key) spHide(); });
+addEventListener('resize', spHide);
 function renderOverview(force) {
   ovFoldWire();
   const st = SYS.data; if (!st || (S.tab !== 'overview' && !force)) return;
@@ -4164,14 +4218,18 @@ function renderOverview(force) {
     // the routine's own time under the AI scan it follows
     const used = new Set(), dUnder = t => { const d = dTicks.find(q => !used.has(q) && q.t > t && q.t - t < 36e5); if (!d) return ''; used.add(d);
       return `<em class="${d.k}">${esc(tm(d.t))}${d.k === 'ran' ? (d.rec ? ' ✓' : '') : d.k === 'ord' ? ' ✓' : d.k === 'bad' ? ' ✕' : ''}</em>`; };
+    // each finished scan with the routine run that followed it, for the card it opens
+    OV.scans = {}; { const ud = new Set(); for (const x of past.slice().sort((a2, b2) => a2.t - b2.t)) { const d = dTicks.find(q => !ud.has(q) && q.t > x.t && q.t - x.t < 36e5) || null; if (d) ud.add(d);
+      OV.scans[x.t] = { t: x.t, k: x.k, ai: rr.find(r => +new Date(r.at) === x.t) || null, d, rt: d ? dRuns.find(r2 => Math.abs(+new Date(r2.at) - d.t) < 15 * 6e4) || null : null }; } }
+    const hits = past.map(x => `<button type="button" class="sc-hit" data-scan="${x.t}" aria-expanded="false" aria-label="Details of the ${esc(tm(x.t))} scan" style="left:${fx(x.t).toFixed(2)}%"></button>`).join('');
     const dots = past.map((x, i) => `<i class="hd ${x.k}" style="left:${fx(x.t).toFixed(2)}%;--i:${i}" title="${esc(tm(x.t))}, ${word[x.k]}"></i><span class="ht" style="left:${fx(x.t).toFixed(2)}%">${esc(tm(x.t))}${dUnder(x.t)}</span>`).join('')
       + fut.map((t, i) => `<i class="hd fut ${i === 0 ? 'next' : ''}" style="left:${fx(t).toFixed(2)}%;--i:${past.length + i}"></i><span class="ht ${i === 0 ? 'next' : ''}" style="left:${fx(t).toFixed(2)}%">${esc(tm(t))}${dUnder(t)}</span>`).join('')
       + dTicks.map(x => `<i class="hdet ${x.k}" style="left:${fx(x.t).toFixed(2)}%" title="${esc(tm(x.t))}, your routine ${x.k === 'fut' ? 'still to come' : x.k === 'bad' ? 'failed' : x.k === 'run' ? 'running now' : x.k === 'ord' ? 'placed ' + esc(x.what) : 'ran'}"></i>`).join('');
     const nowPct = fx(now), flip = nowPct > 78;
     const track = `<div class="h-day"><div class="h-dayh"><span>Today's scans</span><span>${nextSay}</span></div>
-        <div class="h-track" role="img" aria-label="${past.length} scan${past.length === 1 ? '' : 's'} so far today${nextT ? ', next at ' + esc(tm(nextT)) : ''}">
+        <div class="h-track" role="group" aria-label="${past.length} scan${past.length === 1 ? '' : 's'} so far today${nextT ? ', next at ' + esc(tm(nextT)) : ''}">
           <div class="h-rail"><i style="width:${nowPct.toFixed(2)}%"></i></div>${dots}
-          <div class="h-now" style="left:${nowPct.toFixed(2)}%"><i></i><span class="${flip ? 'flip' : ''}">now</span></div></div>
+          <div class="h-now" style="left:${nowPct.toFixed(2)}%"><i></i><span class="${flip ? 'flip' : ''}">now</span></div>${hits}</div>
         ${kinds.length ? `<div class="h-key">${kinds.map(k => `<span><i class="hd ${k}"></i>${word[k]}</span>`).join('')}${fut.length ? '<span><i class="hd fut"></i>still to come</span>' : ''}${dTicks.length ? `<span><i class="hdet"></i>your routine (:${String(dmin).padStart(2, '0')})</span>` : ''}${dTicks.some(x => x.k === 'ord') ? '<span><i class="hdet ord"></i>your routine placed an order</span>' : ''}</div>` : ''}</div>`;
 
     const mir = st.mirror, fresh = mir && mir.written_at ? `updated ${esc(hhmm(mir.written_at))}${mir.stale ? ', may be out of date' : ''}` : '';
@@ -4188,6 +4246,7 @@ function renderOverview(force) {
       cov: L.ok !== false && L.started ? `Last scan ${esc(hhmm(L.started))}: ${(L.coverage || {}).passed_filter ?? '–'} of ${(L.coverage || {}).universe ?? 60} coins passed the first filter.` : '' }; }
   OV.counted = true;
   pmNow();
+  spSync();
 }
 // =====================================================================
 //  BOOT
@@ -6128,7 +6187,7 @@ function pmScans(X) {
   const word = { ok: 'AI: nothing passed', ai: 'AI: scored, no trade', bad: '<span class="bad">AI scan failed</span>', fut: 'Still to come', run: '<strong>AI: running now</strong>' };
   const cols = shown.map(x => { const d = rt(x.t);
     const r = !d || (d.k === 'ran' && !d.rec) ? '' : d.k === 'ord' ? `<strong>Routine: ${esc(d.what)}</strong>` : d.k === 'run' ? '<strong>Routine: running now</strong>' : d.k === 'bad' ? '<span class="bad">Routine failed</span>' : d.k === 'fut' ? (x.k === 'fut' ? '' : `Routine: due ${esc(hhmm(d.t))}`) : 'Routine: no order';
-    return `<div class="${x.k === 'fut' ? 'fut' : ''}"${fits ? ` style="grid-column:${Math.floor((x.t - t0) / X.step) + 1}"` : ''}><b>${esc(hhmm(x.t))}</b>${x.k === 'ord' ? `<strong>AI: ${esc(x.what || 'placed an order')}</strong>` : `<span>${word[x.k]}</span>`}${r ? `<span>${r}</span>` : ''}</div>`; }).join('');
+    return `<div class="${x.k === 'fut' ? 'fut' : ''}"${fits ? ` style="grid-column:${Math.floor((x.t - t0) / X.step) + 1}"` : ''}>${x.k === 'fut' ? '' : `<button type="button" class="pm-sb" data-scan="${x.t}" aria-expanded="false">`}<b>${esc(hhmm(x.t))}</b>${x.k === 'ord' ? `<strong>AI: ${esc(x.what || 'placed an order')}</strong>` : `<span>${word[x.k]}</span>`}${r ? `<span>${r}</span>` : ''}${x.k === 'fut' ? '' : '</button>'}</div>`; }).join('');
   return `<section class="pm-sec"><div class="pm-hd"><h2>Today's scans</h2><span>${X.nextSay ? X.nextSay.replace(/^next/, 'Next') : ''}</span></div>${X.run || ''}
     ${fits ? `<div class="pm-rail" aria-hidden="true"><i style="width:${X.nowPct.toFixed(2)}%"></i><s style="left:${X.nowPct.toFixed(2)}%"></s></div>` : ''}<div class="pm-scans" style="--n:${fits ? nSlot : shown.length}">${cols}</div></section>`;
 }

@@ -12,6 +12,9 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
   scan of a minute or two could start and finish unseen. While a scan or the rules routine runs, or is about to, both now
   happen every 15 seconds. The exchange is asked for nothing extra.
 - **Today's scans** shows the routine's own time under each AI scan, with bigger ticks, and marks the one running now.
+- **Point at a scan to see what it found.** Hover over a scan on the Now page's timeline, or tap it on a phone, for the AI scan and
+  the routine's run after it: the market, coins passed, what was scored or placed, and every coin skipped with the reason.
+  Click to keep the card open.
 - **Your 20-past routine:** long reasons in the Why column wrap instead of running over the next columns.
 - With lab-share: copy the new `lab_snapshot.py` to `~/lab-share/` as well as the page.
 

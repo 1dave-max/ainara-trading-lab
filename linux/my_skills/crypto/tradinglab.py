@@ -6214,7 +6214,7 @@ def guardian_actions(reports: Path, hours: float = 72.0) -> List[Dict[str, Any]]
 
 
 def routine_runs(reports: Path, hours: float = 30.0) -> List[Dict[str, Any]]:
-    """What each run of a deterministic (rules) plan planned and placed, for the timeline."""
+    """What each run of a deterministic (rules) plan planned, placed and skipped, for the timeline."""
     out: List[Dict[str, Any]] = []
     cutoff = datetime.now().astimezone() - timedelta(hours=hours)
     try:
@@ -6244,7 +6244,12 @@ def routine_runs(reports: Path, hours: float = 30.0) -> List[Dict[str, Any]]:
                 body = txt[j: j + 3000] if j >= 0 else ""
                 placed = j >= 0 and '"amount"' in body and '"error"' not in body[:800]
                 orders.append({"coin": coin.group(1).lower(), "side": side.group(1), "placed": placed})
-            _RR_CACHE[f.name] = {"at": at.isoformat(), "orders": orders}
+            i = txt.find('"skipped": [')
+            sk = txt[i: txt.find("]", i) + 1] if i >= 0 else ""
+            env = re.search(r'"classification":\s*"([A-Z_]+)"', txt)
+            _RR_CACHE[f.name] = {"at": at.isoformat(), "orders": orders, "environment": env.group(1) if env else None,
+                                 "skipped": [{"coin": c.lower(), "why": w[:160]} for c, w in
+                                             re.findall(r'"coin":\s*"([^"]+)",\s*"why":\s*"([^"]*)"', sk)][:30]}
         out.append(_RR_CACHE[f.name])
     return sorted(out, key=lambda r: r["at"])
 
