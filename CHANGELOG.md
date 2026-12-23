@@ -12,6 +12,7 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
   scan of a minute or two could start and finish unseen. While a scan or the rules routine runs, or is about to, both now
   happen every 15 seconds. The exchange is asked for nothing extra.
 - **Today's scans** shows the routine's own time under each AI scan, with bigger ticks, and marks the one running now.
+- **Your 20-past routine:** long reasons in the Why column wrap instead of running over the next columns.
 - With lab-share: copy the new `lab_snapshot.py` to `~/lab-share/` as well as the page.
 
 ## 22 December 2026 — a Premium theme
