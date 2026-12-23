@@ -11,6 +11,8 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 - **The progress bar shows for every scan.** The snapshot was written every 2 minutes and the page checked every minute, so a
   scan of a minute or two could start and finish unseen. While a scan or the rules routine runs, or is about to, both now
   happen every 15 seconds. The exchange is asked for nothing extra.
+- **Quick scans no longer slip past the bar.** Around a scan the snapshot follows the scan first and leaves its slower refreshes
+  until afterwards, and it keeps watching through the seconds between a scan being due and being marked as running.
 - **Today's scans** shows the routine's own time under each AI scan, with bigger ticks, and marks the one running now.
 - **Point at a scan to see what it found.** Hover over a scan on the Now page's timeline, or tap it on a phone, for the AI scan and
   the routine's run after it: the market, coins passed, what was scored or placed, and every coin skipped with the reason.

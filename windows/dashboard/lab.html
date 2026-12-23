@@ -3230,7 +3230,7 @@ async function loadSys() {
   clearTimeout(SYS.fast);
   const lv = SYS.data && SYS.data.live;
   // and around the time one is due, so its progress bar isn't missed
-  const near = p => { if (!p.enabled || !p.next_run || (p.kind !== 'trading' && p.kind !== 'deterministic')) return false; const d = new Date(p.next_run) - Date.now(); return d < 9e4 && d > -3 * 6e4; };
+  const near = p => { if (!p.enabled || !p.next_run || (p.kind !== 'trading' && p.kind !== 'deterministic')) return false; const d = new Date(p.next_run) - Date.now(); return (d < 9e4 && d > -3 * 6e4) || (p.interval_min > 5 && p.interval_min * 6e4 - d < 3 * 6e4); };   // or was due just now: the next run already reads hours away
   if (SYS.data && ((SYS.data.plans || []).some(p => p.live_run || near(p)) || (lv && lv.ok && ((lv.positions || []).length || (lv.entries || []).length))))
     SYS.fast = setTimeout(() => { if (!document.hidden) loadSys(); }, 15000);
 }

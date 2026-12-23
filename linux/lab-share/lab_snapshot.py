@@ -38,13 +38,14 @@ def _stale(path: Path, seconds: float) -> bool:
 FOLLOW_S, EVERY_S = 100, 15      # stop before the timer's next run, two minutes after this one started
 
 
-def _scan_near(status: dict) -> bool:
-    """A scan or the rules routine is running, or due before the next snapshot would be written."""
+def _scan_near(status: dict, soon: float = 2.2) -> bool:
+    """A scan or the rules routine is running, due before the next snapshot would be written, or was due just now: for a
+    few seconds the next run already reads hours away while this one isn't marked as running yet."""
     for p in status.get("plans") or []:
         if p.get("kind") not in ("trading", "deterministic") or not p.get("enabled"):
             continue
-        n = p.get("next_in_min")
-        if p.get("live_run") or (isinstance(n, (int, float)) and n <= 2.2):
+        n, every = p.get("next_in_min"), p.get("interval_min")
+        if p.get("live_run") or (isinstance(n, (int, float)) and (n <= soon or (every and every - n < 1.5))):
             return True
     return False
 
@@ -86,14 +87,16 @@ def main() -> int:
             tmp = OUT / "trade_journal.json.part"
             shutil.copyfile(src, tmp)
             tmp.replace(OUT / "trade_journal.json")
-    # settings and trade history change slowly: refresh them every 10 minutes (for the phone / browser view)
+    # settings and trade history change slowly: refresh them every 10 minutes (for the phone / browser view). Reading them
+    # can take a minute or two, so around a scan they wait (up to half an hour) and the scan is followed instead
+    wait = 1800 if _scan_near(status, 5) else 0
     stamp = datetime.now().astimezone().isoformat(timespec="seconds")
-    if _stale(OUT / "lab.json", 600):
+    if _stale(OUT / "lab.json", wait or 600):
         try:
             _atomic_write(OUT / "lab.json", json.dumps({"written_at": stamp, "lab": t.build_lab_data(True)}, default=str))
         except Exception as e:  # noqa: BLE001
             _atomic_write(OUT / "lab.json", json.dumps({"written_at": stamp, "error": str(e)[:300]}))
-    if _stale(OUT / "history.json", 600):
+    if _stale(OUT / "history.json", wait or 600):
         try:
             h = t.fetch_trade_history(t._cfg_get("apis.cryptoexchanges.hyperliquid.wallet_address"), None)
             body = {"written_at": stamp, "history": h} if h.get("ok") else {"written_at": stamp, "error": h.get("error")}
@@ -105,7 +108,7 @@ def main() -> int:
         except Exception as e:  # noqa: BLE001
             body = {"written_at": stamp, "error": str(e)[:300]}
         _atomic_write(OUT / "history.json", json.dumps(body, default=str))
-    if hasattr(t, "learning_data") and _stale(OUT / "learning.json", 600):
+    if hasattr(t, "learning_data") and _stale(OUT / "learning.json", wait or 600):
         try:  # the learning journal: AI decisions with context, outcomes, scorecards, settings log
             if hasattr(t, "update_shadow"):
                 try:  # follow each decision's plan through later prices (public candles, a few calls)
@@ -115,7 +118,7 @@ def main() -> int:
             _atomic_write(OUT / "learning.json", json.dumps({"written_at": stamp, "data": t.learning_data()}, default=str))
         except Exception as e:  # noqa: BLE001
             _atomic_write(OUT / "learning.json", json.dumps({"written_at": stamp, "error": str(e)[:300]}))
-    if hasattr(t, "paper_data") and _stale(OUT / "watch.json", 300):
+    if hasattr(t, "paper_data") and _stale(OUT / "watch.json", wait or 300):
         try:  # the Watchlist tab: hypothetical positions for coins scoring 10+ that the AI is not planning
             if hasattr(t, "paper_update"):
                 try:  # open new ones from the latest scans and follow the open ones (public candles, a few calls)
