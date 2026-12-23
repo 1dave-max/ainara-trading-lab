@@ -1692,6 +1692,11 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
     .rt-id { flex-direction:column; gap:0; } .rt-id em { display:none; } .rt-val small { display:none; } .rt-scale span:not(.z):not(.e) { display:none; } }
   @media (prefers-reduced-motion: reduce) { .rt-span, .rt-lock, .rt-dot { transition:none; } }
 
+  /* the market label from a coin's scan */
+  .mk { display:inline-block; font:600 11px/1.5 var(--disp); letter-spacing:.02em; padding:1px 7px; border-radius:5px; color:var(--text); background:color-mix(in oklab, var(--text) 9%, transparent); white-space:nowrap; vertical-align:middle; } .mk i { font-style:normal; font-weight:400; color:var(--text-dim); }
+  .wl-rmeta .mk { font-size:11px; color:var(--text); align-self:flex-start; margin:3px 0; } .mk-key { margin:12px 0 0; font-size:13.5px; } .mk-key summary { cursor:pointer; color:var(--text-dim); width:fit-content; padding:4px 0; } .mk-key table { border-collapse:collapse; margin:8px 0 6px; width:100%; max-width:620px; } .mk-key :is(th, td) { text-align:left; padding:6px 12px 6px 0; border-bottom:1px solid var(--rule); font-weight:400; vertical-align:top; } .mk-key thead th { color:var(--text-dim); font-size:12.5px; } .mk-key tbody th { font-weight:600; font-size:12.5px; } .mk-key p { margin:6px 0 16px; color:var(--text-dim); max-width:66ch; }
+  .rd-mk { margin:0 0 14px; font-size:13.5px; line-height:1.55; color:var(--text-dim); } @media (min-width:641px) { .rt-id { flex-wrap:wrap; } .rt-grid { grid-template-columns:152px minmax(0,1fr) 118px; } } .rt-id .mk { margin-top:1px; font-size:10px; padding:0 5px; } @media (max-width:640px) { .rt-id .mk { display:none; } }
+  [data-theme="premium"] #pm-now .mk-key { margin:-30px 0 44px; font-size:15px; }
   /* which side the :20 routine can trade now */
   .gate { display:grid; gap:1px; margin:22px 0 0; border:1px solid var(--rule); border-radius:12px; overflow:hidden; background:var(--rule); }
   .gt { display:grid; grid-template-columns:96px 124px minmax(0,1fr); gap:4px 16px; align-items:baseline; padding:12px 16px; background:color-mix(in oklab, var(--pane) 88%, var(--bg)); font-size:14.5px; line-height:1.45; }
@@ -3025,7 +3030,7 @@ function renderLive() {
     const meta = [p.r_mult != null ? `${p.r_mult >= 0 ? '+' : '−'}${fmt(Math.abs(p.r_mult), 2)}R` : '', p.pct != null ? `${p.pct >= 0 ? '+' : '−'}${fmt(Math.abs(p.pct), 1)}%` : '', p.lev ? `${esc(String(p.lev))}x` : ''].filter(Boolean);
     return `<div class="ltx-card ${!p.stop ? 'lose' : due ? 'due' : won ? 'win' : 'lose'}${stale ? ' old' : ''}">
       <div class="ltx-in">
-        <div class="ltx-meta"><span><b class="ltx-state ${stateC}" title="${stateT}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 4.5 5.5v5.7c0 4.600 3.200 8.600 7.500 10.300 4.300-1.700 7.500-5.700 7.500-10.300V5.500L12 2.500Z"/>${stateC === 'ok' ? '<path d="m8.600 12.200 2.600 2.600 4.400-5" class="tick"/>' : ''}</svg>${stateW}</b>open ${esc(held)}</span><span>${meta.map(x => `<i>${x}</i>`).join('')}</span></div>
+        <div class="ltx-meta"><span><b class="ltx-state ${stateC}" title="${stateT}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 4.5 5.5v5.7c0 4.600 3.200 8.600 7.500 10.300 4.300-1.700 7.500-5.700 7.500-10.300V5.500L12 2.500Z"/>${stateC === 'ok' ? '<path d="m8.600 12.200 2.600 2.600 4.400-5" class="tick"/>' : ''}</svg>${stateW}</b>open ${esc(held)} ${mkTag(mkTrade(p), 'The market when this trade opened')}</span><span>${meta.map(x => `<i>${x}</i>`).join('')}</span></div>
         <h2 class="ltx-say">${say}</h2>
         <p class="ltx-why">${sub}</p>
         ${liveTrack(p, Math.max(280, (box.clientWidth || 360) - 2 * pad - 2), idx, prev)}
@@ -3922,7 +3927,7 @@ function renderRUnit() {
 const SP = { key: null, pin: false, t: 0 };
 function spHtml(s) {
   const up = a => (a || []).map(x => esc(String(x.coin || x).toUpperCase())).join(', '), li = (k, v) => v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '';
-  const mk = e => e ? ({ RISK_OFF: 'falling', RANGING: 'sideways', RISK_ON: 'rising' }[e] || '') + ` <span class="dim">(${esc(e)})</span>` : '';
+  const mk = e => e ? (MKW[e] || '') + ` <span class="dim">(${esc(e)})</span>` : '';
   const a = s.ai, d = s.d, r = s.rt; let ai, rt = '';
   if (s.k === 'run') ai = '<p>Running now.</p>';
   else if (!a) ai = '<p>No details recorded.</p>';
@@ -3961,11 +3966,32 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 document.addEventListener('focusin', e => { const b = e.target.closest && e.target.closest('[data-scan]'); SP.foc = b ? b.dataset.scan : null; if (b && b.matches(':focus-visible') && !SP.pin) spShow(b.dataset.scan); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && SP.key) spHide(); });
 addEventListener('resize', spHide);
+// ---- the market label (RISK_OFF, RANGING...) a scan gave the whole market, shown with each coin from that scan
+const MKW = { RISK_OFF: 'falling', RANGING: 'sideways', STALLING: 'losing steam', RISK_ON: 'rising' };
+const mkDet = () => (((SYS || {}).data || {}).plans || []).some(p => p.kind === 'deterministic' && p.enabled);
+const mkTag = (e, lead) => !e ? '' : `<span class="mk" title="${lead || 'The market at this coin’s scan'}: ${esc(MKW[e] || String(e).replace(/_/g, ' ').toLowerCase())}">${esc(e)}${MKW[e] ? ` <i>${MKW[e]}</i>` : ''}</span>`;
+let MK_OPEN = false;
+document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('mk-key')) MK_OPEN = e.target.open; }, true);
+function mkKey() {
+  const det = mkDet(), rows = [['RISK_OFF', 'Falling', 'can trade'], ['RANGING', 'Sideways', 'on hold'], ['STALLING', 'A move losing steam', 'on hold'], ['RISK_ON', 'Rising', 'on hold']];
+  return `<details class="mk-key"${MK_OPEN ? ' open' : ''}><summary>What the market labels mean</summary><table><thead><tr><th scope="col">Label</th><th scope="col">Market</th>${det ? '<th scope="col">20-past shorts</th><th scope="col">20-past longs</th>' : ''}</tr></thead>
+    <tbody>${rows.map(([k, w, sh]) => `<tr><th scope="row">${k}</th><td>${w}</td>${det ? `<td>${sh}</td><td>at interest 11+</td>` : ''}</tr>`).join('')}</tbody></table>
+    <p>Every scan gives the whole market one label. The tag beside a coin is the label at the moment of its scan, and it stays as it was then.</p></details>`;
+}
+// the label when a live trade opened: from the routine order that placed it, else the last scan before it opened
+function mkTrade(p) {
+  const t = +p.opened_ms, T = ((SYS.data || {}).trading) || {}, coin = String(p.coin || '').toLowerCase(), side = String(p.side || '').toUpperCase(); if (!t) return null;
+  const near = (x, back) => x <= t + 3e5 && t - x < back;
+  const h = (((W || {}).data || {}).r20_history || []).find(h => h.qual === 'traded' && String(h.coin).toLowerCase() === coin && h.dir === side && h.env && near(h.t0, 27e5)); if (h) return h.env;
+  const R = (T.routine_runs || []).filter(x => x.environment), o = R.find(x => near(+new Date(x.at), 27e5) && (x.orders || []).some(q => String(q.coin).toLowerCase() === coin)); if (o) return o.environment;
+  const l = R.concat((T.recent_runs || []).filter(x => x.environment)).filter(x => near(+new Date(x.at), 18e6)).sort((a, b) => new Date(b.at) - new Date(a.at))[0];
+  return l ? l.environment : null;
+}
 // ---- can your :20 routine trade each side right now? From its own last scan, since only that one counts.
 function gateHtml(plans, trading, breaker, running) {
   const dp = plans.find(p => p.kind === 'deterministic' && p.enabled); if (!dp) return '';
   const last = a => a.filter(r => r && r.environment && isFinite(+new Date(r.at))).sort((x, y) => new Date(y.at) - new Date(x.at))[0] || null;
-  const run = last(trading.routine_runs || []), ai = last((trading.recent_runs || []).filter(r => r.ok !== false)), W = { RISK_OFF: 'falling', RANGING: 'sideways', RISK_ON: 'rising' };
+  const run = last(trading.routine_runs || []), ai = last((trading.recent_runs || []).filter(r => r.ok !== false)), W = MKW;
   const lab = e => `${W[e] ? W[e] + ' ' : ''}(${esc(e)})`, tm = t => esc(hhmm(t)), nx = dp.next_run && +new Date(dp.next_run) > Date.now() - 6e5 ? tm(dp.next_run) : null;
   const old = run && Date.now() - new Date(run.at) > 20 * 36e5, day = run && new Date(run.at).toDateString() !== new Date().toDateString() ? 'last ' : '';
   const row = (side, st, word, txt) => `<div class="gt gt-${st}"><span class="gt-s">${side === 'long' ? '▲ Longs' : '▼ Shorts'}</span><b>${word}</b><span class="gt-t">${txt}</span></div>`;
@@ -3978,7 +4004,15 @@ function gateHtml(plans, trading, breaker, running) {
     sh = on ? row('short', 'ok', 'Can trade', `Your ${day}${tm(run.at)} scan called the market ${lab(run.environment)}. A coin still has to pass the other rules.${hint}`)
       : row('short', 'no', 'On hold', `Your ${day}${tm(run.at)} scan called the market ${lab(run.environment)}, and shorts need RISK_OFF.${hint}`); }
   const lo = stop ? row('long', 'no', 'Blocked', stop) : row('long', 'ok', 'Can trade', 'In any market, at interest 11 or more.');
-  return `<div class="gate" role="group" aria-label="What your 20-past routine can trade now">${sh}${lo}</div>`;
+  return `<div class="gate" role="group" aria-label="What your 20-past routine can trade now">${sh}${lo}</div>${mkKey()}`;
+}
+// the radar's coin: the market at its scan, and what that means for the 20-past routine
+function mkCoin(c, plans, trading, env) {
+  const run = (trading.routine_runs || []).filter(x => x.environment && Date.now() - new Date(x.at) < 72e6).sort((a, b) => new Date(b.at) - new Date(a.at))[0], det = plans.some(p => p.kind === 'deterministic' && p.enabled);
+  const iv = typeof c.interest === 'number' && c.interest > 0 ? c.interest : null;
+  const say = !det || !c.dirx ? '' : c.dirx === 'SHORT' ? (run ? (run.environment === 'RISK_OFF' ? `Your 20-past shorts can trade: the ${esc(hhmm(run.at))} scan said RISK_OFF.` : `Your 20-past shorts are on hold: the ${esc(hhmm(run.at))} scan said ${esc(run.environment)}.`) : '')
+    : iv != null && iv < 11 ? `Your 20-past longs need interest 11 or more, and this has ${fmt(iv, 1)}.` : '';
+  return env || say ? `<p class="rd-mk">${env ? mkTag(env) + ' ' : ''}${say}</p>` : '';
 }
 function renderOverview(force) {
   ovFoldWire();
@@ -4025,7 +4059,7 @@ function renderOverview(force) {
   const top = coins.filter(c => c.tier !== 'actionable').sort((a, b) => b.k - a.k).slice(0, 3);
   if (!OV.sel || !coins.some(c => c.coin === OV.sel)) OV.sel = (act[0] || top[0] || coins[0] || {}).coin || null;
   { const narrow = innerWidth <= 640, cx = 200, cy = 198, R = 172, T = narrow ? 0.56 : 0.42, core = 30, rad = Math.PI / 180, fz = narrow ? 1.5 : 1;   // a phone gets a steeper table and bigger tickers
-    $('#ov-next').textContent = L.started ? `from the scan at ${hhmm(G.started || L.started)}` : '';
+    $('#ov-next').innerHTML = L.started ? `from the scan at ${esc(hhmm(G.started || L.started))}${G.environment || L.environment ? ' ' + mkTag(G.environment || L.environment, 'The market at this scan') : ''}` : '';
     // angles: 0 is right, 90 is the front, 180 is left, 270 is the back
     const spin = rdSpinOn(), grp = { SHORT: [], LONG: [], none: [] };
     coins.forEach(c => grp[c.dirx === 'SHORT' ? 'SHORT' : c.dirx === 'LONG' ? 'LONG' : 'none'].push(c));
@@ -4118,6 +4152,7 @@ function renderOverview(force) {
     if (inv.length >= 95 && !/[.)]$/.test(inv)) { const i = inv.lastIndexOf(' or '); if (i > 30) inv = inv.slice(0, i); }
     $('#ov-coin').innerHTML = `<div class="ov-coin-h"><b>${esc(c.coin.toUpperCase())}</b>${c.dirx ? `<span class="ov-side-pill ${c.dirx}">${c.dirx.toLowerCase()}</span>` : ''}
       <span class="dim small">${esc(tier)}${typeof c.interest === 'number' && c.interest > 0 ? `, interest <span class="num">${fmt(c.interest, 1)}</span>` : ''}</span></div>
+      ${mkCoin(c, plans, TR, G.environment || L.environment)}
       <div class="rd-prox"><span>${c.tier === 'actionable' ? 'Passed every check' : 'How close to a trade'}</span><b class="num">${c.tier === 'actionable' ? 'ready' : Math.round(c.k * 100) + '%'}</b><div><i style="width:${Math.round(c.k * 100)}%"></i></div></div>
       <ul class="ov-checks">${list}</ul>
       ${c.why || c.reason ? `<div class="ov-say">Screener: ${esc(c.why || c.reason)}</div>` : ''}
@@ -4268,7 +4303,7 @@ function renderOverview(force) {
       ${gate}${runHtml}${track}
       <div class="h-stats">${stats.join('')}</div></div>`;
     if (eq != null && !PRIV) ovCount($('#ov-eq'), eq, v => '$' + fmt(v, 2));
-    OV.pm = { h1, sub, tone, gate, past, fut, dTicks, step, nextSay, nowPct, run: runHtml, act, top, chop,
+    OV.pm = { h1, sub, tone, gate, env: G.environment || L.environment || null, past, fut, dTicks, step, nextSay, nowPct, run: runHtml, act, top, chop,
       cov: L.ok !== false && L.started ? `Last scan ${esc(hhmm(L.started))}: ${(L.coverage || {}).passed_filter ?? '–'} of ${(L.coverage || {}).universe ?? 60} coins passed the first filter.` : '' }; }
   OV.counted = true;
   pmNow();
@@ -4641,7 +4676,7 @@ function wcTicket(d) {
   const isNew = !(W.seenSet || new Set()).has(wlKey(d));
   return `<div class="wl-card wl-ticket ${long ? 'long' : 'short'}${isNew ? ' is-new' : ''}">
     <div class="wl-head"><div class="wl-id"><b>${esc(d.coin)}</b><span class="wl-chip ${long ? 'long' : 'short'}">${long ? 'Long' : 'Short'}</span>${isNew ? '<span class="wl-chip new">New</span>' : ''}</div>
-      <span class="wl-meta">interest ${fmt(d.interest, 1)}, scanned ${esc(lnWhen(d.at))}</span></div>
+      <span class="wl-meta">interest ${fmt(d.interest, 1)}, scanned ${esc(lnWhen(d.at))} ${mkTag(d.env)}</span></div>
     <p class="wl-why">Not trading yet: ${(d.blocked_by || []).map(esc).join(', ') || 'no reason recorded'}</p>
     ${wlTrack(d, 'live')}
     <div class="wc-panel">
@@ -4837,7 +4872,7 @@ function wlRun(d) {
   return `<div class="wl-card wl-run ${long ? 'long' : 'short'}">
     <div class="wl-head"><div class="wl-id"><i class="wl-live"></i><b>${esc(d.coin)}</b><span class="wl-chip ${long ? 'long' : 'short'}">${long ? 'Long' : 'Short'}</span></div>
       <div class="wl-pnl"><b class="${wCls(lx.v)}">${wUsd(lx.v)}</b><span>so far${wlLs(d) ? ', with the ladder' : ''}</span></div></div>
-    <p class="wl-why">Interest ${fmt(d.interest, 1)}, scanned ${esc(lnWhen(d.at))}. Held back by: ${(d.blocked_by || []).map(esc).join(', ') || 'nothing recorded'}.</p>
+    <p class="wl-why">Interest ${fmt(d.interest, 1)}, scanned ${esc(lnWhen(d.at))} ${mkTag(d.env)}. Held back by: ${(d.blocked_by || []).map(esc).join(', ') || 'nothing recorded'}.</p>
     ${wlGuard(d)}
     ${wlTrack(d, 'live')}
     <div class="wl-pair">${wlLs(d) ? wlChipRes(lx0) : ''}${wlChipRes(fx, true)}</div>
@@ -4878,7 +4913,7 @@ function wlDone(d) {
   const long = d.dir === 'LONG', k = wlKey(d), open = W.open.has(k), fx = wlRes(d, 'fixed'), lx = wlRes(d, 'ladder');
   return `<div class="wl-item"><button class="wl-row" data-k="${esc(k)}" aria-expanded="${open}" aria-controls="wl-d-${esc(k)}" onclick="wlToggle(this)">
       <span class="wl-id"><b>${esc(d.coin)}</b><span class="wl-chip ${long ? 'long' : 'short'}">${long ? 'Long' : 'Short'}</span></span>
-      <span class="wl-mid"><span class="wl-rmeta"><span>${esc(lnWhen(d.at))}${d.past ? ', past scan' : ''}</span><span>interest ${fmt(d.interest, 1)}${(d.blocked_by || []).length ? ' · ' + (d.blocked_by || []).map(esc).join(', ') : ''}</span></span>${wlProt(d)}</span>
+      <span class="wl-mid"><span class="wl-rmeta"><span>${esc(lnWhen(d.at))}${d.past ? ', past scan' : ''}</span>${mkTag(d.env)}<span>interest ${fmt(d.interest, 1)}${(d.blocked_by || []).length ? ' · ' + (d.blocked_by || []).map(esc).join(', ') : ''}</span></span>${wlProt(d)}</span>
       ${wlLs(d) && !wlSame(lx, fx) ? wlChipRes(lx) + wlChipRes(fx, true) : wlChipRes(wlLs(d) ? Object.assign({}, lx, { name: 'Ladder and fixed rule' }) : fx) + '<span></span>'}
       <svg class="wl-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>
     </button>
@@ -5050,7 +5085,8 @@ const WH_COLS = [
   { k: 't0', label: 'Scanned', get: h => h.t0, show: h => esc(lnWhen(h.at)), csv: h => h.at, key: true },
   { k: 'interest', label: 'Interest', get: h => h.interest, dp: 1, key: true },
   { k: 'chg24', label: '24h %', get: whM('chg24'), dp: 1, sign: true, key: true },
-  { k: 'mood', label: 'Market', get: h => { const w = ovWord((h.mr || {}).bias); return w === '–' ? null : w; }, txt: true, key: true },
+  { k: 'env', label: 'Market label', get: h => h.env || null, show: h => mkTag(h.env) || '<span class="dim">–</span>', txt: true, key: true },
+  { k: 'mood', label: 'Market mood', get: h => { const w = ovWord((h.mr || {}).bias); return w === '–' ? null : w; }, txt: true, key: true },
   { k: 'bias', label: '4h bias', get: h => (h.m || {}).bias ? `${h.m.bias}${h.m.bias_conf !== undefined ? ' ' + Math.round(h.m.bias_conf) + '%' : ''}` : null, txt: true, key: true },
   { k: 'lr', label: 'Result (R)', get: whR, show: h => { const v = whR(h); return v === null || v === undefined ? '<span class="dim">running</span>' : `<b class="${wCls(v)}">${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}</b>`; }, dp: 2, key: true },
   { k: 'fr', label: 'Fixed 2R (R)', get: whF, show: h => { const v = whF(h); return v === null || v === undefined ? '<span class="dim">running</span>' : `<span class="${wCls(v)}">${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}</span>`; }, dp: 2, key: true },
@@ -5158,11 +5194,12 @@ function r20Html() {
     ${(() => { const g = (W.data || {}).r20_progress; return g && g.total && g.read < g.total ? `<p class="wl-small wl-recalc" role="status">Still reading your routine's earlier runs: ${g.read} of ${g.total} done, oldest first, a few each refresh. Rows and totals fill in as it goes.</p>` : ''; })()}
     <div class="wh-sum"><b>${H.length}</b> coins followed from your routine's own scans at 20 past, each judged on its side's live rule (shorts: fixed 2R target, stop to entry at +1R; longs: the ladder).
       <ul class="r2-parts">${part('traded')}${part('qualified')}${part('no')}</ul>${whPump(H.filter(h => h.qual === 'traded'))}</div>
-    <div class="wh-scroll" tabindex="0" role="region" aria-label="Every coin your 20-past routine looked at"><table class="wh-t"><thead><tr>${['Coin', 'Side', 'Run', 'Interest', '24h %', 'Traded', 'Why', 'Result (R)', 'Closed at', 'Best (R)', 'Worst (R)'].map((l, i) => `<th scope="col" class="r2h${[0, 1, 5, 6, 8].includes(i) ? ' t' : ''}">${l}</th>`).join('')}</tr></thead>
-      <tbody>${shown.map(h => `<tr class="${h.qual === 'traded' ? 'r2-row-tr' : ''}"><th scope="row">${esc(h.coin)}</th><td class="t">${h.dir === 'LONG' ? 'long' : 'short'}</td><td>${esc(lnWhen(h.at))}</td>
+    ${mkKey()}
+    <div class="wh-scroll" tabindex="0" role="region" aria-label="Every coin your 20-past routine looked at"><table class="wh-t"><thead><tr>${['Coin', 'Side', 'Run', 'Market', 'Interest', '24h %', 'Traded', 'Why', 'Result (R)', 'Closed at', 'Best (R)', 'Worst (R)'].map((l, i) => `<th scope="col" class="r2h${[0, 1, 3, 6, 7, 9].includes(i) ? ' t' : ''}">${l}</th>`).join('')}</tr></thead>
+      <tbody>${shown.map(h => `<tr class="${h.qual === 'traded' ? 'r2-row-tr' : ''}"><th scope="row">${esc(h.coin)}</th><td class="t">${h.dir === 'LONG' ? 'long' : 'short'}</td><td>${esc(lnWhen(h.at))}</td><td class="t">${mkTag(h.env, 'The market at this run') || '<span class="dim">–</span>'}</td>
         <td>${num(h.interest, 1)}</td><td>${num((h.m || {}).chg24, 1, true)}</td><td class="t">${r2Badge(h.qual)}</td><td class="t r2-why">${esc(h.why || '')}</td>
         <td>${cell(r2R(h))}</td><td class="t">${esc(whEnd(h))}</td><td>${num(h.mfe, 1, true)}</td><td>${has2(h.mae) ? num(-Math.abs(h.mae), 1, true) : '<span class="dim">–</span>'}</td></tr>`).join('')
-        || `<tr><td class="t" colspan="11">No coin matches these filters.</td></tr>`}</tbody></table></div>
+        || `<tr><td class="t" colspan="12">No coin matches these filters.</td></tr>`}</tbody></table></div>
     ${rows.length > R2.shown ? `<button type="button" class="wl-more solo" id="r2-more">Show ${Math.min(50, rows.length - R2.shown)} more</button>` : ''}
     ${nfTxt ? `<p class="r2-nf">Also looked at but not followed, with no direction or no interest score: ${nfTxt}.</p>` : ''}
     <p class="wl-small">Every coin your 20-past routine looked at, from its own scan, entered at the next 15-minute open like the 5-past test on Skipped coins, one position per coin and side at a time. <b>Traded</b>: placed live (with the routine's own stop and target). <b>Qualified, not placed</b>: passed every rule but the account stopped it (already open, no free slot, or the order failed). <b>Didn't qualify</b>: a rule turned it away (a long under interest 11, a short that had pumped more than 20%, or outside a risk-off market). The 5-past table on Skipped coins stays the test; this is your live routine. Pretend positions, real prices: a record, not advice.</p></div>`;
@@ -5195,13 +5232,14 @@ function wlHist() {
       ${seg('res', [['all', 'Any result'], ['win', 'Profit'], ['loss', 'Loss'], ['run', 'Running']])}
       ${seg('group', [['off', 'Every row'], ['scan', 'By scan']])}
       <label class="wh-sel"><span>Coin</span><select id="wh-coin"><option value="">All coins</option>${coins.map(c => `<option${WH.coin === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
-      <label class="wh-sel"><span>Market</span><select id="wh-mood"><option value="">Any mood</option>${['strongly bearish', 'bearish', 'neutral', 'bullish', 'strongly bullish'].map(w => { const n = H.filter(h => ovWord((h.mr || {}).bias) === w).length; return n ? `<option value="${w}"${WH.mood === w ? ' selected' : ''}>${w[0].toUpperCase() + w.slice(1)} (${n})</option>` : ''; }).join('')}</select></label>
+      <label class="wh-sel"><span>Market mood</span><select id="wh-mood"><option value="">Any mood</option>${['strongly bearish', 'bearish', 'neutral', 'bullish', 'strongly bullish'].map(w => { const n = H.filter(h => ovWord((h.mr || {}).bias) === w).length; return n ? `<option value="${w}"${WH.mood === w ? ' selected' : ''}>${w[0].toUpperCase() + w.slice(1)} (${n})</option>` : ''; }).join('')}</select></label>
       <label class="wh-sel"><span>Coin's 4h trend</span><select id="wh-cbias"><option value="">Any trend</option>${['bearish', 'neutral', 'bullish'].map(w => { const n = H.filter(h => ((h.m || {}).bias || '') === w).length; return n ? `<option value="${w}"${WH.cbias === w ? ' selected' : ''}>${w[0].toUpperCase() + w.slice(1)} (${n})</option>` : ''; }).join('')}</select></label>
       <button type="button" class="wl-more wh-dl" id="wh-cols" aria-pressed="${WH_ALL}">${WH_ALL ? 'Fewer columns' : 'Show all measurements'}</button>
       <button type="button" class="wl-more wh-dl" id="wh-dl"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v6.5M3 5.5 6 8.5l3-3M2 10.5h8"/></svg>Download CSV</button>
     </div>
     <p class="wh-note" id="wh-note" role="status">${esc(WH.note || '')}</p>
     <p class="wh-sum" aria-live="polite"><b>${rows.length}</b>${rows.length === H.length ? what : ` of ${H.length}${what} match these filters`}${fin.length ? `. ${fin.length} finished: average <b class="${wCls(avg)}">${sg(avg)}</b>, total <b class="${wCls(sum)}">${sg(sum)}</b>, ${wins} in profit (${fmt(100 * wins / fin.length, 0)}%)${WH.rule === 'rule' ? ', longs with the ladder and shorts on fixed 2R with the stop to entry at +1R, as you trade them' : ''}.` : '. None of these has finished yet.'}${RT ? ' Each is the lab following that live order from the next 15-minute open, with the routine\'s own stop and target. Shorts on the fixed rule show no ladder, as live.' + whPump(H) : ''}</p>
+    ${mkKey()}
     <div class="wh-scroll" tabindex="0" role="region" aria-label="Every followed position, scroll sideways for the screener's measurements"><table class="wh-t"><thead><tr>${whCols().map(c => `<th scope="col" class="${c.txt ? 't' : ''}" aria-sort="${WH.sort === c.k ? (WH.desc ? 'descending' : 'ascending') : 'none'}"><button type="button" data-sort="${c.k}">${PRIV && c.k === 'lusd' ? 'Result (%)' : c.label}${WH.sort === c.k ? `<i>${WH.desc ? '↓' : '↑'}</i>` : ''}</button></th>`).join('')}</tr></thead>
       <tbody>${whBody(rows) || `<tr><td class="t" colspan="${whCols().length}">No position matches these filters.</td></tr>`}</tbody></table></div>
     ${rows.length > WH.shown ? `<button type="button" class="wl-more solo" id="wh-more">Show ${Math.min(50, rows.length - WH.shown)} more</button>` : ''}
@@ -5363,7 +5401,7 @@ function wgInner() {
   return `<div class="wl-ch"><h3>Trade graph</h3><span>pick a position: price, stop, target and ladder, and what the screener read</span></div>
     <div class="wg-pick"><label class="wh-sel"><span>Coin</span><select id="wg-coin">${coins.map(c => `<option${c === cur.coin ? ' selected' : ''} value="${esc(c)}">${esc(c)} (${rows.filter(r => r.coin === c).length})</option>`).join('')}</select></label>
       <label class="wh-sel"><span>Position</span><select id="wg-pos">${mine.map(opt).join('')}</select></label></div>
-    <div class="wg-top"><div class="wg-id"><b>${esc(cur.coin)} ${esc(cur.dir.toLowerCase())}</b><small>interest ${fmt(cur.interest, 1)}, scan at ${esc(lnWhen(cur.at))}${cur.blocked ? `, held back by ${esc(cur.blocked)}` : ''}</small></div>${ld(cur) ? res(ld(cur), 'ld') : res(fx, 'fx')}</div>
+    <div class="wg-top"><div class="wg-id"><b>${esc(cur.coin)} ${esc(cur.dir.toLowerCase())}</b><small>interest ${fmt(cur.interest, 1)}, scan at ${esc(lnWhen(cur.at))}${cur.blocked ? `, held back by ${esc(cur.blocked)}` : ''} ${mkTag(cur.env)}</small></div>${ld(cur) ? res(ld(cur), 'ld') : res(fx, 'fx')}</div>
     ${(() => { const S0 = wgScale(cur, p, Wd, 'all'), h0 = (S0.full - p.t) / 36e5, ok = { '12h': h0 > 13, '3d': h0 > 80, all: true };
       if (!ok[W.gr]) W.gr = 'all';
       return ok['12h'] ? `<div class="wg-range" role="group" aria-label="Part of the trade to show">${Object.entries(WG_RANGE).filter(([k]) => ok[k]).map(([k, v]) => `<button type="button" data-range="${k}" aria-pressed="${(W.gr || 'all') === k}">${v[1]}</button>`).join('')}</div>` : ''; })()}
@@ -6198,7 +6236,7 @@ function pmTrades(st, X) {
       : x.next ? `When the price reaches <b>${esc(pxf(x.next.trigger_px))}</b>, the stop moves to <b>${esc(pxf(x.next.sl_px))}</b>.`
       : (p.ladder || []).length ? (p.fixed ? 'Its one step is done: the stop is at entry and the target stays at 2R.' : 'Every safety step is reached.') : 'No safety steps are set for this trade.';
     const f = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
-    const det = open ? `<div class="pm-d"><p>${step}</p><dl>${f('Price now', esc(pxf(p.mark)))}${f('Entry', esc(pxf(p.entry)))}${f('Stop', esc(pxf(p.stop)))}${f('Target', esc(pxf(p.target)))}${f('If stopped', x.atStop == null ? '–' : esc(pmUsd(x.atStop, true)))}${f('At target', x.atTgt == null ? '–' : esc(pmUsd(x.atTgt, true)))}${f('Open for', esc(durMs(Date.now() - p.opened_ms)))}${f('Liquidation', `${esc(pxf(p.liq))}${p.lev ? `, ${esc(String(p.lev))}x` : ''}`)}</dl></div>` : '';
+    const det = open ? `<div class="pm-d"><p>${step}</p><dl>${f('Price now', esc(pxf(p.mark)))}${f('Entry', esc(pxf(p.entry)))}${f('Stop', esc(pxf(p.stop)))}${f('Target', esc(pxf(p.target)))}${f('If stopped', x.atStop == null ? '–' : esc(pmUsd(x.atStop, true)))}${f('At target', x.atTgt == null ? '–' : esc(pmUsd(x.atTgt, true)))}${f('Open for', esc(durMs(Date.now() - p.opened_ms)))}${mkTrade(p) ? f('Market when opened', mkTag(mkTrade(p), 'The market when this trade opened')) : ''}${f('Liquidation', `${esc(pxf(p.liq))}${p.lev ? `, ${esc(String(p.lev))}x` : ''}`)}</dl></div>` : '';
     return `<div class="pm-tr"><button type="button" class="pm-g pm-row" data-k="${esc(x.key)}" aria-expanded="${open}"><span class="pm-n"><b>${esc(p.coin)}</b><span>${esc(String(p.side || '').toLowerCase())}</span><small class="${p.stop ? '' : 'warn'}">${state}</small></span>${track}<span class="pm-v"><b class="${x.r == null ? '' : pmCls(x.r)}">${x.r == null ? '–' : pmR(x.r)}</b><small>${esc(pmUsd(p.upnl || 0, true))}</small></span></button>${det}</div>`; }).join('');
   PM.next = {}; rows.forEach(x => { PM.next[x.key] = { r: x.r, lock: x.lock }; });
   return `<section class="pm-band"><h1>${head}</h1><p class="pm-sub">${sum}</p><div class="pm-list"><div class="pm-g pm-axis" aria-hidden="true"><span></span><div>${marks}</div><span></span></div>${list}${waits}</div>
@@ -6222,7 +6260,7 @@ function pmMarket(st, X) {
   const near = X.act.concat(X.top).slice(0, 4).map(c => { const iss = ovIssues(c), rdy = c.tier === 'actionable';
     return `<div class="pm-c"><div><span><b>${esc(c.coin.toUpperCase())}</b>${c.dirx ? ' ' + c.dirx.toLowerCase() : ''}</span><em>${rdy ? 'ready, with the AI' : iss.length ? esc(iss.slice(0, 2).join(', ')) : c.tier === 'moderate' ? 'setting up' : 'interest too low'}</em></div><i><s style="width:${Math.round(c.k * 100)}%"></s></i></div>`; }).join('');
   return `<section class="pm-two"><div><h2>${esc(($('#md-say').textContent || '').replace(/\.$/, ''))}</h2><p class="pm-sub">${$('#md-why').innerHTML}</p><dl>${mj}${K.ok && K.universe ? f('Coins up', `${K.up} of ${K.universe}`) : ''}${X.chop != null ? f('Choppiness', fmt(X.chop, 0)) : ''}</dl></div>
-    <div><h2>Closest to a trade</h2>${near || '<p class="pm-sub">Coins appear here after the next scan.</p>'}</div></section>`;
+    <div><h2>Closest to a trade</h2>${near && X.env ? `<p class="pm-sub">Market at that scan: ${mkTag(X.env)}</p>` : ''}${near || '<p class="pm-sub">Coins appear here after the next scan.</p>'}</div></section>`;
 }
 function pmNow() {
   const el = $('#pm-now'), X = OV.pm, st = SYS.data; if (!el) return;
@@ -6259,7 +6297,7 @@ function rtRows() {
     if (!risk) continue;
     const now = has2(p.r_mult) ? p.r_mult : (p.mark ? (p.mark - e) * s / risk : null);
     if (!has2(now)) continue;
-    out.push({ coin: p.coin, side: p.side, real: true, fixed: !!p.fixed, now, lock: p.stop ? (p.stop - e) * s / risk : -1, tgt: p.target ? (p.target - e) * s / risk : null });
+    out.push({ coin: p.coin, side: p.side, env: mkTrade(p), real: true, fixed: !!p.fixed, now, lock: p.stop ? (p.stop - e) * s / risk : -1, tgt: p.target ? (p.target - e) * s / risk : null });
   }
   for (const d of ((W.data || {}).items || []).filter(d => wlOpen(d) && !d.fresh)) {
     const lad = (d.res || {}).ladder || {}, s = d.dir === 'SHORT' ? -1 : 1, risk = Math.abs((d.entry || 0) - (d.stop || 0));
@@ -6267,7 +6305,7 @@ function rtRows() {
     const now = fx ? (d.res || {}).r : wlLs(d) ? lad.r : (d.res || {}).r;
     if (!risk || !has2(now)) continue;
     const st = fx ? null : wlLs(d) && typeof lad.stop === 'number' ? lad.stop : d.stop;
-    out.push({ coin: d.coin, side: d.dir, real: false, fixed: fx, now, lock: fx ? ((d.res || {}).be_ms ? 0 : -1) : (st - d.entry) * s / risk, tgt: d.target ? (d.target - d.entry) * s / risk : null });
+    out.push({ coin: d.coin, side: d.dir, env: d.env, real: false, fixed: fx, now, lock: fx ? ((d.res || {}).be_ms ? 0 : -1) : (st - d.entry) * s / risk, tgt: d.target ? (d.target - d.entry) * s / risk : null });
   }
   return out.sort((a, b) => (b.real - a.real) || (b.now - a.now));
 }
@@ -6283,7 +6321,7 @@ function rtape() {
   const marks = [-1, 0, 1, 2].filter(v => v >= lo && v <= hi).map(v => `<span class="${v === 0 ? 'z' : ''}${v === -1 || v === 2 ? ' e' : ''}" style="left:${x(v)}">${v === 0 ? '0' : (v > 0 ? '+' : '−') + Math.abs(v) + 'R'}</span>`).join('');
   const first = !RT.drawn, start = x(0);
   const row = r => { const safe = r.lock >= 0.05, a = Math.min(r.lock, r.now), b = Math.max(r.lock, r.now);
-    return `<div class="rt-grid rt-row"><div class="rt-id"><b>${esc(r.coin)}</b><small>${r.side === 'SHORT' ? 'short' : 'long'}</small>${r.real ? (r.fixed ? '<em>fixed</em>' : '') : '<em>lab</em>'}</div>
+    return `<div class="rt-grid rt-row"><div class="rt-id"><b>${esc(r.coin)}</b><small>${r.side === 'SHORT' ? 'short' : 'long'}</small>${r.real ? (r.fixed ? '<em>fixed</em>' : '') : '<em>lab</em>'}${mkTag(r.env, r.real ? 'The market when this trade opened' : 0)}</div>
       <div class="rt-tr" aria-label="${esc(r.coin)} at ${sg(r.now)}, stop at ${sg(r.lock)}">
         <i class="rt-tick stop" style="left:${x(-1)}"></i><i class="rt-tick z" style="left:${x(0)}"></i>${r.fixed ? `<i class="rt-tick rung" style="left:${x(1)}"></i>` : trig.map(t => `<i class="rt-tick rung" style="left:${x(t * (r.tgt || 2))}"></i>`).join('')}<i class="rt-tick tgt" style="left:${x(r.tgt || 2)}"></i>
         <i class="rt-span${safe ? ' safe' : ''}" data-l="${x(a)}" data-w="${(b - a) / (hi - lo) * 100}%" style="left:${first ? start : x(a)};width:${first ? '0%' : (b - a) / (hi - lo) * 100 + '%'}"></i>
