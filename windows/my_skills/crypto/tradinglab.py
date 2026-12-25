@@ -5541,7 +5541,9 @@ def guardian_rules() -> Dict[str, Any]:
         txt = (Path(__file__).resolve().parent / "mytradingaccount.py").read_text(encoding="utf-8", errors="replace")
         for key, pat in (("be_hours", r"self\.breakeven_protect_hours\s*(?::[^=\n]*)?=\s*([0-9.]+)"),
                          ("be_buffer_pct", r"self\.breakeven_buffer_pct\s*(?::[^=\n]*)?=\s*([0-9.]+)"),
-                         ("proximity", r"self\.guardian_proximity_traverse_pct\s*(?::[^=\n]*)?=\s*([0-9.]+)")):
+                         ("proximity", r"self\.guardian_proximity_traverse_pct\s*(?::[^=\n]*)?=\s*([0-9.]+)"),
+                         ("long_max_chg24", r"\bENTRY_LONG_MAX_CHG24\s*=\s*(-?[0-9.]+)"),      # a routine's own limits on longs, if it has them
+                         ("long_min_interest", r"\bENTRY_MIN_INTEREST\s*=\s*([0-9.]+)")):
             mm = re.search(pat, txt)
             if mm:
                 out[key] = float(mm.group(1))

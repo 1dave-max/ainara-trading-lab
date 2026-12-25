@@ -1295,6 +1295,13 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
   .wl-both { margin-top:24px; padding:14px 16px; border:1px solid var(--rule-hi); border-radius:12px; background:color-mix(in oklab, var(--pane-2) 60%, transparent);
     display:flex; align-items:baseline; gap:6px 14px; flex-wrap:wrap; font-size:13.5px; color:var(--text-dim); line-height:1.55; }
   .wl-both > b { font:600 15px var(--disp); color:var(--text); } .wl-both span b { font:600 18px var(--disp); font-variant-numeric:tabular-nums; }
+  /* skipped coins by their 24-hour move */
+  .mv-top { display:flex; align-items:center; justify-content:space-between; gap:10px 16px; flex-wrap:wrap; margin-bottom:12px; } .mv-top p { margin:0; font-size:13px; line-height:1.5; color:var(--text-dim); max-width:70ch; }
+  .mv-t { width:100%; border-collapse:collapse; font-size:14px; font-variant-numeric:tabular-nums; } .mv-t th, .mv-t td { padding:8px 0 8px 10px; text-align:right; border-top:1px solid var(--rule); font-weight:400; color:var(--text); white-space:nowrap; }
+  .mv-t th, .mv-t td { vertical-align:baseline; } .mv-t th:first-child { text-align:left; padding-left:0; white-space:normal; } .mv-t thead th { border-top:0; padding-top:0; font-size:12.5px; color:var(--text-dim); } .mv-t td b { font-weight:600; } .mv-t b.s-good { color:var(--st-good); } .mv-t b.s-crit { color:var(--st-crit); }
+  .mv-t tr.few td, .mv-t tr.few th { color:var(--text-dim); } .mv-t tr.few td b { color:var(--text-dim); font-weight:400; } .mv-t tfoot th, .mv-t tfoot td { font-weight:600; border-top-color:var(--rule-hi); }
+  @media (max-width:420px) { .mv-t { font-size:13px; } .mv-t th, .mv-t td { padding-left:6px; } }
+  .mv-x { display:block; font-size:12px; color:var(--text-dim); }
   .wl-both span b.s-good { color:var(--st-good); } .wl-both span b.s-crit { color:var(--st-crit); }
   #wh-cols + #wh-dl { margin-left:8px; } @media (max-width:640px) { #wh-cols + #wh-dl { margin-left:0; } }
   .wl-small { font-size:12.5px; line-height:1.5; color:var(--text-dim); margin:10px 2px; max-width:86ch; } .wl-card > .wl-small { margin:14px 0 0; }
@@ -3976,7 +3983,7 @@ document.addEventListener('toggle', e => { if (e.target.classList && e.target.cl
 function mkKey() {
   const det = mkDet(), rows = [['RISK_OFF', 'Falling: the direction reads bearish', 'can trade'], ['RANGING', 'Sideways, or no push behind the move', 'on hold'], ['STALLING', 'No clear call: none of the others fits', 'on hold'], ['RISK_ON', 'Rising', 'on hold']];
   return `<details class="mk-key"${MK_OPEN ? ' open' : ''}><summary>What the market labels mean</summary><table><thead><tr><th scope="col">Label</th><th scope="col">Market</th>${det ? '<th scope="col">20-past shorts</th><th scope="col">20-past longs</th>' : ''}</tr></thead>
-    <tbody>${rows.map(([k, w, sh]) => `<tr><th scope="row">${k}</th><td>${w}</td>${det ? `<td>${sh}</td><td>at interest 11+</td>` : ''}</tr>`).join('')}</tbody></table>
+    <tbody>${rows.map(([k, w, sh]) => `<tr><th scope="row">${k}</th><td>${w}</td>${det ? `<td>${sh}</td><td>at interest ${fmt(lgMinNow(), 0)}+</td>` : ''}</tr>`).join('')}</tbody></table>
     <p>Every scan gives the whole market one label. The tag beside a coin is the label at the moment of its scan, and it stays as it was then.</p></details>`;
 }
 // the label when a live trade opened: from the routine order that placed it, else the last scan before it opened
@@ -4025,7 +4032,7 @@ function gateHtml(plans, trading, breaker, running) {
     const rn = mnSay(run, nx), hint = rn ? `${nx ? ` Next look at ${nx}.` : ''}${rn}` : flip ? ` <span class="gt-h">The ${tm(newer.at)} AI scan says ${lab(newer.environment)}, so this could change${nx ? ` at ${nx}` : ''}.</span>` : nx ? ` Next look at ${nx}.` : '';
     sh = on ? row('short', 'ok', 'Can trade', `Your ${day}${tm(run.at)} scan called the market ${lab(run.environment)}. A coin still has to pass the other rules.${hint}`)
       : row('short', 'no', 'On hold', `Your ${day}${tm(run.at)} scan called the market ${lab(run.environment)}, and shorts need RISK_OFF.${hint}`); }
-  const lo = stop ? row('long', 'no', 'Blocked', stop) : row('long', 'ok', 'Can trade', 'In any market, at interest 11 or more.');
+  const lo = stop ? row('long', 'no', 'Blocked', stop) : row('long', 'ok', 'Can trade', `In any market, at interest ${fmt(lgMinNow(), 0)} or more${lgNow() === null ? '' : ', ' + lgTxt(lgNow())}.`);
   return `<div class="gate" role="group" aria-label="What your 20-past routine can trade now">${sh}${lo}</div>${mkKey()}`;
 }
 // the radar's coin: the market at its scan, and what that means for the 20-past routine
@@ -4033,7 +4040,7 @@ function mkCoin(c, plans, trading, env) {
   const run = (trading.routine_runs || []).filter(x => x.environment && Date.now() - new Date(x.at) < 72e6).sort((a, b) => new Date(b.at) - new Date(a.at))[0], det = plans.some(p => p.kind === 'deterministic' && p.enabled);
   const iv = typeof c.interest === 'number' && c.interest > 0 ? c.interest : null;
   const say = !det || !c.dirx ? '' : c.dirx === 'SHORT' ? (run ? (run.environment === 'RISK_OFF' ? `Your 20-past shorts can trade: the ${esc(hhmm(run.at))} scan said RISK_OFF.` : `Your 20-past shorts are on hold: the ${esc(hhmm(run.at))} scan said ${esc(run.environment)}.`) : '')
-    : iv != null && iv < 11 ? `Your 20-past longs need interest 11 or more, and this has ${fmt(iv, 1)}.` : '';
+    : iv != null && iv < lgMinNow() ? `Your 20-past longs need interest ${fmt(lgMinNow(), 0)} or more, and this has ${fmt(iv, 1)}.` : '';
   return env || say ? `<p class="rd-mk">${env ? mkTag(env) + ' ' : ''}${say}</p>` : '';
 }
 function renderOverview(force) {
@@ -5137,7 +5144,7 @@ let WH_ALL = false; try { WH_ALL = localStorage.getItem('wh-all') === '1'; } cat
 const whCols = () => WH_ALL ? WH_COLS : WH_COLS.filter(c => c.key);
 function whRows() {
   const H = whSrc(), min = (W.data.rule || {}).min_interest || 10;
-  return H.filter(h => (WH.rule === 'all' || wlSideRows([h], h.dir, min).length > 0) && (WH.score === 'all' || (h.interest || 0) >= min) && (WH.dir === 'all' || h.dir === WH.dir) && (!WH.coin || h.coin === WH.coin) && (!WH.mood || ovWord((h.mr || {}).bias) === WH.mood) && (!WH.cbias || ((h.m || {}).bias || '') === WH.cbias)
+  return H.filter(h => (WH.rule === 'all' || wlSideRows([h], h.dir, min, h.dir === 'LONG' ? lgMax(W.data) : null).length > 0) && (WH.score === 'all' || (h.interest || 0) >= min) && (WH.dir === 'all' || h.dir === WH.dir) && (!WH.coin || h.coin === WH.coin) && (!WH.mood || ovWord((h.mr || {}).bias) === WH.mood) && (!WH.cbias || ((h.m || {}).bias || '') === WH.cbias)
     && (WH.res === 'all' || (WH.res === 'run' ? whRule(h) === null || whRule(h) === undefined : WH.res === 'win' ? whRule(h) > 0 : whRule(h) <= 0 && whRule(h) !== null && whRule(h) !== undefined)));
 }
 function whSorted() {
@@ -5224,7 +5231,7 @@ function r20Html() {
         || `<tr><td class="t" colspan="12">No coin matches these filters.</td></tr>`}</tbody></table></div>
     ${rows.length > R2.shown ? `<button type="button" class="wl-more solo" id="r2-more">Show ${Math.min(50, rows.length - R2.shown)} more</button>` : ''}
     ${nfTxt ? `<p class="r2-nf">Also looked at but not followed, with no direction or no interest score: ${nfTxt}.</p>` : ''}
-    <p class="wl-small">Every coin your 20-past routine looked at, from its own scan, entered at the next 15-minute open like the 5-past test on Skipped coins, one position per coin and side at a time. <b>Traded</b>: placed live (with the routine's own stop and target). <b>Qualified, not placed</b>: passed every rule but the account stopped it (already open, no free slot, or the order failed). <b>Didn't qualify</b>: a rule turned it away (a long under interest 11, a short that had pumped more than 20%, or outside a risk-off market). The 5-past table on Skipped coins stays the test; this is your live routine. Pretend positions, real prices: a record, not advice.</p></div>`;
+    <p class="wl-small">Every coin your 20-past routine looked at, from its own scan, entered at the next 15-minute open like the 5-past test on Skipped coins, one position per coin and side at a time. <b>Traded</b>: placed live (with the routine's own stop and target). <b>Qualified, not placed</b>: passed every rule but the account stopped it (already open, no free slot, or the order failed). <b>Didn't qualify</b>: a rule turned it away (a long under interest ${fmt(lgMin(W.data), 0)}${lgMax(W.data) === null ? '' : ' or on a coin that was up too much'}, a short that had pumped more than 20%, or outside a risk-off market). The 5-past table on Skipped coins stays the test; this is your live routine. Pretend positions, real prices: a record, not advice.</p></div>`;
 }
 function r2Paint() { const el = $('#r20'); if (!el) return; const sc = el.querySelector('.wh-scroll'), x = sc ? sc.scrollLeft : 0; el.innerHTML = r20Html(); const s2 = el.querySelector('.wh-scroll'); if (s2) s2.scrollLeft = x; }
 function r2Wire() {
@@ -5642,9 +5649,40 @@ function wlTuning() {
 // than WL_SHORT_PUMP % in 24 hours, judged on a fixed 2R target, with the stop moved to entry once a short is 1R in profit (your routine's rule since 18 December), and the ladder drawn beside it. Built from the same
 // rows as "Every position, with the data", so each figure can be reproduced there with the filters.
 const WL_SHORT_PUMP = 20;
-function wlSideRows(H, side, minInt) {
+// your routine's own limit on a long's 24-hour move, read from your guardian file; null when it has none
+function lgMax(D) { const v = (((D || {}).rule || {}).guard || {}).long_max_chg24; return has2(v) && isFinite(v) ? +v : null; }
+// the interest your routine's longs need, read from the same file; 11 when it can't be read
+function lgMin(D) { const v = (((D || {}).rule || {}).guard || {}).long_min_interest; return has2(v) && isFinite(v) ? +v : 11; }
+function lgMinNow() { lgNow(); return W.lgi || 11; }
+// for the Now page, which keeps the last answer while the watchlist reloads
+function lgNow() { if (W.data) { W.lgm = lgMax(W.data); W.lgi = lgMin(W.data); } else if (!W.lgAsk) { W.lgAsk = true; prefetchWatch(); } return W.lgm === undefined ? null : W.lgm; }
+const lgTxt = m => m === null ? '' : m === 0 ? 'only coins down over 24 hours' : `only coins at ${m > 0 ? '+' : '−'}${fmt(Math.abs(m), 0)}% or lower over 24 hours`;
+// every skipped coin that has finished, by how far it had moved in the 24 hours before its scan
+const MV = [['Down 10% or more', v => v <= -10, -99], ['Down 5% to 10%', v => v > -10 && v <= -5, -10], ['Down less than 5%', v => v > -5 && v < 0, -5],
+  ['Up less than 5%', v => v >= 0 && v < 5, 0], ['Up 5% to 20%', v => v >= 5 && v <= 20, 5], ['Up more than 20%', v => v > 20, 20]];
+function wlMove(D) {
+  const Hh = (D.history || []).filter(h => h.m && has2(h.m.chg24)); if (!Hh.length) return '';
+  const lo11 = lgMin(D), min = W.mv11 ? lo11 : 0, max = lgMax(D);
+  const side = (dir, title, sub) => {
+    const lad = dir === 'LONG', st = h => lad ? h.ls : h.status, rr = h => lad ? h.lr : h.r;
+    const A = Hh.filter(h => h.dir === dir && st(h) && st(h) !== 'open' && has2(rr(h)) && (!min || h.interest >= min));
+    const cells = L => { const n = L.length, w = L.filter(h => rr(h) > R2_BE).length, R = L.reduce((a, h) => a + rr(h), 0);
+      return n ? `<td>${n}</td><td>${w}</td><td><b class="${wCls(R)}">${wR(R)}</b></td><td>${wR(R / n)}</td>` : '<td>0</td><td>–</td><td>–</td><td>–</td>'; };
+    const rows = MV.map(([l, f, lo]) => { const L = A.filter(h => f(h.m.chg24)), skip = lad ? max !== null && lo >= max : lo >= WL_SHORT_PUMP;
+      return `<tr class="${L.length < 5 ? 'few' : ''}"><th scope="row">${l}${skip ? `<span class="mv-x">your ${lad ? 'routine' : 'pump rule'} skips these</span>` : ''}</th>${cells(L)}</tr>`; }).join('');
+    return `<div class="wl-card"><div class="wl-ch"><h3>${title}</h3><span>${sub}</span></div>
+      <table class="mv-t"><thead><tr><th scope="col">Coin's move</th><th scope="col">Finished</th><th scope="col">Winners</th><th scope="col">Result</th><th scope="col">Each</th></tr></thead>
+      <tbody>${rows}</tbody><tfoot><tr><th scope="row">All</th>${cells(A)}</tr></tfoot></table></div>`;
+  };
+  return `<h2>24-hour move</h2>
+  <div class="mv-top"><p>How far each skipped coin had moved in the 24 hours before its scan, and how it did afterwards. In R, where 1R is the amount risked, before fees.</p>
+    <div class="wh-seg" role="group" aria-label="Which interest scores to count">${[[0, 'Any interest'], [1, `${fmt(lo11, 0)} or more`]].map(([v, l]) => `<button type="button" data-mv="${v}" aria-pressed="${!!W.mv11 === !!v}">${l}</button>`).join('')}</div></div>
+  <div class="wl-two">${side('LONG', 'Longs', 'with the guardian ladder')}${side('SHORT', 'Shorts', 'fixed 2R target, stop to entry at +1R')}</div>
+  <p class="wl-small">Winners made more than ${R2_BE}R. Grey rows have fewer than 5 finished: too few to tell. Coins still running aren't counted. Coins often move together, so one busy day can carry a whole row.</p>`;
+}
+function wlSideRows(H, side, minInt, maxChg = null) {
   return (H || []).filter(h => h.dir === side && (side === 'LONG'
-    ? has2(h.interest) && h.interest >= minInt
+    ? has2(h.interest) && h.interest >= minInt && (maxChg === null || (h.m && has2(h.m.chg24) && h.m.chg24 <= maxChg))
     : !(h.m && has2(h.m.chg24) && h.m.chg24 > WL_SHORT_PUMP)));
 }
 function wlSideRule(rows, ladder) {
@@ -5663,7 +5701,7 @@ function wlPeak(spans) {   // most positions open at the same moment
 }
 function wlSplit(D) {
   const R = D.rule || {}, Hh = D.history || [], minInt = has2(R.min_interest) ? R.min_interest : 10;
-  const L = wlSideRule(wlSideRows(Hh, 'LONG', minInt), true);
+  const L = wlSideRule(wlSideRows(Hh, 'LONG', minInt, lgMax(D)), true);
   const SR = wlSideRows(Hh, 'SHORT', minInt), S = wlSideRule(SR, false), SL = wlSideRule(SR, true);
   const pct = v => !PRIV && R.equity && has2(v) ? ` <small>${v >= 0 ? '+' : '−'}${fmt(Math.abs(v / R.equity * 100), 1)}% of the account</small>` : '';
   const sR = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R';
@@ -5673,7 +5711,7 @@ function wlSplit(D) {
       <div class="wl-sh"><h2>${title}</h2><span>${rule}</span></div>
       <p class="wl-big"><b class="${wCls(main.net)}">${wUsd(main.net)}</b>${pct(main.net)}${extra || ''}</p>
       <p class="wl-hl">${facts(main)}</p>${chart}</div>`;
-  const longs = side('Longs', `Interest ${fmt(minInt, 0)} or more, guardian ladder`, L, wlChart([], L.curve));
+  const longs = side('Longs', `Interest ${fmt(minInt, 0)} or more, ${lgMax(D) === null ? '' : lgTxt(lgMax(D)) + ', '}guardian ladder`, L, wlChart([], L.curve));
   const shorts = side('Shorts', `Any interest, skipping coins up more than ${WL_SHORT_PUMP}% in a day, fixed 2R target, stop to entry at +1R`, S,
     wlChart(SL.curve, S.curve, { l: 'Fixed 2R target, stop to entry at +1R', p: 'Guardian ladder' }) + (S.curve.length + SL.curve.length >= 2 ? `<p class="wl-leg"><svg class="wl-lk" viewBox="0 0 18 4" aria-hidden="true"><line x1="0" y1="2" x2="18" y2="2" class="f"/></svg>fixed 2R target, stop to entry at +1R <svg class="wl-lk" viewBox="0 0 18 4" aria-hidden="true"><line x1="0" y1="2" x2="18" y2="2" class="l"/></svg>guardian ladder, for comparison</p>` : ''),
     SL.n ? `<small class="wl-alt">with the ladder <b class="${wCls(SL.net)}">${wUsd(SL.net)}</b></small>` : '');
@@ -5718,7 +5756,7 @@ function r2Split(D) {
       <p class="wl-big"><b class="${T.n ? wCls(T.R) : ''}">${T.n ? wR(T.R) : '–'}</b>${alt}</p>
       <p class="wl-hl">${facts(T)}</p>${chart}</div>` };
   };
-  const L = one('LONG', true, 'Longs', 'Traded at interest 11 or more, guardian ladder');
+  const L = one('LONG', true, 'Longs', `Traded at interest ${fmt(lgMin(D), 0)} or more, ${lgMax(D) === null ? '' : 'now ' + lgTxt(lgMax(D)) + ', '}guardian ladder`);
   const S = one('SHORT', false, 'Shorts', 'Traded in a risk-off market, skipping coins up more than 20% in a day, fixed 2R target, stop to entry at +1R');
   const n = L.T.n + S.T.n, tot = L.T.R + S.T.R, run = L.T.open + S.T.open, runR = L.T.openR + S.T.openR;
   const both = n ? `<div class="wl-both"><b>Both together</b><span><b class="${wCls(tot)}">${wR(tot)}</b> from ${n} finished${run ? `, ${run} still followed at ${wR(runR)}` : ''}</span></div>` : '';
@@ -5793,6 +5831,7 @@ function renderWatch() {
   </section>
   ${D.recalc && D.recalc.done < D.recalc.total ? `<p class="wl-small wl-recalc" role="status">Recalculating every position with the new rules (no 72-hour close, your guardian's rules on every position, ladder variants): ${D.recalc.done} of ${D.recalc.total} done. Figures settle when it finishes.</p>` : ''}
   ${(D.tuning || []).length ? `<p class="wl-small wl-goto">What this means for your settings is under <button type="button" class="wl-link" data-goto="sugg">Tune</button>.</p>` : ''}
+  ${wlMove(D)}
   <h2>Running now</h2>${running.length ? `<div class="wl-card wl-list wl-runs">${running.map(wlDone).join('')}</div>` : `<div class="wl-card wl-empty">${wlRunNone(D, fresh.length)}</div>`}${running.length ? wlRunMore(D) : ''}
   <h2>Every position, with the data</h2>
   <div id="wl-hist">${wlHist()}</div>
@@ -5810,7 +5849,7 @@ function renderWatch() {
   ${wlFold('patterns', 'What the winners had in common', 'measurements that separate winners from losers', wlPatterns(D.patterns))}
 
   <details class="wl-card wl-how"><summary>How this works<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></summary>
-    <p>The top of this page splits the skipped coins by side, because the evidence says they need different rules. <b>Longs</b>: coins rated <b>${fmt(R.min_interest, 0)} or higher for interest</b>, with the guardian ladder moving the stop. <b>Shorts</b>: any interest, but skipping coins up more than ${WL_SHORT_PUMP}% in the last 24 hours (a high score on a short usually means fading a fresh pump), judged on a fixed 2R target, with the stop moved to entry once a short is 1R in profit (your routine's rule since 18 December), and the ladder drawn beside it. <b>Both together</b> adds the two. Each is what ${PRIV ? 'your' : `a ${usd(R.equity)}`} account would have made entering those coins by hand with <b>${fmt(R.risk_pct, 1)}%</b> of today's balance at risk each time. Pretend positions, real prices, fees taken off. Every figure comes from the rows in Every position, with the data.</p>
+    <p>The top of this page splits the skipped coins by side, because the evidence says they need different rules. <b>Longs</b>: coins rated <b>${fmt(R.min_interest, 0)} or higher for interest</b>${lgMax(D) === null ? '' : ` (${lgTxt(lgMax(D))}, your routine's own rule)`}, with the guardian ladder moving the stop. <b>Shorts</b>: any interest, but skipping coins up more than ${WL_SHORT_PUMP}% in the last 24 hours (a high score on a short usually means fading a fresh pump), judged on a fixed 2R target, with the stop moved to entry once a short is 1R in profit (your routine's rule since 18 December), and the ladder drawn beside it. <b>Both together</b> adds the two. Each is what ${PRIV ? 'your' : `a ${usd(R.equity)}`} account would have made entering those coins by hand with <b>${fmt(R.risk_pct, 1)}%</b> of today's balance at risk each time. Pretend positions, real prices, fees taken off. Every figure comes from the rows in Every position, with the data.</p>
     <p>The lab opens a <b>pretend position</b> for each coin the screener rates ${fmt(R.min_interest, 0)} or higher for interest that the AI isn't planning a trade for, then follows real prices to see what would have happened. Nothing here places an order.</p>
     <p>The rule never changes: entry at the next 15-minute open after the scan, stop ${fmt(R.atr_mult, 1)}× the 4-hour ATR away, target ${fmt(R.rr, 0)}× that distance. One position per coin and direction at a time. It measures this rule on these coins, not the AI.</p>
     <p>The main numbers use the guardian ladder, since that is how a real position would be managed. It uses the same entries and moves the stop up at your guardian levels${lad.length ? `, from ${Math.round(lad[0].trigger * 100)}% to ${Math.round(lad[lad.length - 1].trigger * 100)}% of the way to the target` : ''}. It looks at each 15-minute close, like the guardian's checks, so it can't react to a spike inside a candle, and it can finish a position the fixed rule is still holding. The fixed rule, where the stop never moves, is kept as a comparison so you can see whether the ladder is helping.</p>
@@ -5829,6 +5868,7 @@ function renderWatch() {
   const dt = $('#dc-toggle'); if (dt) dt.onclick = () => { W.dc = !W.dc; renderWatch(); };
   const dcp = $('#dc-copy'); if (dcp) dcp.onclick = dcCopy;
   const dtx = $('#dc-text'); if (dtx) dtx.oninput = () => { const c = $('#dc-count'); if (c) c.textContent = `${dtx.value.length} of 2000 characters`; };
+  document.querySelectorAll('#watch-body [data-mv]').forEach(b => b.onclick = () => { W.mv11 = b.dataset.mv === '1'; renderWatch(); const n = document.querySelector(`#watch-body [data-mv="${b.dataset.mv}"]`); if (n) n.focus({ preventScroll: true }); });
   const pb = $('#wl-patall'); if (pb) pb.onclick = () => { W.patAll = !W.patAll; renderWatch(); };
   const mb = $('#wc-more'); if (mb) mb.onclick = () => { W.shown += 12; renderWatch(); };
   wdReal();
@@ -5858,7 +5898,7 @@ async function prefetchWatch() {
   if (W.data) { tktBar(); return; }
   try {
     const r = await callSkill('watch_data');
-    if (r.success && r.result?.items) { W.data = r.result; if (S.tab === 'history' && H.data && $('#recent')) renderRecent(filteredTrades()); if (S.tab === 'watch') renderWatch(); else if (S.tab === 'routine') renderRoutine(); else tktBar(); }
+    if (r.success && r.result?.items) { W.data = r.result; if (S.tab === 'history' && H.data && $('#recent')) renderRecent(filteredTrades()); if (S.tab === 'overview' && W.lgm !== undefined ? W.lgm !== lgMax(W.data) || W.lgi !== lgMin(W.data) : S.tab === 'overview' && (lgMax(W.data) !== null || lgMin(W.data) !== 11)) renderOverview(); if (S.tab === 'watch') renderWatch(); else if (S.tab === 'routine') renderRoutine(); else tktBar(); }
   } catch (e) { /* the banner simply stays hidden */ }
 }
 function showPane(t) {

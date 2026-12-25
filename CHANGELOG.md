@@ -6,6 +6,15 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 
 ---
 
+## 25 December 2026 — how far the coin had already moved
+
+- **Skipped coins has a 24-hour move table.** Every finished position, longs and shorts, grouped by how far the coin had moved in
+  the 24 hours before its scan: how many finished, how many won, and the result in R. A switch counts only the interest your longs need.
+  Rows with fewer than 5 finished are greyed.
+- **The lab reads a routine's own limits on longs, if it has them.** The lowest interest (`ENTRY_MIN_INTEREST`) and the 24-hour move
+  (`ENTRY_LONG_MAX_CHG24`) come from your guardian file, so the longs chart, the rule filter and the strip on the Now page match what is really traded. Without
+  them nothing changes.
+
 ## 23 December 2026 — a scan bar you won't miss
 
 - **The progress bar shows for every scan.** The snapshot was written every 2 minutes and the page checked every minute, so a
