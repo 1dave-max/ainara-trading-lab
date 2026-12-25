@@ -14,6 +14,8 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 - **The lab reads a routine's own limits on longs, if it has them.** The lowest interest (`ENTRY_MIN_INTEREST`) and the 24-hour move
   (`ENTRY_LONG_MAX_CHG24`) come from your guardian file, so the longs chart, the rule filter and the strip on the Now page match what is really traded. Without
   them nothing changes.
+- **Bitcoin's bigger picture on the Now page.** Whether its last daily close was above or below its 200-day average, and for how
+  long. The optional market check (`linux/lab-share/market_now.py`) looks once a day. Information only: nothing trades on it.
 
 ## 23 December 2026 — a scan bar you won't miss
 

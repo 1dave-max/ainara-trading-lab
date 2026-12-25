@@ -3997,7 +3997,7 @@ function mkTrade(p, src) {
   return l ? l.environment : null;
 }
 // ---- the market between scans (market_now.json, written twice an hour on the trading machine if the check is installed)
-const MN = { rows: null, asked: 0, missing: false };
+const MN = { big: null, rows: null, asked: 0, missing: false };
 async function mnLoad() {
   if (!SNAP || Date.now() - MN.asked < (MN.missing ? 9e5 : 5e4)) return;
   MN.asked = Date.now();
@@ -4005,7 +4005,8 @@ async function mnLoad() {
     const r = await fetch('market_now.json?t=' + Date.now(), { cache: 'no-store' }); MN.missing = !r.ok; if (!r.ok) return;
     const j = await r.json(), was = MN.rows && MN.rows.length ? MN.rows[MN.rows.length - 1].at : null;
     MN.rows = (j.readings || []).filter(x => x && x.direction && isFinite(+new Date(x.at)));
-    const l = MN.rows[MN.rows.length - 1]; if (l && l.at !== was && SYS.data && document.body.dataset.tab === 'overview') renderOverview();
+    const b = j.big, d0 = MN.big && MN.big.day; MN.big = b && [b.gap, b.days].every(v => typeof v === 'number' && isFinite(v)) && isFinite(+new Date(b.day)) ? b : null;
+    const l = MN.rows[MN.rows.length - 1]; if (((l && l.at !== was) || (MN.big && MN.big.day) !== d0) && SYS.data && document.body.dataset.tab === 'overview') renderOverview();
   } catch (e) { MN.missing = true; }
 }
 // what the latest reading means for shorts, next to the routine's own last scan. Only that scan decides; this is a heads-up
@@ -4014,6 +4015,16 @@ function mnSay(run, nx) {
   const W = { bearish: 'falling', bullish: 'rising', ranging: 'sideways' }, dn = l.direction === 'bearish', on = run.environment === 'RISK_OFF', w = W[l.direction] || l.direction, at = nx ? ` at ${nx}` : '';
   const near = R.filter(x => new Date(l.at) - new Date(x.at) < 9e6), turns = near.slice(1).filter((x, i) => (x.direction === 'bearish') !== (near[i].direction === 'bearish')).length;
   return `<span class="gt-now"><b>Right now (${esc(hhmm(l.at))}):</b> ${dn ? `${on ? 'still ' : ''}falling${on ? '' : ` (RISK_OFF), so shorts could be back on${at}`}` : on ? `${esc(w)}, so shorts could go on hold${at}` : `${esc(w)}, so shorts would still be on hold`}.${turns > 1 ? ' It has been going back and forth, so don’t lean on it.' : ''}</span>`;
+}
+// the bigger picture: Bitcoin's last daily close against its 200-day average, checked once a day. Nothing trades on it
+function bigRow() {
+  const b = MN.big; if (!b || Date.now() - new Date(b.day) > 4 * 864e5) return '';      // the day is stamped at its start, so this is 3 days after its close
+  const up = b.gap > 0, g = Math.abs(b.gap), n = `${b.more ? 'more than ' : ''}${fmt(b.days, 0)} day${b.days === 1 ? '' : 's'}`, on = new Date(b.day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const where = `Closed ${fmt(g, g < 1 ? 1 : 0)}% ${up ? 'above' : 'below'} its 200-day average on ${on}, `;
+  const [st, word, txt] = !up ? ['un', 'Not a bull run', `${where}${b.days < 10 ? `where it has been for ${n}` : `and has been under it for ${n}`}.`]
+    : b.days < 10 ? ['un', 'May be turning up', `${where}and has been over it for ${n}. It can slip back, so give it time.`]
+      : ['ok', 'In an uptrend', `${where}and has been over it for ${n}. A good time to look at your long rules again.`];
+  return `<div class="gt gt-${st}"><span class="gt-s">◆ Bitcoin</span><b>${word}</b><span class="gt-t">${txt}</span></div>`;
 }
 // ---- can your :20 routine trade each side right now? From its own last scan, since only that one counts.
 function gateHtml(plans, trading, breaker, running) {
@@ -4033,7 +4044,7 @@ function gateHtml(plans, trading, breaker, running) {
     sh = on ? row('short', 'ok', 'Can trade', `Your ${day}${tm(run.at)} scan called the market ${lab(run.environment)}. A coin still has to pass the other rules.${hint}`)
       : row('short', 'no', 'On hold', `Your ${day}${tm(run.at)} scan called the market ${lab(run.environment)}, and shorts need RISK_OFF.${hint}`); }
   const lo = stop ? row('long', 'no', 'Blocked', stop) : row('long', 'ok', 'Can trade', `In any market, at interest ${fmt(lgMinNow(), 0)} or more${lgNow() === null ? '' : ', ' + lgTxt(lgNow())}.`);
-  return `<div class="gate" role="group" aria-label="What your 20-past routine can trade now">${sh}${lo}</div>${mkKey()}`;
+  return `<div class="gate" role="group" aria-label="What your 20-past routine can trade now">${sh}${lo}${bigRow()}</div>${mkKey()}`;
 }
 // the radar's coin: the market at its scan, and what that means for the 20-past routine
 function mkCoin(c, plans, trading, env) {
