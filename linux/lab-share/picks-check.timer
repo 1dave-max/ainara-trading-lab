@@ -1,0 +1,9 @@
+[Unit]
+Description=Compare the lab's picks with the market twice a day
+
+[Timer]
+OnCalendar=*-*-* 09,21:40:20
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target

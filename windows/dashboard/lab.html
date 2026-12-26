@@ -1295,6 +1295,13 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
   .wl-both { margin-top:24px; padding:14px 16px; border:1px solid var(--rule-hi); border-radius:12px; background:color-mix(in oklab, var(--pane-2) 60%, transparent);
     display:flex; align-items:baseline; gap:6px 14px; flex-wrap:wrap; font-size:13.5px; color:var(--text-dim); line-height:1.55; }
   .wl-both > b { font:600 15px var(--disp); color:var(--text); } .wl-both span b { font:600 18px var(--disp); font-variant-numeric:tabular-nums; }
+  /* your picks against the market */
+  #picks-body { --fx:var(--text-dim); --ld:var(--amber); } #picks-body .h-meta { margin-bottom:14px; }
+  .vs-v { display:flex; align-items:baseline; gap:4px 12px; flex-wrap:wrap; margin:16px 0 0; padding:12px 14px; border:1px solid var(--rule); border-radius:12px; font-size:14px; line-height:1.5; color:var(--text-dim); } .vs-v b { font:600 15.5px var(--disp); color:var(--text); } .vs-v.good b { color:var(--st-good); } .vs-v.bad b { color:var(--st-crit); }
+  .vs-bar { flex:1 1 100%; height:4px; border-radius:2px; background:var(--rule); overflow:hidden; } .vs-bar i { display:block; height:100%; background:var(--text-dim); }
+  .vs-f { list-style:none; margin:14px 0 0; padding:0; font-size:13.5px; line-height:1.55; color:var(--text-dim); font-variant-numeric:tabular-nums; } .vs-f li + li { margin-top:4px; } .vs-f b { color:var(--text); font-weight:600; }
+  .vs-d { margin-bottom:22px; padding-bottom:20px; border-bottom:1px solid var(--rule); } .vs-d h2 { margin:0 0 8px; font:600 19px/1.2 var(--disp); color:var(--text); } .vs-d p { margin:0; max-width:74ch; font-size:14.5px; line-height:1.55; color:var(--text-dim); } .vs-d p + p { margin-top:8px; } .vs-d b { color:var(--text); font-weight:600; }
+  .vs-w { overflow-x:auto; } .vs-n { color:var(--amber); font-size:12px; }
   /* skipped coins by their 24-hour move */
   .mv-top { display:flex; align-items:center; justify-content:space-between; gap:10px 16px; flex-wrap:wrap; margin-bottom:12px; } .mv-top p { margin:0; font-size:13px; line-height:1.5; color:var(--text-dim); max-width:70ch; }
   .mv-t { width:100%; border-collapse:collapse; font-size:14px; font-variant-numeric:tabular-nums; } .mv-t th, .mv-t td { padding:8px 0 8px 10px; text-align:right; border-top:1px solid var(--rule); font-weight:400; color:var(--text); white-space:nowrap; }
@@ -2014,6 +2021,7 @@ footer { margin-top:28px; color:var(--text-dim); font-size:12px; border-top:1px 
 <section id="tab-learn" class="hidden"><div id="learn-body"></div></section>
 <section id="tab-watch" class="hidden"><div id="watch-body"></div></section>
 <section id="tab-routine" class="hidden"><div id="routine-body"></div></section>
+<section id="tab-picks" class="hidden"><div id="picks-body"></div></section>
 
 <section id="tab-check" class="hidden"><div id="check-body"></div></section>
 <section id="tab-sugg" class="hidden"><div id="sugg-body"></div></section>
@@ -5691,6 +5699,69 @@ function wlMove(D) {
   <div class="wl-two">${side('LONG', 'Longs', 'with the guardian ladder')}${side('SHORT', 'Shorts', 'fixed 2R target, stop to entry at +1R')}</div>
   <p class="wl-small">Winners made more than ${R2_BE}R. Grey rows have fewer than 5 finished: too few to tell. Coins still running aren't counted. Coins often move together, so one busy day can carry a whole row.</p>`;
 }
+// ---- Results > Against the market (picks.json, written twice a day on the trading machine if the check is installed): each
+// short and long the lab follows, next to the same trade on every other coin at the same moment. Display only.
+const pkR = v => wR(has2(v) && Math.abs(v) < .005 ? 0 : v);
+const PK = { data: null, asked: 0, all: false }, PK_NEED = 100;
+async function loadPicks(force = false) {
+  const el = $('#picks-body');
+  if (PK.data && !force && Date.now() - PK.asked < 6e4) return renderPicks();
+  if (!PK.data) el.innerHTML = '<div class="panel empty">Loading your picks…</div>';
+  await picksGet();
+  if (PK.data) renderPicks(); else el.innerHTML = '<div class="panel empty">No comparison yet. The check on the trading machine writes it twice a day.</div>';
+}
+async function picksGet() {
+  PK.asked = Date.now();
+  try { const r = await fetch('picks.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const j = await r.json(); if (j && j.shorts && j.longs && isFinite(+new Date(j.at))) PK.data = j; } catch (e) { /* keep what there is */ }
+}
+// the verdict waits for enough new picks, so an early good or bad run can't decide it
+function pkSay(all, nw) {
+  const n = nw.n || 0, bar = `<span class="vs-bar" role="img" aria-label="${n} of ${PK_NEED} new picks"><i style="width:${Math.min(100, 100 * n / PK_NEED)}%"></i></span>`;
+  if (n < PK_NEED) return `<div class="vs-v"><b>Too early to say</b><span>${n} of the ${PK_NEED} new picks needed</span>${bar}</div>`;
+  const d = nw.mine - nw.other;
+  return has2(all.lo) && all.lo > 0 && all.hat <= 5 && d > 0 ? '<div class="vs-v good"><b>The picking is helping</b><span>Better than luck would explain, and still ahead on the new picks.</span></div>'
+    : has2(all.hi) && all.hi < 0 && all.hat >= 95 && d < 0 ? '<div class="vs-v bad"><b>The picking is hurting</b><span>Any old coin would have done better, by more than luck would explain.</span></div>'
+      : '<div class="vs-v"><b>No better than any other coin</b><span>The market is doing the work, not the choice of coin.</span></div>';
+}
+function pkSide(title, rule, S, dir, since) {
+  const a = S.all || { n: 0 }, w = S.new || { n: 0 }, head = `<div class="wl-sh"><h2>${title}</h2><span>${rule}</span></div>`;
+  if (!a.n) return `<div class="wl-side">${head}<p class="wl-hl">None to compare yet.</p></div>`;
+  let m = 0, o = 0; const L = [], P = [];
+  for (const [t, coin, r, v] of S.picks) { L.push({ t, n: +(m += r).toFixed(2), coin, dir, at: t, r, end: `any other coin ${wR(v)}`, unit: 'R' }); P.push({ t, n: +(o += v).toFixed(2) }); }
+  const d = a.mine - a.other, dn = w.n ? w.mine - w.other : 0;
+  return `<div class="wl-side">${head}
+    <p class="wl-big"><b class="${wCls(d)}">${pkR(d)}</b> <small>added by the picking</small></p>
+    <p class="wl-hl">Your picks <b>${wR(a.mine)}</b>, any other coin at the same moments <b>${wR(a.other)}</b></p>
+    ${pkSay(a, w)}${wlChart(P, L, { l: 'Your picks', p: 'Any other coin', unit: 'R' })}
+    <p class="wl-leg"><svg class="wl-lk" viewBox="0 0 18 4" aria-hidden="true"><line x1="0" y1="2" x2="18" y2="2" class="f"/></svg>your picks <svg class="wl-lk" viewBox="0 0 18 4" aria-hidden="true"><line x1="0" y1="2" x2="18" y2="2" class="l"/></svg>any other coin</p>
+    <ul class="vs-f"><li><b>${a.n}</b> picks on ${a.days} day${a.days === 1 ? '' : 's'}, <b>${a.beat}</b> beat the average coin${a.open ? `, ${a.open} still running` : ''}</li>
+      ${has2(a.hat) ? `<li>Coins out of a hat would have done as well or better <b>${fmt(a.hat, 0)}%</b> of the time</li><li>Added per pick: <b>${pkR(d / a.n)}</b>, likely between ${pkR(a.lo)} and ${pkR(a.hi)}</li>` : ''}
+      <li>Since ${since}: ${w.n ? `<b>${w.n}</b> new pick${w.n === 1 ? '' : 's'}, <b class="${wCls(dn)}">${wR(dn)}</b> added` : 'no new picks yet'}</li></ul></div>`;
+}
+function renderPicks() {
+  const D = PK.data, el = $('#picks-body'); if (!D || !el) return;
+  const day = ms => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), since = day(D.started), late = Date.now() - new Date(D.at) > 30 * 36e5;
+  const all = [...D.shorts.picks.map(p => ['Short', ...p]), ...D.longs.picks.map(p => ['Long', ...p])].sort((a, b) => b[1] - a[1]), show = PK.all ? all : all.slice(0, 15);
+  const row = ([side, t, coin, r, v, open]) => `<tr><th scope="row">${esc(coin)} <span class="mv-x">${side.toLowerCase()}, ${esc(wlWhen(t))}${t >= D.started ? ' <span class="vs-n">new</span>' : ''}</span></th><td><b class="${wCls(r)}">${wR(r)}</b>${open ? '<span class="mv-x">running</span>' : ''}</td><td>${wR(v)}</td><td><b class="${wCls(r - v)}">${pkR(r - v)}</b></td></tr>`;
+  el.innerHTML = `<section class="hero wl-hero r2-hero" aria-label="Your picks against the market"><div class="h-in">
+    <div class="h-meta"><span>Your picks against the market</span><span>checked ${esc(wlWhen(+new Date(D.at)))}</span></div>
+    <div class="vs-d"><h2>What this is doing</h2><p>Each time the lab follows a coin that fits your rules, this tries the same trade on about ${fmt(D.coins, 0)} other coins too, at the same moment and with the same exits.</p>
+      <p>If your pick does better than the others on average, the screener chose well. If it does about the same, the whole market was moving and any coin would have done. <b>The big number is the difference.</b> It’s all on paper: nothing here places a trade.</p></div>
+    ${pkSide('Shorts', 'In a RISK_OFF market, skipping coins up more than 20% in a day', D.shorts, 'SHORT', since)}
+    ${pkSide('Longs', `Interest ${fmt(D.long_min, 0)} or more`, D.longs, 'LONG', since)}</div></section>
+  ${late ? '<p class="wl-small"><b>The check hasn’t run for over a day.</b> It normally runs twice a day.</p>' : ''}
+  <h2>Every pick</h2>
+  <div class="wl-card vs-w"><table class="mv-t"><thead><tr><th scope="col">Coin</th><th scope="col">Your pick</th><th scope="col">Any other</th><th scope="col">Added</th></tr></thead><tbody>${show.map(row).join('')}</tbody></table>
+  ${all.length > 15 ? `<p class="wl-small"><button type="button" class="wl-link" id="pk-all">${PK.all ? 'Show the latest 15' : `Show all ${all.length}`}</button></p>` : ''}</div>
+  <p class="wl-small">These are the coins the lab follows, not only the ones your routine traded. Prices are hourly, so results differ a little from Skipped coins, and 0.19% is taken off each trade for costs. The verdict waits for ${PK_NEED} new picks on each side, counted from ${since}. Coins move together, so treat it as a strong hint and not proof.</p>`;
+  const b = $('#pk-all'); if (b) b.onclick = () => { PK.all = !PK.all; renderPicks(); $('#pk-all').focus({ preventScroll: true }); };
+}
+// the tab only appears where the check has written something
+async function picksTab() {
+  if (SNAP) await picksGet();
+  if (PK.data) TOPS.results.push(['picks', 'Against the market']); else if (S.sub.results === 'picks') S.sub.results = 'watch';
+  if (S.top === 'results') showTab(S.tab === 'picks' && !PK.data ? 'watch' : S.tab);
+}
 function wlSideRows(H, side, minInt, maxChg = null) {
   return (H || []).filter(h => h.dir === side && (side === 'LONG'
     ? has2(h.interest) && h.interest >= minInt && (maxChg === null || (h.m && has2(h.m.chg24) && h.m.chg24 <= maxChg))
@@ -5920,6 +5991,7 @@ function showPane(t) {
   $('#tab-learn').classList.toggle('hidden', t !== 'learn');
   $('#tab-watch').classList.toggle('hidden', t !== 'watch');
   $('#tab-routine').classList.toggle('hidden', t !== 'routine');
+  $('#tab-picks').classList.toggle('hidden', t !== 'picks');
   $('#tab-sugg').classList.toggle('hidden', t !== 'sugg');
   $('#tab-guide').classList.toggle('hidden', t !== 'guide');
   if (t === 'history') renderRej();
@@ -5927,6 +5999,7 @@ function showPane(t) {
   else if (t === 'sugg') { $('#loading').classList.add('hidden'); $('#error').classList.add('hidden'); loadSugg(); }
   else if (t === 'watch') { $('#loading').classList.add('hidden'); $('#error').classList.add('hidden'); loadWatch(); }
   else if (t === 'routine') { $('#loading').classList.add('hidden'); $('#error').classList.add('hidden'); loadRoutine(); }
+  else if (t === 'picks') { $('#loading').classList.add('hidden'); $('#error').classList.add('hidden'); loadPicks(); }
   else if (t === 'overview') { $('#loading').classList.add('hidden'); $('#error').classList.add('hidden'); renderOverview(true); }
   else if (t === 'guide') { $('#loading').classList.add('hidden'); $('#error').classList.add('hidden'); }
   else if (!S.lab) $('#loading').classList.remove('hidden');
@@ -5936,9 +6009,10 @@ function showPane(t) {
 // three tabs: Now (is it running and safe), Results (how am I doing), Tune (what should I change); each a set of panes
 const TOPS = { now: [['overview', 'Now']], results: [['history', 'Your trades'], ['routine', 'Your 20-past routine'], ['watch', 'Skipped coins']],
   tune: [['sugg', 'Tune']], guide: [['guide', 'How it works']] };
-const PANE_TOP = { overview: 'now', history: 'results', watch: 'results', routine: 'results', learn: 'results', sugg: 'tune', lab: 'tune', check: 'tune', guide: 'guide' };
+const PANE_TOP = { overview: 'now', history: 'results', watch: 'results', routine: 'results', picks: 'results', learn: 'results', sugg: 'tune', lab: 'tune', check: 'tune', guide: 'guide' };
 S.sub = { results: 'history', tune: 'sugg' };
 try { const v = JSON.parse(localStorage.getItem('lab-sub') || 'null'); if (v && v.results && v.tune) S.sub = v; } catch (e) { /* keep the defaults */ }
+setTimeout(picksTab, 0);
 if (S.sub.results === 'learn') S.sub.results = 'history';   // AI decisions was retired; its rejected orders now sit on Your trades
 function showTab(x) {
   if (x === 'lab' || x === 'check') x = 'sugg';   // Tune is one page now
@@ -6232,7 +6306,7 @@ async function loadLab() {
   if (r.success && r.result?.lab) { initLab(r.result.lab); if (S.tab === 'sugg') loadSugg(); }
   else if (S.tab !== 'overview') { $('#error').classList.remove('hidden'); $('#error').innerHTML = `<b>Couldn't load your settings.</b><p class="dim">${esc(r.error || '')}</p>`; }
 }
-$('#refresh').onclick = async () => { const t = S.tab; if (t === 'routine') { loadRoutine(true); return; } if (t !== 'watch') { W.data = null; prefetchWatch(); } if (t === 'overview') { loadSys(); return; } if (t === 'sugg') { loadSugg(true); return; } if (t === 'learn') { loadLearn(true); return; } if (t === 'watch') { loadWatch(true); return; } if (t === 'history') await loadHistory(true); else { await loadLab(); H.data = null; } showTab(t); };
+$('#refresh').onclick = async () => { const t = S.tab; if (t === 'routine') { loadRoutine(true); return; } if (t === 'picks') { loadPicks(true); return; } if (t !== 'watch') { W.data = null; prefetchWatch(); } if (t === 'overview') { loadSys(); return; } if (t === 'sugg') { loadSugg(true); return; } if (t === 'learn') { loadLearn(true); return; } if (t === 'watch') { loadWatch(true); return; } if (t === 'history') await loadHistory(true); else { await loadLab(); H.data = null; } showTab(t); };
 let booted = false;
 function boot(data) {
   if (booted) return; booted = true;

@@ -317,6 +317,15 @@ cp lab-share/market-now.service lab-share/market-now.timer ~/.config/systemd/use
 systemctl --user daemon-reload && systemctl --user enable --now market-now.timer
 ```
 
+**Your picks against the market (optional).** At 09:40 and 21:40 this compares every coin the lab follows with the same trade on about
+40 others, from public prices, and adds a tab to Results. The first run takes about 5 minutes.
+```
+cp lab-share/picks_check.py ~/lab-share/
+cp lab-share/picks-check.service lab-share/picks-check.timer ~/.config/systemd/user/
+systemctl --user daemon-reload && systemctl --user enable --now picks-check.timer
+systemctl --user start picks-check.service
+```
+
 ---
 
 ## Optional: without systemd (cron)

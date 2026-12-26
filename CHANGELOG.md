@@ -6,6 +6,13 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 
 ---
 
+## 26 December 2026 — is it the picking, or the market?
+
+- **Against the market, a new tab beside Skipped coins.** Every short and long the lab follows that fits the rules is compared with the
+  same trade on about 40 other coins, at the same moment and with the same exits. The difference is what the picking added. The
+  verdict waits for 100 new picks on each side. Optional: the tab appears once `linux/lab-share/picks_check.py` has run. It uses public
+  prices only, twice a day, and places nothing.
+
 ## 25 December 2026 — how far the coin had already moved
 
 - **Skipped coins has a 24-hour move table.** Every finished position, longs and shorts, grouped by how far the coin had moved in

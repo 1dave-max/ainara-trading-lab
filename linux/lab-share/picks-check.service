@@ -1,0 +1,7 @@
+[Unit]
+Description=Trading lab: your picks against the market (information only)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/lab-share/picks_check.py
+Nice=10
