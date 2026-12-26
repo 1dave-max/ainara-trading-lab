@@ -4029,7 +4029,7 @@ function bigRow() {
   const b = MN.big; if (!b || Date.now() - new Date(b.day) > 4 * 864e5) return '';      // the day is stamped at its start, so this is 3 days after its close
   const up = b.gap > 0, g = Math.abs(b.gap), n = `${b.more ? 'more than ' : ''}${fmt(b.days, 0)} day${b.days === 1 ? '' : 's'}`, on = new Date(b.day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
   const where = `Closed ${fmt(g, g < 1 ? 1 : 0)}% ${up ? 'above' : 'below'} its 200-day average on ${on}, `;
-  const [st, word, txt] = !up ? ['un', 'Not a bull run', `${where}${b.days < 10 ? `where it has been for ${n}` : `and has been under it for ${n}`}.`]
+  const [st, word, txt] = !up ? ['un', b.days < 10 ? 'May be turning down' : 'In a downtrend', `${where}${b.days < 10 ? `where it has been for ${n}` : `and has been under it for ${n}`}.`]
     : b.days < 10 ? ['un', 'May be turning up', `${where}and has been over it for ${n}. It can slip back, so give it time.`]
       : ['ok', 'In an uptrend', `${where}and has been over it for ${n}. A good time to look at your long rules again.`];
   return `<div class="gt gt-${st}"><span class="gt-s">◆ Bitcoin</span><b>${word}</b><span class="gt-t">${txt}</span></div>`;
