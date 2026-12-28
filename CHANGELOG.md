@@ -15,6 +15,10 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 - **A light that says whether everything is working.** It warns when a scan fails or never runs, the guardian or scheduler stops,
   BTC or ETH goes missing from the market read, the market's drive stops changing, or the AI scan and the rules routine
   disagree about the market. Faults that have cleared are still listed for 24 hours.
+- **A switch on Results: All, or Since 27 Dec.** Ataria 0.4.10 fixed the choppiness reading behind the market label on 27 December.
+  Before that some scans had the wrong label. The switch shows Your trades, Your 20-past routine and Skipped coins from then on. It
+  is kept in your browser. Against the market already counts from its own start date.
+- **Your trades no longer keeps old totals on screen** when the chosen period has no trades.
 
 ## 26 December 2026 — is it the picking, or the market?
 
