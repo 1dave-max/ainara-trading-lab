@@ -6215,6 +6215,20 @@ def guardian_actions(reports: Path, hours: float = 72.0) -> List[Dict[str, Any]]
     return uniq
 
 
+def _scan_market(txt: str, env) -> Dict[str, Any]:
+    """The market read behind a scan's label: each coin's choppiness, the drive, and the screener's own reason."""
+    seg = txt[env.end(): env.end() + 2000] if env else ""
+    m = re.search(r'"macro_coins":\s*(\{(?:[^{}]|\{[^{}]*\})*\})', seg)
+    try:
+        coins = {k: _num_or(v.get("choppiness")) for k, v in json.loads(m.group(1)).items() if isinstance(v, dict)} if m else {}
+    except ValueError:
+        coins = {}
+    dr = re.search(r'"weighted_drive":\s*(-?[0-9.]+)', seg)
+    why = re.search(r'"reason":\s*"([^"]*)"', seg)
+    return {"macro": {"coins": coins, "drive": float(dr.group(1)) if dr else None} if coins or dr else None,
+            "env_reason": why.group(1)[:200] if why else None}
+
+
 def routine_runs(reports: Path, hours: float = 30.0) -> List[Dict[str, Any]]:
     """What each run of a deterministic (rules) plan planned, placed and skipped, for the timeline."""
     out: List[Dict[str, Any]] = []
@@ -6249,10 +6263,12 @@ def routine_runs(reports: Path, hours: float = 30.0) -> List[Dict[str, Any]]:
             i = txt.find('"skipped": [')
             sk = txt[i: txt.find("]", i) + 1] if i >= 0 else ""
             env = re.search(r'"classification":\s*"([A-Z_]+)"', txt)
+            stat = re.search(r"\*\*Status:\*\*\s*(.+)", txt)
             _RR_CACHE[f.name] = {"at": at.isoformat(), "orders": orders, "environment": env.group(1) if env else None,
+                                 "ok": ("SUCCESS" in stat.group(1).upper()) if stat else None, **_scan_market(txt, env),
                                  "skipped": [{"coin": c.lower(), "why": w[:160]} for c, w in
                                              re.findall(r'"coin":\s*"([^"]+)",\s*"why":\s*"([^"]*)"', sk)][:30]}
-        out.append(_RR_CACHE[f.name])
+        out.append(_RR_CACHE[f.name] if _RR_CACHE[f.name]["ok"] is not None else _RR_CACHE.pop(f.name))
     return sorted(out, key=lambda r: r["at"])
 
 
@@ -6398,7 +6414,10 @@ def recent_runs(runs: List[Dict[str, Any]], n: int = 18) -> List[Dict[str, Any]]
             "at": r.get("started"), "ok": r.get("ok"),
             "why_failed": (r.get("diag") or {}).get("why") if r.get("ok") is False else None,
             "failed_step": next((s for s, v in steps.items() if v == "failed"), None),
-            "environment": r.get("environment"), "passed_filter": cov.get("passed_filter"), "universe": cov.get("universe"),
+            "environment": r.get("environment"), "env_reason": (r.get("env_reason") or "")[:200] or None,
+            "macro": {"coins": {k: (v or {}).get("chop") for k, v in ((r.get("macro") or {}).get("coins") or {}).items()},
+                      "drive": (r.get("macro") or {}).get("drive")} if r.get("macro") else None,
+            "passed_filter": cov.get("passed_filter"), "universe": cov.get("universe"),
             "actionable": [c["coin"].upper() for c in cands if c.get("tier") == "actionable" and c.get("coin")],
             "moderate": [c["coin"].upper() for c in cands if c.get("tier") == "moderate" and c.get("coin")],
             "ai_ran": steps.get("entry_analyst") == "ran",
