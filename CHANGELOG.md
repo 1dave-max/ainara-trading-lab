@@ -10,6 +10,8 @@ The lab is read-only: nothing here places, edits or cancels an order, and nothin
 
 - **A Last 24 hours card at the top of the Now page.** Each round of scans with its market label, the coins that came closest and
   why they didn't trade, in plain words, and any orders placed.
+- **A circle for every scan.** One row for the AI scan and one for the rules routine. A circle lights up with the number of trades if
+  that scan traded. Hover over it, or tap it, for the reason if it didn't.
 - **A light that says whether everything is working.** It warns when a scan fails or never runs, the guardian or scheduler stops,
   BTC or ETH goes missing from the market read, the market's drive stops changing, or the AI scan and the rules routine
   disagree about the market. Faults that have cleared are still listed for 24 hours.
